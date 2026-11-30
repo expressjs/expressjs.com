@@ -300,8 +300,7 @@ function errorHandler(err, req, res, next) {
   if (res.headersSent) {
     return next(err);
   }
-  res.status(500);
-  res.render('error', { error: err });
+  res.status(500).send('Something went wrong.');
 }
 ```
 
@@ -312,8 +311,7 @@ function errorHandler(err: Error, req: Request, res: Response, next: NextFunctio
   if (res.headersSent) {
     return next(err);
   }
-  res.status(500);
-  res.render('error', { error: err });
+  res.status(500).send('Something went wrong.');
 }
 ```
 
@@ -483,8 +481,7 @@ Implementar a função "catch-all" `errorHandler` da seguinte forma (por exemplo
 
 ```js
 function errorHandler(err, req, res, next) {
-  res.status(500);
-  res.render('error', { error: err });
+  res.status(500).send('Something went wrong.');
 }
 ```
 
@@ -492,8 +489,7 @@ function errorHandler(err, req, res, next) {
 import { type Request, type Response, type NextFunction } from 'express';
 
 function errorHandler(err: Error, req: Request, res: Response, next: NextFunction) {
-  res.status(500);
-  res.render('error', { error: err });
+  res.status(500).send('Something went wrong.');
 }
 ```
 

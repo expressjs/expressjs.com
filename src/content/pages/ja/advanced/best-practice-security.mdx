@@ -303,6 +303,6 @@ Finally, Express apps&mdash;like any other web apps&mdash;can be vulnerable to a
 - パラメータ化されたクエリまたは準備された文を使用してSQLインジェクション攻撃を防御します。
 - アプリケーションのSQLインジェクションの脆弱性を検出するには、オープンソースの [sqlmap](https://sqlmap.org/)ツールを使用してください。
 - SSL暗号の設定をテストするには、 [nmap](https://nmap.org/) と [sslyze](https://github.com/nabla-c0d3/sslyze) ツールを使用します。 キー、再ネゴシエーション、および証明書の有効性。
-- [safe-regex](https://www.npmjs.com/package/safe-regex) を使用して、正規表現が [正規表現 サービス妨害](https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS) 攻撃の影響を受けないようにしましょう。
+- Use [recheck](https://makenowjust-labs.github.io/recheck/) to check that your regular expressions are not susceptible to [regular expression denial of service](https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS) attacks. It can also run as an ESLint rule ([eslint-plugin-redos](https://www.npmjs.com/package/eslint-plugin-redos)), so a vulnerable pattern is caught before it is committed.
 
 [helmet]: https://helmet.js.org/

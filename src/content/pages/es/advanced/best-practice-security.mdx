@@ -296,6 +296,6 @@ Estas son algunas recomendaciones adicionales de la excelente [Lista de verifica
 - Defienda contra ataques de inyección de SQL usando consultas parametrizadas o sentencias preparadas.
 - Utilice la herramienta de código abierto [sqlmap](https://sqlmap.org/) para detectar vulnerabilidades de inyección SQL en su aplicación.
 - Utilice las herramientas [nmap](https://nmap.org/) y [sslyze](https://github.com/nabla-c0d3/sslyze) para probar la configuración de sus cifrados SSL, llaves, renegociación, así como la validez de su certificado.
-- Usa [safe-regex](https://www.npmjs.com/package/safe-regex) para asegurar que tus expresiones regulares no sean susceptibles a los ataques de [denegación de expresión regular de servicio](https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS).
+- Use [recheck](https://makenowjust-labs.github.io/recheck/) to check that your regular expressions are not susceptible to [regular expression denial of service](https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS) attacks. It can also run as an ESLint rule ([eslint-plugin-redos](https://www.npmjs.com/package/eslint-plugin-redos)), so a vulnerable pattern is caught before it is committed.
 
 [helmet]: https://helmet.js.org/
