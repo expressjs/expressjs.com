@@ -30,6 +30,7 @@ jobs:
           package-manager: npm
           out-dir: dist
         env:
+          PUBLIC_CARBON_ADS_PRODUCTION: 'true'
           PUBLIC_ORAMA_PROJECT_ID: ${{ secrets.PUBLIC_ORAMA_PRODUCTION_PROJECT_ID }}
           PUBLIC_ORAMA_API_KEY: ${{ secrets.PUBLIC_ORAMA_PRODUCTION_API_KEY }}
 

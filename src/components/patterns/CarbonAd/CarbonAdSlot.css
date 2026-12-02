@@ -1,0 +1,10 @@
+@layer patterns {
+  .ojs-slot {
+    container-type: inline-size;
+  }
+
+  /* Keep the initial geometry while delivery is pending, without exposing empty links. */
+  .ojs-slot[data-pending] {
+    visibility: hidden;
+  }
+}

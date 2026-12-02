@@ -1,0 +1,102 @@
+/* OpenJS Sidebar reference styles. Creative colors are supplied by Carbon. */
+@layer patterns {
+  .ojs-side {
+    --side-bg-light: #ffffff;
+    --side-bg-dark: #343434;
+    --side-text-light: #000000;
+    --side-text-dark: #ffffff;
+    --side-bg: light-dark(var(--side-bg-light), var(--side-bg-dark));
+    --side-text: light-dark(var(--side-text-light), var(--side-text-dark));
+    position: relative;
+    width: 176px;
+    min-height: 320px;
+    overflow: hidden;
+    border: 1px solid rgb(127 127 127 / 0.25);
+    border-radius: 8px;
+    background: var(--side-bg);
+  }
+
+  .ojs-side:has(.ojs-link:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  .ojs-side .ojs-link {
+    display: block;
+    min-height: 320px;
+    color: var(--side-text);
+    text-decoration: none;
+    outline: none;
+  }
+
+  .ojs-side img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  /* The color fades up into the image so the text sits on solid ground. */
+  .ojs-side .ojs-content {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 0 14px 14px;
+    /* Preserve the reference's 9rem/12rem fade with this site's 62.5% root font size. */
+    background: linear-gradient(to top, var(--side-bg) 14.4rem, transparent 19.2rem);
+  }
+
+  .ojs-side .ojs-title {
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 600;
+  }
+
+  .ojs-side .ojs-copy {
+    font-size: 12px;
+    line-height: 16px;
+    opacity: 0.92;
+  }
+
+  .ojs-side .ojs-cta {
+    align-self: flex-start;
+    margin-top: 8px;
+    padding: 5px 12px;
+    border: 1.5px solid currentColor;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 14px;
+    font-weight: 600;
+    background: rgb(255 255 255 / 0.08);
+    transition:
+      background 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .ojs-side .ojs-link:hover .ojs-cta {
+    background: var(--side-text);
+    color: var(--side-bg);
+  }
+
+  .ojs-side .ojs-label {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 16px;
+    background: rgb(0 0 0 / 0.45);
+    color: #ffffff;
+    text-decoration: none;
+    opacity: 0.85;
+  }
+
+  .ojs-side .ojs-label:hover,
+  .ojs-side .ojs-label:focus-visible {
+    opacity: 1;
+  }
+}

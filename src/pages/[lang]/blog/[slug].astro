@@ -8,7 +8,7 @@ import { Icon } from 'astro-icon/components';
 import {
   PageTopbar,
   PostHeader,
-  TableOfContents,
+  ContentSidebar,
   WriteBanner,
   RelatedContent,
 } from '@/components/patterns';
@@ -75,7 +75,7 @@ const relatedPosts = [...tagged, ...untagged].slice(0, 3);
         <div class="blog-post-content">
           <Content />
         </div>
-        <TableOfContents headings={headings} class="blog-post-toc" />
+        <ContentSidebar headings={headings} />
       </div>
     </article>
     <RelatedContent posts={relatedPosts} lang={Astro.params.lang} title={t('post.more')} />
@@ -105,21 +105,5 @@ const relatedPosts = [...tagged, ...untagged].slice(0, 3);
     min-width: 0;
     flex: 1;
     order: 1;
-  }
-
-  .blog-post-toc {
-    flex-shrink: 0;
-    order: 0;
-    background-color: var(--color-bg-primary);
-    position: sticky;
-    top: var(--space-14);
-    padding: var(--space-6) 0 0;
-
-    @media (--md-up) {
-      order: 1;
-      width: var(--size-56);
-      max-height: calc(100vh - var(--space-24));
-      overflow-y: auto;
-    }
   }
 </style>
