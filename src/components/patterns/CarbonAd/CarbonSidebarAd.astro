@@ -1,0 +1,27 @@
+---
+import './CarbonAdSlot.css';
+import './CarbonSidebarAd.css';
+---
+
+<div id="ad-sidebar" class="ojs-slot" data-testid="carbon-sidebar-ad-slot" data-pending inert>
+  <div class="ojs-side">
+    <a class="ojs-link" href="https://www.carbonads.net/" target="_blank" rel="sponsored noopener">
+      <img alt="" width="500" height="500" />
+      <div class="ojs-content">
+        <strong class="ojs-title"></strong>
+        <span class="ojs-copy"></span>
+        <span class="ojs-cta"></span>
+      </div>
+    </a>
+    <a class="ojs-label" href="https://www.carbonads.net/" target="_blank" rel="noopener">
+      Ad
+    </a>
+  </div>
+</div>
+
+<script>
+  import { renderSidebarAd } from './sidebar-ad';
+
+  const slot = document.getElementById('ad-sidebar');
+  if (slot) void renderSidebarAd(slot);
+</script>
