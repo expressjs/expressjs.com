@@ -262,6 +262,53 @@ handler code.
 Whichever method you use, if you want Express error handlers to be called in and the
 application to survive, you must ensure that Express receives the error.
 
+## Cancelling work when a client disconnects
+
+When a client disconnects while an async route is waiting on an upstream service, use an `AbortSignal` to cancel the pending work. Listen for `close` on the response and check `res.writableFinished` to distinguish a premature disconnect from normal completion.
+
+This example uses Node.js's built-in `fetch` to request JSON from a report service. The same signal covers the request and the subsequent read of the response body.
+
+```js
+app.get('/report', async (req, res) => {
+  if (res.destroyed) return
+
+  const controller = new AbortController()
+  const { signal } = controller
+
+  function onClose () {
+    if (!res.writableFinished) {
+      controller.abort()
+    }
+  }
+
+  res.once('close', onClose)
+
+  try {
+    const upstream = await fetch('http://127.0.0.1:4000/report', { signal })
+
+    if (!upstream.ok) {
+      await upstream.body?.cancel()
+      throw new Error(`Report service returned ${upstream.status}`)
+    }
+
+    const report = await upstream.json()
+    if (!signal.aborted) {
+      res.json(report)
+    }
+  } catch (err) {
+    if (!signal.aborted) {
+      throw err
+    }
+  } finally {
+    res.off('close', onClose)
+  }
+})
+```
+
+The handler removes its listener when the work ends. If the client disconnected, the handler stops without attempting to send a response. Other errors are thrown so Express 5 can pass them to the error handler.
+
+Node.js 26.1.0 introduced [`req.signal`](https://nodejs.org/api/http.html#messagesignal), and Node.js 26.7.0 changed it to stay active after normal completion. On Node.js 26.7.0 or later, you can use `req.signal` directly. The response listener in the example also works on earlier Node.js versions supported by Express 5.
+
 ## The default error handler
 
 Express comes with a built-in error handler that takes care of any errors that might be encountered in the app. This default error-handling middleware function is added at the end of the middleware function stack.
