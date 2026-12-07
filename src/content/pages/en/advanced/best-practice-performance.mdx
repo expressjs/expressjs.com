@@ -44,11 +44,11 @@ You can use the `--trace-sync-io` command-line flag to print a warning and a sta
 
 ### Do logging correctly
 
-In general, there are two reasons for logging from your app: For debugging and for logging app activity (essentially, everything else). Using `console.log()` or `console.error()` to print log messages to the terminal is common practice in development. But [these functions are synchronous](https://nodejs.org/api/console.html#console) when the destination is a terminal or a file, so they are not suitable for production, unless you pipe the output to another program.
+Use `console.log()` and `console.error()` for quick debugging, but don't assume logging to a pipe is non-blocking. Node.js writes synchronously to files on both Windows and POSIX, to terminals on POSIX, and to pipes on Windows. Terminal writes are asynchronous on Windows, and pipe writes are asynchronous on POSIX. See [Node.js's note on process I/O](https://nodejs.org/api/process.html#a-note-on-process-io) for details. Synchronous writes can block the event loop, especially when the destination is slow.
 
 #### For debugging
 
-If you're logging for purposes of debugging, then instead of using `console.log()`, use a special debugging module like [debug](https://www.npmjs.com/package/debug). This module enables you to use the DEBUG environment variable to control what debug messages are sent to `console.error()`, if any. To keep your app purely asynchronous, you'd still want to pipe `console.error()` to another program. But then, you're not really going to debug in production, are you?
+For debug messages, use a module like [debug](https://www.npmjs.com/package/debug). Its `DEBUG` environment variable lets you enable only the namespaces you need. If you enable debug logging in production, consider the volume and where the output goes.
 
 #### For app activity
 
