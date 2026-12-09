@@ -101,8 +101,40 @@ app.locals.strftime = require('strftime');
 app.locals.email = 'me@myapp.com';
 ```
 
-A sub-app mounted with [app.use()](#appuse) does not inherit `app.locals` from the parent app.
-To share a value with a sub-app, set it on the `app.locals` of the sub-app.
+A sub-app mounted with [app.use()](#appuse) inherits the parent app's settings, but not its
+`app.locals`:
+
+```js
+const app = express();
+const admin = express();
+
+app.locals.title = 'My App';
+
+admin.get('/', (req, res) => {
+  console.dir(req.app.locals.title);
+  // => undefined
+  res.send('Admin');
+});
+
+app.use('/admin', admin);
+```
+
+To share a value with a sub-app, set it on the sub-app's `app.locals`, or set it on
+[res.locals](/api/response/#reslocals) in a middleware of the parent app that runs before the
+sub-app. Values in `res.locals` are also available in the sub-app's templates.
+
+```js
+// Option 1: copy the value to the sub-app
+admin.locals.title = app.locals.title;
+
+// Option 2: pass the value with each request
+app.use((req, res, next) => {
+  res.locals.title = app.locals.title;
+  next();
+});
+
+app.use('/admin', admin);
+```
 
 ### app.mountpath
 
