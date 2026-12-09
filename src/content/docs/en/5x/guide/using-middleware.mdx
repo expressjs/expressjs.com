@@ -571,9 +571,10 @@ Express has the following built-in middleware functions:
 ### Using different options per route
 
 You can mount a body parser on a single route to give it its own options, for example a larger
-`limit` for an upload route. Register the route before any parser mounted with `app.use()`.
-Otherwise the broader parser reads the body first and rejects large bodies with a `413` error
-before the route runs.
+`limit` for an upload route. Only the first body parser that runs reads the body; later parsers skip
+it. Register the route before any parser mounted with `app.use()`. Otherwise the broader parser
+reads the body first: it rejects large bodies with a `413` error, and the route's own options are
+ignored.
 
 ```js
 app.post('/upload', express.json({ limit: '5mb' }), (req, res) => {
