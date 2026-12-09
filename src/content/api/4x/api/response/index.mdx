@@ -633,6 +633,14 @@ Sends a JSON response with JSONP support. It works like [res.json()](#resjson), 
   JavaScript instead of JSON, with the `Content-Type` set to `text/javascript`. This replaces any
   `Content-Type` you set before, because the client only runs JSONP responses served as JavaScript.
 
+<Alert type="info">
+
+JSONP is a legacy technique with no formal specification. For new applications, use
+[CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) instead, for example with the
+[cors](/resources/middleware/cors) middleware.
+
+</Alert>
+
 JSONP splits the work between the client and the server:
 
 1. **Client:** defines a function and sends its name in the query string, for example
