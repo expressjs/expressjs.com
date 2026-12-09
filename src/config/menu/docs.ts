@@ -96,6 +96,7 @@ export const docsMenu: Menu = {
           label: 'menu.items.security',
           ariaLabel: 'menu.aria.security',
           global: true,
+          draft: true,
         },
       ],
     },

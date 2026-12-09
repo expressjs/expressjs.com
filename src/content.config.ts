@@ -1,6 +1,26 @@
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
+import type { Loader } from 'astro/loaders';
+import { SHOW_DRAFTS } from './config/drafts';
+
+/**
+ * Wraps a loader so entries with `draft: true` are dropped unless drafts are
+ * shown (see `config/drafts.ts`). Filtering here keeps drafts out of every
+ * consumer of the collection: routes, OG images, llms.txt, redirects, sitemap.
+ */
+function withoutDrafts(loader: Loader): Loader {
+  return {
+    ...loader,
+    load: async (context) => {
+      await loader.load(context);
+      if (SHOW_DRAFTS) return;
+      for (const entry of context.store.values()) {
+        if (entry.data.draft) context.store.delete(entry.id);
+      }
+    },
+  };
+}
 
 const docsCollection = defineCollection({
   loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/docs' }),
@@ -19,10 +39,11 @@ const apiCollection = defineCollection({
 });
 
 const pagesCollection = defineCollection({
-  loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/pages' }),
+  loader: withoutDrafts(glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/pages' })),
   schema: z.object({
     title: z.string(),
     description: z.string().optional(),
+    draft: z.boolean().optional(),
   }),
 });
 

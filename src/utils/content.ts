@@ -1,6 +1,7 @@
 import type { Menu, MenuItem, MenuSection, VersionPrefix } from '@/config/types';
 import { mainMenu } from '@/config/menu/main';
 import { apiMenu } from '@/config/menu/api';
+import { SHOW_DRAFTS } from '@/config/drafts';
 
 export type BreadcrumbItem = {
   href?: string;
@@ -149,6 +150,7 @@ function flattenMenu(
 
   const processItems = (menuItems: MenuItem[]) => {
     for (const item of menuItems) {
+      if (item.draft && !SHOW_DRAFTS) continue;
       if (version && item.omitFrom?.includes(version as VersionPrefix)) continue;
 
       if ('href' in item && item.href && !item.href.includes('#')) {

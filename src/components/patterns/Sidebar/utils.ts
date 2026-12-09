@@ -1,6 +1,7 @@
 import type { Menu, MenuItem, VersionPrefix } from '@/config/types';
 import type { VersionConfig } from '@/components/patterns/VersionSwitcher/types';
 import type { LanguageCode } from '@/i18n/locales';
+import { SHOW_DRAFTS } from '@/config/drafts';
 
 export type SubmenuData = {
   menu: Menu;
@@ -45,7 +46,8 @@ function shouldOmit(entity: { omitFrom?: VersionPrefix[] }, version: string): bo
   return entity.omitFrom?.includes(version as VersionPrefix) ?? false;
 }
 
-const shouldOmitItem = (item: MenuItem, version: string): boolean => shouldOmit(item, version);
+const shouldOmitItem = (item: MenuItem, version: string): boolean =>
+  (item.draft === true && !SHOW_DRAFTS) || shouldOmit(item, version);
 
 export const shouldOmitSection = (
   section: { omitFrom?: VersionPrefix[] },
