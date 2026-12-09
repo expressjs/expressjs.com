@@ -44,11 +44,11 @@ You can use the `--trace-sync-io` command-line flag to print a warning and a sta
 
 ### Do logging correctly
 
-Don't use `console.log()` or `console.error()` for logging in production. Depending on where the output goes, they can block the event loop.
+In general, there are two reasons for logging from your app: For debugging and for logging app activity (essentially, everything else). Using `console.log()` or `console.error()` to print log messages to the terminal is common practice in development. But [these functions are synchronous](https://nodejs.org/api/console.html#console) when the destination is a terminal or a file, so they are not suitable for production.
 
 #### For debugging
 
-For debug messages, use a module like [debug](https://www.npmjs.com/package/debug). Its `DEBUG` environment variable lets you enable only the namespaces you need. If you enable debug logging in production, consider the volume and where the output goes.
+If you're logging for purposes of debugging, then instead of using `console.log()`, use a special debugging module like [debug](https://www.npmjs.com/package/debug). This module enables you to use the DEBUG environment variable to control what debug messages are sent to `console.error()`, if any.
 
 #### For app activity
 
