@@ -119,15 +119,11 @@ admin.get('/', (req, res) => {
 app.use('/admin', admin);
 ```
 
-To share a value with a sub-app, set it on the sub-app's `app.locals`, or set it on
-[res.locals](/api/response/#reslocals) in a middleware of the parent app that runs before the
-sub-app. Values in `res.locals` are also available in the sub-app's templates.
+To share a value with a sub-app, set it on [res.locals](/api/response/#reslocals) in a middleware
+of the parent app that runs before the sub-app. Values in `res.locals` are available in the
+sub-app's templates.
 
 ```js
-// Option 1: copy the value to the sub-app
-admin.locals.title = app.locals.title;
-
-// Option 2: pass the value with each request
 app.use((req, res, next) => {
   res.locals.title = app.locals.title;
   next();
