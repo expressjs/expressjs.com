@@ -288,19 +288,6 @@ Keep an eye out for [GitHub Advisory Database](https://github.com/advisories?que
 
 Finally, Express apps&mdash;like any other web apps&mdash;can be vulnerable to a variety of web-based attacks. Familiarize yourself with known [web vulnerabilities](https://owasp.org/www-project-top-ten/) and take precautions to avoid them.
 
-## Lint your code for security issues
-
-Dependency scanning (as described above) checks the packages you install, but not the code you write. Static analysis tools catch insecure code patterns at lint time&mdash;before the code ships&mdash;such as:
-
-- Hardcoded secrets and credentials in source code
-- Unsafe redirects (see [Prevent open redirects](#prevent-open-redirects))
-- Missing cookie security flags (see [Use cookies securely](#use-cookies-securely))
-- Injection-prone string building for SQL queries or shell commands
-
-Most Express apps already run [ESLint](https://eslint.org/) for code quality, and several ESLint plugins add security-focused rules on top of it. Run these checks in CI alongside your tests so that new violations fail the build.
-
-Static analysis complements, but does not replace, the runtime protections described on this page, such as Helmet and dependency scanning.
-
 ## Additional considerations
 
 Here are some further recommendations from the excellent [Node.js Security Checklist](https://blog.risingstack.com/node-js-security-checklist/). Refer to that blog post for all the details on these recommendations:
@@ -310,5 +297,6 @@ Here are some further recommendations from the excellent [Node.js Security Check
 - Use the open-source [sqlmap](https://sqlmap.org/) tool to detect SQL injection vulnerabilities in your app.
 - Use the [nmap](https://nmap.org/) and [sslyze](https://github.com/nabla-c0d3/sslyze) tools to test the configuration of your SSL ciphers, keys, and renegotiation as well as the validity of your certificate.
 - Use [recheck](https://makenowjust-labs.github.io/recheck/) to check that your regular expressions are not susceptible to [regular expression denial of service](https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS) attacks. It can also run as an ESLint rule ([eslint-plugin-redos](https://www.npmjs.com/package/eslint-plugin-redos)), so a vulnerable pattern is caught before it is committed.
+- Check your own code, not only your dependencies. Code review and static analysis in CI can catch insecure patterns, such as hardcoded secrets or SQL queries built by string concatenation, before they ship.
 
 [helmet]: https://helmet.js.org/
