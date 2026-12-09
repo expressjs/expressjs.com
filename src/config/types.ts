@@ -6,6 +6,8 @@ export type MenuItemBaseProps = {
   ariaLabel?: string;
   icon?: string;
   omitFrom?: VersionPrefix[];
+  /** Hidden from production builds; see `config/drafts.ts`. */
+  draft?: boolean;
 };
 
 export type MenuItem =
