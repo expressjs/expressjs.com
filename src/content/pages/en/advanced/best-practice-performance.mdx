@@ -3,8 +3,6 @@ title: 'Production best practices: performance and reliability'
 description: Discover performance and reliability best practices for Express apps in production, covering code optimizations and environment setups for optimal performance.
 ---
 
-import Alert from '@components/primitives/Alert/Alert.astro';
-
 This article discusses performance and reliability best practices for Express applications deployed to production.
 
 This topic clearly falls into the "devops" world, spanning both traditional development and operations. Accordingly, the information is divided into two parts: [things to do in your code](#things-to-do-in-your-code) (the dev part), and [things to do in your environment / setup](#things-to-do-in-your-environment--setup) (the ops part).
@@ -226,13 +224,6 @@ app.get('/report', async (req: Request, res: Response) => {
 When the client disconnects, `fetch` rejects with an `AbortError`. The handler sees that
 `req.signal` is aborted and returns, so only real failures, like the upstream error above, reach the
 error handler.
-
-<Alert type="warning">
-
-Do not use `req.signal` on Node.js 26.1.0 to 26.6.x. On those versions, the signal is also aborted
-when the request completes normally, so it can cancel work while the client is still connected.
-
-</Alert>
 
 On earlier Node.js versions, create your own `AbortController` and abort it when the response closes
 before it is finished:
