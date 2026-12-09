@@ -828,3 +828,98 @@ app.use('/users', openRouter);
 ```
 
 Even though the authentication middleware was added via the `authRouter` it will run on the routes defined by the `openRouter` as well since both routers were mounted on `/users`. To avoid this behavior, use different paths for each router.
+
+## Diagnostics
+
+Express publishes a [`TracingChannel`](https://nodejs.org/api/diagnostics_channel.html#class-tracingchannel)
+named `express.router.request` through the Node.js
+[`diagnostics_channel`](https://nodejs.org/api/diagnostics_channel.html) module. Observability tools,
+such as APMs, tracers, and loggers, and your own code can subscribe to it to observe every
+middleware, route handler, and [router.param()](#routerparam) callback, without patching Express.
+This includes the ones registered with `app.use()` and `app.METHOD()`, because the application uses
+a router internally. When nothing is subscribed, the channel adds almost no overhead.
+
+### express.router.request
+
+<Signature attributesTitle="Context" since="router v2.3.0">
+  <Fragment slot="attributes">
+    <Param name="req" type="Request">
+      The request object.
+    </Param>
+    <Param name="res" type="Response">
+      The response object.
+    </Param>
+    <Param name="route" type="String">
+      The path pattern that matched, such as `/users/:id`, not the concrete `/users/42`.
+    </Param>
+    <Param name="handler" type="Function">
+      The middleware, route handler, or `router.param()` callback being invoked.
+    </Param>
+    <Param name="param" type="String" optional>
+      The parameter name. Only set for `router.param()` callbacks.
+    </Param>
+    <Param name="errorHandler" type="Boolean" optional>
+      `true` when the handler is error-handling middleware.
+    </Param>
+    <Param name="incomingError" type="Error" optional>
+      The error an error-handling middleware received. Only set for error handlers.
+    </Param>
+    <Param name="result" type="any" optional>
+      The value the handler returned, or the value its promise resolved to.
+    </Param>
+    <Param name="error" type="Error" optional>
+      The error the handler reported.
+    </Param>
+  </Fragment>
+</Signature>
+
+Each invocation publishes the following events, which follow the Node.js `TracingChannel` naming:
+
+- `tracing:express.router.request:start`: Always fires, just before Express calls the handler.
+- `tracing:express.router.request:end`: Always fires, when the handler returns or throws. For a
+  handler that does not return a promise, this is the last event and includes `result`.
+- `tracing:express.router.request:asyncStart`: Fires for handlers that return a promise, such as
+  `async` functions, when the promise settles.
+- `tracing:express.router.request:asyncEnd`: Fires for handlers that return a promise, right after
+  `asyncStart`. Includes `result`, or `error` if the promise rejected.
+- `tracing:express.router.request:error`: Fires when the handler reports an error, by calling
+  `next(err)`, throwing, or returning a promise that rejects. Includes `error`.
+
+All the events of one invocation receive the same context object.
+
+The `error` event is published once, by the handler where the error originates. An error passed on
+to later handlers is not published again, and `next('route')` and `next('router')` are not treated
+as errors. If a handler calls `next()` before it returns, the handlers that run next publish their
+events before its `end` event.
+
+The following example logs every handler that runs and every error, with the route pattern that
+matched:
+
+```cjs title="index.cjs"
+const dc = require('node:diagnostics_channel');
+
+dc.tracingChannel('express.router.request').subscribe({
+  start({ req, route, handler }) {
+    console.log(`${req.method} ${route} -> ${handler.name || '<anonymous>'}`);
+  },
+  error({ handler, error }) {
+    console.error(`${handler.name || '<anonymous>'} failed:`, error);
+  },
+});
+```
+
+```mjs title="index.mjs"
+import dc from 'node:diagnostics_channel';
+
+dc.tracingChannel('express.router.request').subscribe({
+  start({ req, route, handler }) {
+    console.log(`${req.method} ${route} -> ${handler.name || '<anonymous>'}`);
+  },
+  error({ handler, error }) {
+    console.error(`${handler.name || '<anonymous>'} failed:`, error);
+  },
+});
+```
+
+For more examples, such as measuring latency per route or creating OpenTelemetry spans, see
+[Express is now observable by design](/blog/2026-11-17-express-tracing-channels).
