@@ -44,7 +44,7 @@ You can use the `--trace-sync-io` command-line flag to print a warning and a sta
 
 ### Do logging correctly
 
-In general, there are two reasons for logging from your app: For debugging and for logging app activity (essentially, everything else). Using `console.log()` or `console.error()` to print log messages to the terminal is common practice in development. But [these functions are synchronous](https://nodejs.org/api/console.html#console) when the destination is a terminal or a file, so they are not suitable for production.
+In general, there are two reasons for logging from your app: For debugging and for logging app activity (essentially, everything else). Using `console.log()` or `console.error()` to print log messages to the terminal is common practice in development. But depending on the operating system and where the output goes, [these functions can be synchronous](https://nodejs.org/api/process.html#a-note-on-process-io) and block the event loop, so they are not suitable for production.
 
 #### For debugging
 
