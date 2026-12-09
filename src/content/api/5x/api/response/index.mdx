@@ -600,45 +600,37 @@ res.status(500).json({ error: 'message' });
   </Fragment>
 </Signature>
 
-Sends a JSON response with JSONP support. When the request has no JSONP callback
-query parameter, this method behaves like `res.json()`. When the callback parameter
-is present, the response differs from `res.json()` in the following ways:
+Sends a JSON response with JSONP support. It works like [res.json()](#resjson), except that:
 
-- The JSON response body is wrapped in a call to the named callback function
-  (for example, `callback({ "user": "tobi" })`).
-- The `Content-Type` is set to `text/javascript` instead of `application/json`.
-  This cannot be overridden, since browsers will not execute JSONP responses
-  served with any other content type.
-- An `X-Content-Type-Options: nosniff` header is added, and the body is prefixed
-  with `/**/` as a security mitigation against the Rosetta Flash JSONP attack.
+- It always sets the `X-Content-Type-Options: nosniff` header.
+- When the request has a JSONP callback query parameter (`callback` by default), it sends
+  JavaScript instead of JSON. The body becomes a call to the named function, and the `Content-Type`
+  is set to `text/javascript`, replacing any value you set before. Browsers only run JSONP responses
+  served as JavaScript.
 
 ```js
-res.jsonp(null);
-// => callback(null)
-
+// GET /user
 res.jsonp({ user: 'tobi' });
-// => callback({ "user": "tobi" })
+// => {"user":"tobi"}
 
-res.status(500).jsonp({ error: 'message' });
-// => callback({ "error": "message" })
+// GET /user?callback=foo
+res.jsonp({ user: 'tobi' });
+// => /**/ typeof foo === 'function' && foo({"user":"tobi"});
 ```
 
-By default, the JSONP callback name is simply `callback`. Override this with the
+The `/**/` prefix is a security measure, and the `typeof` check avoids an error when the function
+does not exist on the page. Express also removes every character except letters, numbers, `_`, `$`,
+`.`, `[`, and `]` from the callback name, so `?callback=al<ert>(1)` calls `alert1`.
 
-[jsonp callback name](/api/application/#application-settings) setting.
-
-The following are some examples of JSONP responses using the same code:
+To use a different query parameter for the callback name, change the
+[jsonp callback name](/api/application/#application-settings) setting:
 
 ```js
-// ?callback=foo
-res.jsonp({ user: 'tobi' });
-// => foo({ "user": "tobi" })
-
 app.set('jsonp callback name', 'cb');
 
-// ?cb=foo
+// GET /user?cb=foo
 res.status(500).jsonp({ error: 'message' });
-// => foo({ "error": "message" })
+// => /**/ typeof foo === 'function' && foo({"error":"message"});
 ```
 
 ### res.links()
