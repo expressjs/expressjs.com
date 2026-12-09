@@ -626,36 +626,89 @@ You can update your code automatically with the following codemod:
   </Fragment>
 </Signature>
 
-Sends a JSON response with JSONP support. This method is identical to `res.json()`,
-except that it opts-in to JSONP callback support.
+Sends a JSON response with JSONP support. It works like [res.json()](#resjson), except that:
+
+- It always sets the `X-Content-Type-Options: nosniff` header.
+- When the request has a JSONP callback query parameter (`callback` by default), it sends
+  JavaScript instead of JSON, with the `Content-Type` set to `text/javascript`. This replaces any
+  `Content-Type` you set before, because the client only runs JSONP responses served as JavaScript.
+
+<Alert type="info">
+
+JSONP is a legacy technique with no formal specification. For new applications, use
+[CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) instead, for example with the
+[cors](/resources/middleware/cors) middleware.
+
+</Alert>
+
+JSONP splits the work between the client and the server:
+
+1. **Client:** defines a function and sends its name in the query string, for example
+   `/user?callback=foo`.
+2. **Server:** `res.jsonp()` reads the name from the query string and writes a call to that function
+   with the data. Express does not check that the function exists; it only writes the name into the
+   response.
+3. **Client:** runs the response as JavaScript, which calls its function with the data.
+
+On the client, define the function:
 
 ```js
-res.jsonp(null);
-// => callback(null)
-
-res.jsonp({ user: 'tobi' });
-// => callback({ "user": "tobi" })
-
-res.status(500).jsonp({ error: 'message' });
-// => callback({ "error": "message" })
+function foo(data) {
+  console.log(data.user);
+  // => 'tobi'
+}
 ```
 
-By default, the JSONP callback name is simply `callback`. Override this with the
-
-[jsonp callback name](/api/application/#application-settings) setting.
-
-The following are some examples of JSONP responses using the same code:
+On the server, send the data with `res.jsonp()`:
 
 ```js
-// ?callback=foo
-res.jsonp({ user: 'tobi' });
-// => foo({ "user": "tobi" })
+app.get('/user', (req, res) => {
+  res.jsonp({ user: 'tobi' });
+});
+```
 
+When the client requests `/user?callback=foo`, Express responds with JavaScript that calls `foo`:
+
+```http
+GET /user?callback=foo HTTP/1.1
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: text/javascript; charset=utf-8
+X-Content-Type-Options: nosniff
+
+/**/ typeof foo === 'function' && foo({"user":"tobi"});
+```
+
+Without a callback in the query string, Express responds with JSON:
+
+```http
+GET /user HTTP/1.1
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+X-Content-Type-Options: nosniff
+
+{"user":"tobi"}
+```
+
+The `/**/` prefix is a security measure. The `typeof` check runs on the client and avoids an error
+when the function is not defined. Because the function name comes from the request, Express removes
+every character except letters, numbers, `_`, `$`, `.`, `[`, and `]` from it, so
+`?callback=al<ert>(1)` calls `alert1`.
+
+The [jsonp callback name](/api/application/#application-settings) setting changes the name of the
+query parameter, not the name of the function. The function name always comes from the request:
+
+```js
 app.set('jsonp callback name', 'cb');
 
-// ?cb=foo
+// GET /user?cb=foo
 res.status(500).jsonp({ error: 'message' });
-// => foo({ "error": "message" })
+// => /**/ typeof foo === 'function' && foo({"error":"message"});
 ```
 
 <Alert type="alert">

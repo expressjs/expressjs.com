@@ -84,6 +84,7 @@ niftylettuce
 nmap
 NOFILE
 nogroup
+nosniff
 OKLCH
 Ooops
 oracledb
