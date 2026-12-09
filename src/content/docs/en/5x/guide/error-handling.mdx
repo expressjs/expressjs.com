@@ -65,6 +65,9 @@ If you pass anything to the `next()` function (except the string `'route'`),
 Express regards the current request as being an error and will skip any
 remaining non-error handling routing and middleware functions.
 
+To stop async work when the client disconnects, so that the cancellation does not reach your error
+handler, see [Cancel work when the client disconnects](/advanced/best-practice-performance#cancel-work-when-the-client-disconnects).
+
 ### Working with promise chains
 
 If you build a promise chain instead of using an `async` function, return the
@@ -261,133 +264,6 @@ handler code.
 
 Whichever method you use, if you want Express error handlers to be called in and the
 application to survive, you must ensure that Express receives the error.
-
-## Cancelling work when a client disconnects
-
-If a client disconnects while a route is waiting on slow work, such as a request to another
-service, you can cancel that work instead of letting it run to the end. The handler should then
-stop without sending a response, and the cancellation should not reach your error handler, because
-it is not a failure in your application.
-
-On Node.js 26.7.0 and later, pass [`req.signal`](https://nodejs.org/api/http.html#messagesignal) to
-the work you want to cancel. The signal is aborted when the client disconnects before the response
-is finished:
-
-```js
-app.get('/report', async (req, res) => {
-  try {
-    const upstream = await fetch('http://127.0.0.1:4000/report', { signal: req.signal });
-
-    if (!upstream.ok) {
-      await upstream.body?.cancel();
-      throw new Error(`Report service returned ${upstream.status}`);
-    }
-
-    res.json(await upstream.json());
-  } catch (err) {
-    if (req.signal.aborted) return; // the client disconnected
-    throw err;
-  }
-});
-```
-
-```ts
-import { type Request, type Response } from 'express';
-
-app.get('/report', async (req: Request, res: Response) => {
-  try {
-    const upstream = await fetch('http://127.0.0.1:4000/report', { signal: req.signal });
-
-    if (!upstream.ok) {
-      await upstream.body?.cancel();
-      throw new Error(`Report service returned ${upstream.status}`);
-    }
-
-    res.json(await upstream.json());
-  } catch (err) {
-    if (req.signal.aborted) return; // the client disconnected
-    throw err;
-  }
-});
-```
-
-When the client disconnects, `fetch` rejects with an `AbortError`. The handler sees that
-`req.signal` is aborted and returns, so only real failures, like the upstream error above, reach the
-error handler.
-
-<Alert type="warning">
-
-Do not use `req.signal` on Node.js 26.1.0 to 26.6.x. On those versions, the signal is also aborted
-when the request completes normally, so it can cancel work while the client is still connected.
-
-</Alert>
-
-On earlier Node.js versions, create your own `AbortController` and abort it when the response closes
-before it is finished:
-
-```js
-app.get('/report', async (req, res) => {
-  const controller = new AbortController();
-  const { signal } = controller;
-
-  function onClose() {
-    if (!res.writableFinished) controller.abort();
-  }
-
-  res.once('close', onClose);
-
-  try {
-    const upstream = await fetch('http://127.0.0.1:4000/report', { signal });
-
-    if (!upstream.ok) {
-      await upstream.body?.cancel();
-      throw new Error(`Report service returned ${upstream.status}`);
-    }
-
-    res.json(await upstream.json());
-  } catch (err) {
-    if (signal.aborted) return; // the client disconnected
-    throw err;
-  } finally {
-    res.off('close', onClose);
-  }
-});
-```
-
-```ts
-import { type Request, type Response } from 'express';
-
-app.get('/report', async (req: Request, res: Response) => {
-  const controller = new AbortController();
-  const { signal } = controller;
-
-  function onClose() {
-    if (!res.writableFinished) controller.abort();
-  }
-
-  res.once('close', onClose);
-
-  try {
-    const upstream = await fetch('http://127.0.0.1:4000/report', { signal });
-
-    if (!upstream.ok) {
-      await upstream.body?.cancel();
-      throw new Error(`Report service returned ${upstream.status}`);
-    }
-
-    res.json(await upstream.json());
-  } catch (err) {
-    if (signal.aborted) return; // the client disconnected
-    throw err;
-  } finally {
-    res.off('close', onClose);
-  }
-});
-```
-
-The response emits `close` after a normal response too. `res.writableFinished` is `true` in that
-case, so only a disconnect aborts the work. The `finally` block removes the listener when the work
-ends.
 
 ## The default error handler
 
