@@ -44,15 +44,7 @@ You can use the `--trace-sync-io` command-line flag to print a warning and a sta
 
 ### Do logging correctly
 
-Use `console.log()` and `console.error()` for quick debugging, but keep in mind that they can block. Whether they do depends on where the output goes:
-
-| Destination | Linux and macOS | Windows      |
-| ----------- | --------------- | ------------ |
-| File        | Synchronous     | Synchronous  |
-| Terminal    | Synchronous     | Asynchronous |
-| Pipe        | Asynchronous    | Synchronous  |
-
-Synchronous writes block the event loop, especially when the destination is slow. See [Node.js's note on process I/O](https://nodejs.org/api/process.html#a-note-on-process-io) for details.
+Don't use `console.log()` or `console.error()` for logging in production. Depending on where the output goes, they can block the event loop.
 
 #### For debugging
 
