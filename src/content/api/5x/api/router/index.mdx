@@ -831,13 +831,10 @@ Even though the authentication middleware was added via the `authRouter` it will
 
 ## Diagnostics
 
-Express publishes a [`TracingChannel`](https://nodejs.org/api/diagnostics_channel.html#class-tracingchannel)
-named `express.router.request` through the Node.js
-[`diagnostics_channel`](https://nodejs.org/api/diagnostics_channel.html) module. Observability tools,
-such as APMs, tracers, and loggers, and your own code can subscribe to it to observe every
-middleware, route handler, and [router.param()](#routerparam) callback, without patching Express.
-This includes the ones registered with `app.use()` and `app.METHOD()`, because the application uses
-a router internally. When nothing is subscribed, the channel adds almost no overhead.
+Express publishes [tracing channels](https://nodejs.org/api/diagnostics_channel.html#class-tracingchannel)
+through the Node.js [`diagnostics_channel`](https://nodejs.org/api/diagnostics_channel.html) module.
+Observability tools, such as APMs, tracers, and loggers, and your own code can subscribe to them
+without patching Express. When nothing is subscribed, they add almost no overhead.
 
 ### express.router.request
 
@@ -872,6 +869,10 @@ a router internally. When nothing is subscribed, the channel adds almost no over
     </Param>
   </Fragment>
 </Signature>
+
+Traces every middleware, route handler, and [router.param()](#routerparam) callback, including the
+ones registered with `app.use()` and `app.METHOD()`, because the application uses a router
+internally.
 
 Each invocation publishes the following events, which follow the Node.js `TracingChannel` naming:
 
