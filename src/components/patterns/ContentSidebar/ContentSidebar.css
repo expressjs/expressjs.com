@@ -1,0 +1,50 @@
+@layer patterns {
+  .content-sidebar {
+    /* On mobile, put the TOC before the article and the ad after it. */
+    display: contents;
+  }
+
+  .content-sidebar > .toc {
+    order: 0;
+    position: sticky;
+    top: var(--space-14);
+    padding-top: var(--space-6);
+    background-color: var(--color-bg-primary);
+  }
+
+  .content-sidebar > .ojs-slot {
+    order: 2;
+    width: 176px;
+    margin: var(--space-6) auto;
+  }
+
+  @media (--md-up) {
+    .content-sidebar {
+      display: block;
+      flex-shrink: 0;
+      order: 1;
+      width: var(--size-56);
+      position: sticky;
+      top: var(--space-14);
+      padding-top: var(--space-6);
+      max-height: calc(100vh - var(--space-24));
+      overflow-y: auto;
+      background-color: var(--color-bg-primary);
+    }
+
+    .content-sidebar > .toc {
+      position: static;
+      padding-top: 0;
+    }
+
+    .content-sidebar > .ojs-slot {
+      margin-inline: 0;
+      margin-bottom: 0;
+    }
+  }
+
+  /* Pages without headings or an ad should regain the entire content width. */
+  .content-sidebar:not(:has(> .toc, > .ojs-slot)) {
+    display: none;
+  }
+}

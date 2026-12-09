@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import enStrings from '../../src/i18n/ui/en.json' with { type: 'json' };
 
 const EDIT_URL_BASE = 'https://github.com/expressjs/expressjs.com/edit/main/src/content/blog';

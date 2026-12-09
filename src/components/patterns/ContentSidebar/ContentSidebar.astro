@@ -1,0 +1,16 @@
+---
+import TableOfContents from '../TableOfContents/TableOfContents.astro';
+import CarbonSidebarAd from '../CarbonAd/CarbonSidebarAd.astro';
+import './ContentSidebar.css';
+
+interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+}
+
+const { headings } = Astro.props;
+---
+
+<div class="content-sidebar" data-testid="content-sidebar">
+  <TableOfContents headings={headings} />
+  <CarbonSidebarAd />
+</div>

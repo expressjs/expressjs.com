@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import enStrings from '../../src/i18n/ui/en.json' with { type: 'json' };
 import esStrings from '../../src/i18n/ui/es.json' with { type: 'json' };
 import frStrings from '../../src/i18n/ui/fr.json' with { type: 'json' };

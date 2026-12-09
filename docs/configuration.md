@@ -1,5 +1,22 @@
 # Configuration
 
+## Carbon Ads
+
+Components live in `src/components/patterns/CarbonAd/`. The Top Bar appears on all pages;
+the Sidebar appears on documentation and blog posts.
+
+Local development and Netlify previews use `ignore=yes` by default. Only the production
+workflow sets `PUBLIC_CARBON_ADS_PRODUCTION=true` at build time to count impressions.
+Keep it unset in previews; changing it requires rebuilding.
+
+Each format requests an ad once per page in the browser, without caching. The view beacon
+fires once after 50% is visible for one continuous second in an active tab. Missing or invalid
+ads collapse the slot. The Top Bar reserves 56px; longer copy or collapsed slots can shift layout.
+
+Browser tests mock ads. Against a production build, run
+`PLAYWRIGHT_CARBON_ADS_PRODUCTION=true npm run test:e2e`.
+Carbon must review the staging URL before going live.
+
 ## Menu
 
 The navigation menus are configured in `src/config/menu/`. The type definitions are in `src/config/types.ts`.

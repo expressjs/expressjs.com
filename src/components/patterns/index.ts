@@ -7,6 +7,8 @@
 export { default as AnnouncementBar } from './AnnouncementBar/AnnouncementBar.astro';
 export { default as Banner } from './Banner/Banner.astro';
 export { default as Breadcrumbs } from './Breadcrumbs/Breadcrumbs.astro';
+export { default as CarbonAd } from './CarbonAd/CarbonAd.astro';
+export { default as ContentSidebar } from './ContentSidebar/ContentSidebar.astro';
 export { default as Header } from './Header/Header.astro';
 export { default as Hero } from './Hero/Hero.astro';
 export { default as Sidebar } from './Sidebar/Sidebar.astro';

@@ -1,0 +1,24 @@
+---
+import './CarbonAdSlot.css';
+import './CarbonAd.css';
+---
+
+<div id="ad-top-bar" class="ojs-slot" data-testid="carbon-ad-slot" data-pending inert>
+  <div class="ojs-top">
+    <a class="ojs-link" href="https://www.carbonads.net/" target="_blank" rel="sponsored noopener">
+      <img alt="" width="40" height="40" />
+      <span class="ojs-copy"></span>
+      <span class="ojs-cta"></span>
+    </a>
+    <a class="ojs-label" href="https://www.carbonads.net/" target="_blank" rel="noopener">
+      Ad
+    </a>
+  </div>
+</div>
+
+<script>
+  import { renderTopBarAd } from './carbon-ad';
+
+  const slot = document.getElementById('ad-top-bar');
+  if (slot) void renderTopBarAd(slot);
+</script>

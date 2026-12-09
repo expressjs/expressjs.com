@@ -2,7 +2,7 @@
 import Layout from './Layout.astro';
 import type { AdjacentPage } from '@utils/content';
 import { buildBreadcrumbs } from '@utils/content';
-import { PageTopbar, TableOfContents, DocBottomNav } from '@components/patterns';
+import { PageTopbar, ContentSidebar, DocBottomNav } from '@components/patterns';
 import { Button, Container } from '@/components/primitives';
 import { Icon } from 'astro-icon/components';
 import { getLangFromUrl, useTranslations } from '@/i18n/utils';
@@ -64,7 +64,7 @@ const breadcrumbs = buildBreadcrumbs(Astro.url.pathname, t);
         <DocBottomNav {prev} {next} />
       </article>
 
-      <TableOfContents headings={headings} class="doc-toc" />
+      <ContentSidebar headings={headings} />
     </div>
   </Container>
 </Layout>
@@ -87,24 +87,6 @@ const breadcrumbs = buildBreadcrumbs(Astro.url.pathname, t);
     min-width: 0;
     flex: 1;
     order: 1;
-  }
-
-  .doc-toc {
-    flex-shrink: 0;
-    order: 0;
-    background-color: var(--color-bg-primary);
-    position: sticky;
-    top: var(--space-14);
-    padding: var(--space-6) 0 0;
-  }
-
-  @media (--md-up) {
-    .doc-toc {
-      order: 1;
-      width: var(--size-56);
-      max-height: calc(100vh - var(--space-24));
-      overflow-y: auto;
-    }
   }
 
   @media (--xs-only) {

@@ -1,0 +1,121 @@
+/* OpenJS Top Bar reference styles. Creative colors are supplied by Carbon. */
+@layer patterns {
+  .ojs-top {
+    --top-bg-light: #ffffff;
+    --top-bg-dark: #1b1b1b;
+    --top-text-light: #1b1b1b;
+    --top-text-dark: #ffffff;
+    --top-cta-bg-light: #1b1b1b;
+    --top-cta-bg-dark: #ffffff;
+    --top-cta-text-light: #ffffff;
+    --top-cta-text-dark: #1b1b1b;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 7px 16px;
+    background: light-dark(var(--top-bg-light), var(--top-bg-dark));
+    color: light-dark(var(--top-text-light), var(--top-text-dark));
+    border-bottom: 1px solid rgb(127 127 127 / 0.25);
+  }
+
+  .ojs-top .ojs-link {
+    display: flex;
+    align-items: center;
+    gap: 4px 12px;
+    flex: 1;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 6px;
+  }
+
+  .ojs-top .ojs-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  .ojs-top img {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+  }
+
+  .ojs-top .ojs-copy {
+    min-width: 0;
+    font-size: 14px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  .ojs-top .ojs-link:hover .ojs-copy {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .ojs-top .ojs-cta {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    max-width: 100%;
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    background: light-dark(var(--top-cta-bg-light), var(--top-cta-bg-dark));
+    color: light-dark(var(--top-cta-text-light), var(--top-cta-text-dark));
+  }
+
+  .ojs-top .ojs-link:hover .ojs-cta {
+    opacity: 0.88;
+  }
+
+  .ojs-top .ojs-label {
+    flex: none;
+    padding: 0 6px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 16px;
+    color: inherit;
+    text-decoration: none;
+    opacity: 0.6;
+  }
+
+  .ojs-top .ojs-label:hover,
+  .ojs-top .ojs-label:focus-visible {
+    opacity: 1;
+  }
+
+  /* Respond to the content column's width, including beside the docs sidebar. */
+  @container (max-width: 600px) {
+    .ojs-top {
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 12px;
+    }
+
+    .ojs-top .ojs-link {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .ojs-top img {
+      grid-row: 1 / span 2;
+    }
+
+    .ojs-top .ojs-copy {
+      grid-column: 2;
+    }
+
+    .ojs-top .ojs-cta {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+}
