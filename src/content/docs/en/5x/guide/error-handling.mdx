@@ -65,6 +65,9 @@ If you pass anything to the `next()` function (except the string `'route'`),
 Express regards the current request as being an error and will skip any
 remaining non-error handling routing and middleware functions.
 
+To stop async work when the client disconnects, so that the cancellation does not reach your error
+handler, see [Cancel work when the client disconnects](/advanced/best-practice-performance#cancel-work-when-the-client-disconnects).
+
 ### Working with promise chains
 
 If you build a promise chain instead of using an `async` function, return the
