@@ -608,6 +608,21 @@ Sends a JSON response with JSONP support. It works like [res.json()](#resjson), 
   is set to `text/javascript`, replacing any value you set before. Browsers only run JSONP responses
   served as JavaScript.
 
+The callback is the name of a function defined on the client page. The page loads your route with a
+`<script>` tag and passes the function name in the query string. The response calls that function
+with the data:
+
+```html
+<script>
+  function foo(data) {
+    console.log(data.user); // => 'tobi'
+  }
+</script>
+<script src="https://example.com/user?callback=foo"></script>
+```
+
+On the server, `res.jsonp()` reads the function name from the query string:
+
 ```js
 // GET /user
 res.jsonp({ user: 'tobi' });
