@@ -121,7 +121,7 @@ router.get('/events', (req: Request, res: Response) => {
 app.use('/calendar', router);
 ```
 
-### router(req, res, [next])
+### router(req, res, next)
 
 <Signature>
   <Fragment slot="attributes">
@@ -131,20 +131,84 @@ app.use('/calendar', router);
     <Param name="res" type="Response">
       The response object.
     </Param>
-    <Param name="next" type="Function" optional>
-      The callback to pass control to the next matching middleware.
+    <Param name="next" type="Function">
+      Called when the router is done with the request without ending the response. Express 4 throws
+      a `TypeError` if it is missing when the router calls it.
     </Param>
   </Fragment>
 </Signature>
 
-Dispatches `req` and `res` through the router's middleware and route stack.
-Express uses this callable form when a router is mounted with `app.use()` or
-`router.use()`.
+Sends `req` and `res` through the router's middleware and routes. A router is a middleware function
+itself, which is why you can pass it to `app.use()` or `router.use()`. You can also call it
+directly, for example to choose a router while handling a request.
 
-If no middleware ends the response, or if a middleware passes control by calling
-`next()`, the optional `next` callback receives control. If a middleware calls
-`next(err)`, Express skips the remaining non-error handlers and calls `next` with
-the error.
+The router calls `next` when no handler ends the response, when a handler calls `next('router')`,
+or with the error when a handler calls `next(err)`.
+
+The following example picks a router based on the `Accept-Version` request header:
+
+```cjs title="index.cjs"
+const express = require('express');
+
+const app = express();
+const v1 = express.Router();
+const v2 = express.Router();
+
+v1.get('/users', (req, res) => {
+  res.send('users v1');
+});
+
+v2.get('/users', (req, res) => {
+  res.send('users v2');
+});
+
+app.use('/api', (req, res, next) => {
+  const router = req.get('Accept-Version') === '2' ? v2 : v1;
+  router(req, res, next);
+});
+```
+
+```mjs title="index.mjs"
+import express from 'express';
+
+const app = express();
+const v1 = express.Router();
+const v2 = express.Router();
+
+v1.get('/users', (req, res) => {
+  res.send('users v1');
+});
+
+v2.get('/users', (req, res) => {
+  res.send('users v2');
+});
+
+app.use('/api', (req, res, next) => {
+  const router = req.get('Accept-Version') === '2' ? v2 : v1;
+  router(req, res, next);
+});
+```
+
+```ts title="index.ts"
+import express, { type Request, type Response, type NextFunction } from 'express';
+
+const app = express();
+const v1 = express.Router();
+const v2 = express.Router();
+
+v1.get('/users', (req: Request, res: Response) => {
+  res.send('users v1');
+});
+
+v2.get('/users', (req: Request, res: Response) => {
+  res.send('users v2');
+});
+
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  const router = req.get('Accept-Version') === '2' ? v2 : v1;
+  router(req, res, next);
+});
+```
 
 ### router.all()
 
