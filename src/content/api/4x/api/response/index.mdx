@@ -634,8 +634,9 @@ Sends a JSON response with JSONP support. It works like [res.json()](#resjson), 
   is set to `text/javascript`, replacing any value you set before. Browsers only run JSONP responses
   served as JavaScript.
 
-The callback is the name of a JavaScript function that the client wants the response to call. The
-client sends that name in the query string, and `res.jsonp()` wraps the data in a call to it:
+The callback is the name of a JavaScript function that the client defines and wants the response to
+call. The client sends that name in the query string, and `res.jsonp()` wraps the data in a call to
+it. Express does not define the function; the client must define it before it runs the response:
 
 ```js
 app.get('/user', (req, res) => {
