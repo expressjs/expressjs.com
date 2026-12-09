@@ -43,9 +43,10 @@ If you believe you have discovered a security vulnerability in Express, please s
 
 ## Untrusted input
 
-- Is every value from `req.body`, `req.query`, `req.params`, headers, and cookies [validated before use](/security/untrusted-input)?
-- Have you chosen your [`query parser` setting and `urlencoded` `extended` option](/security/untrusted-input) on purpose?
-- Are file paths, redirect targets, and shell arguments [built only from allowlisted values](/security/untrusted-input)?
+- Is every value from `req.body`, `req.query`, `req.params`, headers, and cookies [validated before use](/security/untrusted-input#validate-the-type-and-shape-of-every-request-value-before-you-use-it)?
+- Have you chosen your [`query parser` setting and `urlencoded` `extended` option](/security/untrusted-input#choose-your-query-parser-setting-and-urlencoded-extended-option-on-purpose) on purpose?
+- Are file paths, redirect targets, and shell arguments [built only from allowlisted values](/security/untrusted-input#build-file-paths-redirect-targets-and-shell-arguments-only-from-values-your-code-defined)?
+- Do you [copy request fields by name](/security/untrusted-input#copy-request-fields-by-name-instead-of-merging-request-objects-into-your-own) rather than merging `req.body` or `req.query` into your own objects?
 
 ## Route patterns and middleware order
 
