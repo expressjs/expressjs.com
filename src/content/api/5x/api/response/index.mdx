@@ -936,7 +936,8 @@ the options object, `path` must be an absolute path to the file.
 
 The `ETag` response header follows the application's [`etag` setting](/api/application/#options-for-etag-setting):
 it is sent unless the setting is disabled with `app.set('etag', false)`. The ETag is always a weak
-ETag derived from the file's size and modification time, whatever the setting's value.
+ETag derived from the file's size and modification time, even when the setting is `'strong'` or a
+custom function.
 
 <Alert type="warning">
 This API provides access to data on the running file system. Ensure that either (a) the way in
