@@ -1,7 +1,190 @@
 ---
 title: Untrusted input
-description: This page is a work in progress.
+description: Check request data before your application uses it, and limit what that data is allowed to decide.
 draft: true
 ---
 
-This page is a work in progress. See the [security checklist](/security) for the questions it will cover.
+Clients control what values go onto a request, their type, and their keys. Express's job is to parse that request and present it to your application. It's the application's job to decide what the request means, whether the values are valid, and if they are even safe for it to process. Never assume request data is innocent, nor that Express will protect you from passing dangerous inputs into its APIs.
+
+Most applications cannot work without request data, and none of it can be trusted. Resolve that by deciding what "valid" means for your application, what request data is allowed to decide, and enforcing both wherever data from clients crosses into your application.
+
+## Validate the type and shape of every request value before you use it
+
+Check that values from the request have the type and shape your code expects before they are used. Express does not guarantee the shape or type of data that arrives on a request. This applies to `req.query`, `req.body`, `req.params`, cookies, and headers.
+
+```js
+app.get('/search', (req, res) => {
+  const q = req.query.q.trim(); // assumes q is a string
+  // ...
+});
+```
+
+In the `/search` example route above, if the client sends a query string `?q=a&q=b` then `req.query.q` is an array `['a', 'b']`. The `.trim()` call throws a `TypeError: req.query.q.trim is not a function` and the request fails.
+
+Bailing out with a request error is the best case scenario for a failure like this. The real trouble can happen when an unexpected value or type passes through silently.
+
+Consider a route that expects an id to be present in the request body, but does not validate the shape or type of the value:
+
+```js
+app.post('/profile', async (req, res) => {
+  const id = req.body.id;
+  if (!id) {
+    // validating presence, not type or structure
+    return res.status(400).send('id is required');
+  }
+  res.json(await db.users.find({ id }));
+});
+```
+
+The client can send a request with a body that contains an id field, but whose value is an object:
+
+```json
+{ "id": { "$ne": null } }
+```
+
+The route checks that the request contained a truthy id field. It then passes the object to your DB driver, which (in the case of MongoDB) could interpret the object as a query to return all users whose id does not equal null, returning all users in your database. Your code wanted to ensure that an id was present but did not validate that the id was a string.
+
+That is why it is important to validate both the type and shape of the content of data received from requests.
+
+Validation can be done in custom code in your application, but it is common to use a dedicated validation library such as [zod](https://www.npmjs.com/package/zod) to define and validate a schema for data that is received on requests.
+
+```js
+const { z } = require('zod');
+
+const SearchQuery = z.object({ q: z.string().max(200) });
+
+app.get('/search', (req, res) => {
+  const result = SearchQuery.safeParse(req.query);
+  if (!result.success) {
+    return res.status(400).send('Invalid query');
+  }
+  const { q } = result.data; // using the validated result
+  // ...
+});
+
+const ProfileBody = z.object({ id: z.string() });
+
+app.post('/profile', async (req, res) => {
+  const result = ProfileBody.safeParse(req.body);
+  if (!result.success) {
+    return res.status(400).send('id must be a string');
+  }
+  const { id } = result.data; // using the validated result
+  res.json(await db.users.find({ id }));
+});
+```
+
+Requests with invalid data can be rejected with a [400 error](https://developer.mozilla.org/docs/Web/HTTP/Reference/Status/400), telling the client to fix their mistake. Once the request data is validated the rest of the handler should use the validated data instead of the raw request data.
+
+## Choose your `query parser` setting and `urlencoded` `extended` option on purpose
+
+Ensure you understand the settings you have for the query parser options. Express has an application-level [`query parser` setting](/api/application/#application-settings) which affects query string parsing, and an `extended` option for [`express.urlencoded()`](/api/express/#expressurlencoded) for parsing form bodies. Each has a simple mode and an extended mode.
+
+The defaults changed from Express 4 to 5. Express 5 defaults to the simple option for both. The previous default was extended, which allows clients to send objects and nested structures. This was sometimes confusing to developers, or the possibility of an object being parsed out of a query string was unknown to them.
+
+| Request               | Express 4 default | Express 5 default   | Extended parsing on |
+| --------------------- | ----------------- | ------------------- | ------------------- |
+| `?id=1`               | `'1'`             | `'1'`               | `'1'`               |
+| `?id=1&id=2`          | `['1', '2']`      | `['1', '2']`        | `['1', '2']`        |
+| `?id[]=1`             | `['1']`           | `id` is `undefined` | `['1']`             |
+| `?id[$ne]=x`          | `{ $ne: 'x' }`    | `id` is `undefined` | `{ $ne: 'x' }`      |
+| form body `id[$ne]=x` | `{ $ne: 'x' }`    | `id` is `undefined` | `{ $ne: 'x' }`      |
+
+With the Express 4 default of extended, `?id[$ne]=x` is parsed as an object, the same kind of value as in the [validation example above](#validate-the-type-and-shape-of-every-request-value-before-you-use-it).
+
+Nested data only arrives when field names use bracket syntax, such as `user[name]`, so the capability to parse it is not needed for the majority of applications. Using the simple parser setting makes their outputs more predictable, while changing the option provides an escape hatch for anyone who does want to support more complex data structures.
+
+The point here is to be aware of what your application's parser settings support, and deviate from the default only if you know you need to. The simple option eliminates the potential work required of the application to parse nested objects, and ensures you are dealing with a smaller possible set of output types. It does not replace validation: a repeated key is an array in either mode, and JSON bodies can contain any type whatever these settings are.
+
+If you're on Express 4 still and your clients don't need nesting, consider opting into the Express 5 simple defaults:
+
+```js
+// Express 4: opt in to the Express 5 defaults
+app.set('query parser', 'simple');
+app.use(express.urlencoded({ extended: false }));
+```
+
+Extended parsing also has limits on depth and parameter count. See [resource exhaustion](/security/resource-exhaustion).
+
+## Build file paths, redirect targets, and shell arguments only from values your code defined
+
+Do not pass request-derived values directly to sensitive APIs, such as `res.redirect`, `res.sendFile`, `res.download`, and especially not Node's `child_process` APIs.
+
+Doing so hands control over to the client. For example, any server that doesn't check a redirect destination sourced from request data is an [open redirect](https://community.owasp.org/attacks/open_redirect) vector. `res.redirect` sends the value you give it as the `Location` header and does not check where it points. It is the developer's responsibility to check the destination.
+
+```js
+//... inside a login route handler
+res.redirect(req.query.next); // DANGEROUS!
+```
+
+An attacker can send someone a link to your login page with their own site as the destination:
+
+```txt
+https://app.example.com/login?next=https://evil.example/login
+```
+
+The link shows your domain, so the victim trusts it. After they log in, your application redirects them to the attacker's page, which can imitate yours and ask for their password again.
+
+Your code can instead define a list of allowed destinations that requests select from.
+
+```js
+const AFTER_LOGIN = ['/dashboard', '/profile'];
+
+//... inside a login route handler
+const next = AFTER_LOGIN.includes(req.query.next) ? req.query.next : '/';
+res.redirect(next);
+```
+
+Take an allowlist approach instead of a blocklist. Instead of trying to block certain inputs, list the allowed values and check if the input matches one of them before using it.
+
+The same applies to file paths: when a request value decides which file `res.sendFile` or `res.download` sends, [set `root` and allowlist the path](/security/serving-files#set-root-and-allowlist-the-path-for-ressendfile-and-resdownload).
+
+Node's [`child_process`](https://nodejs.org/api/child_process.html) APIs are not part of Express, but they carry an extremely high risk of remote code execution (RCE). Request data that reaches a command can let the client [run commands on your server](https://community.owasp.org/attacks/Command_Injection). Keep request data out of `exec`, `execFile`, and `spawn` entirely. If a request must affect a command that is run on your server, let it only select among values your code defined.
+
+## Copy request fields by name instead of merging request objects into your own
+
+Intentionally choose which fields from a client-supplied object are operated on or sent elsewhere by your code. Do not mass copy client-supplied objects into your own.
+
+Consider a naive route that updates a user's record by spreading the JSON body the request supplied:
+
+```js
+app.post('/users/:id', async (req, res) => {
+  // ... some user lookup code
+  await db.Users.patch({ ...req.body.user }); // DANGEROUS!
+  res.send('ok');
+});
+```
+
+A client can send fields the route wasn't expecting:
+
+```json
+{
+  "user": {
+    "name": "Jon",
+    "admin": true
+  }
+}
+```
+
+This route is dangerous because it hands the decision of what is sent to the database to the client, instead of letting the developer make that decision.
+
+Instead, be explicit about what properties from the request are passed elsewhere or copied into an object.
+
+```js
+app.post('/users/:id', async (req, res) => {
+  // ... some user lookup code
+  const { name } = req.body.user;
+  await db.Users.patch({ name });
+  res.send('ok');
+});
+```
+
+Explicitly picking fields yourself like above and having [route-level input validation](#validate-the-type-and-shape-of-every-request-value-before-you-use-it) that drops unknown fields are two different approaches that converge on the same fix. Both omit fields not expected by the route before they are operated on or passed elsewhere. Either approach ensures the developer, not the client, decides what those fields are.
+
+Copying fields by name also protects against [prototype pollution](https://developer.mozilla.org/docs/Web/Security/Attacks/Prototype_pollution). A JSON body can contain a key named `__proto__`, and code that deep merges the body into another object can end up changing every object in your application. When you copy fields by name, a key you did not ask for is never read.
+
+## Related
+
+- [`req.body`](/api/request#reqbody), [`req.query`](/api/request#reqquery), and [`req.params`](/api/request#reqparams) in the API reference
+- [`express.json()`](/api/express/#expressjson) and [`express.urlencoded()`](/api/express/#expressurlencoded) in the API reference
+- [Moving to Express 5: `req.query`](/guide/migrating-5#reqquery)
