@@ -630,37 +630,19 @@ Sends a JSON response with JSONP support. It works like [res.json()](#resjson), 
 
 - It always sets the `X-Content-Type-Options: nosniff` header.
 - When the request has a JSONP callback query parameter (`callback` by default), it sends
-  JavaScript instead of JSON. The body becomes a call to the named function, and the `Content-Type`
-  is set to `text/javascript`, replacing any value you set before. Browsers only run JSONP responses
-  served as JavaScript.
+  JavaScript instead of JSON, with the `Content-Type` set to `text/javascript`. This replaces any
+  `Content-Type` you set before, because the client only runs JSONP responses served as JavaScript.
 
-The callback is the name of a JavaScript function that the client defines and wants the response to
-call. The client sends that name in the query string, and `res.jsonp()` wraps the data in a call to
-it. Express does not define the function; the client must define it before it runs the response.
+JSONP splits the work between the client and the server:
 
-For example, with this route:
+1. **Client:** defines a function and sends its name in the query string, for example
+   `/user?callback=foo`.
+2. **Server:** `res.jsonp()` reads the name from the query string and writes a call to that function
+   with the data. Express does not check that the function exists; it only writes the name into the
+   response.
+3. **Client:** runs the response as JavaScript, which calls its function with the data.
 
-```js
-app.get('/user', (req, res) => {
-  res.jsonp({ user: 'tobi' });
-});
-```
-
-A request without a callback gets JSON:
-
-```http
-GET /user HTTP/1.1
-```
-
-```http
-HTTP/1.1 200 OK
-Content-Type: application/json; charset=utf-8
-X-Content-Type-Options: nosniff
-
-{"user":"tobi"}
-```
-
-On the client, define the function before loading the response:
+On the client, define the function:
 
 ```js
 function foo(data) {
@@ -669,7 +651,15 @@ function foo(data) {
 }
 ```
 
-A request with a callback gets JavaScript that calls the function:
+On the server, send the data with `res.jsonp()`:
+
+```js
+app.get('/user', (req, res) => {
+  res.jsonp({ user: 'tobi' });
+});
+```
+
+When the client requests `/user?callback=foo`, Express responds with JavaScript that calls `foo`:
 
 ```http
 GET /user?callback=foo HTTP/1.1
@@ -683,12 +673,27 @@ X-Content-Type-Options: nosniff
 /**/ typeof foo === 'function' && foo({"user":"tobi"});
 ```
 
-The `/**/` prefix is a security measure, and the `typeof` check avoids an error when the function
-is not defined. Express also removes every character except letters, numbers, `_`, `$`,
-`.`, `[`, and `]` from the callback name, so `?callback=al<ert>(1)` calls `alert1`.
+Without a callback in the query string, Express responds with JSON:
 
-To use a different query parameter for the callback name, change the
-[jsonp callback name](/api/application/#application-settings) setting:
+```http
+GET /user HTTP/1.1
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+X-Content-Type-Options: nosniff
+
+{"user":"tobi"}
+```
+
+The `/**/` prefix is a security measure. The `typeof` check runs on the client and avoids an error
+when the function is not defined. Because the function name comes from the request, Express removes
+every character except letters, numbers, `_`, `$`, `.`, `[`, and `]` from it, so
+`?callback=al<ert>(1)` calls `alert1`.
+
+The [jsonp callback name](/api/application/#application-settings) setting changes the name of the
+query parameter, not the name of the function. The function name always comes from the request:
 
 ```js
 app.set('jsonp callback name', 'cb');
