@@ -608,33 +608,45 @@ Sends a JSON response with JSONP support. It works like [res.json()](#resjson), 
   is set to `text/javascript`, replacing any value you set before. Browsers only run JSONP responses
   served as JavaScript.
 
-The callback is the name of a function defined on the client page. The page loads your route with a
-`<script>` tag and passes the function name in the query string. The response calls that function
-with the data:
-
-```html
-<script>
-  function foo(data) {
-    console.log(data.user); // => 'tobi'
-  }
-</script>
-<script src="https://example.com/user?callback=foo"></script>
-```
-
-On the server, `res.jsonp()` reads the function name from the query string:
+The callback is the name of a JavaScript function that the client wants the response to call. The
+client sends that name in the query string, and `res.jsonp()` wraps the data in a call to it:
 
 ```js
-// GET /user
-res.jsonp({ user: 'tobi' });
-// => {"user":"tobi"}
+app.get('/user', (req, res) => {
+  res.jsonp({ user: 'tobi' });
+});
+```
 
-// GET /user?callback=foo
-res.jsonp({ user: 'tobi' });
-// => /**/ typeof foo === 'function' && foo({"user":"tobi"});
+A request without a callback gets JSON:
+
+```http
+GET /user HTTP/1.1
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+X-Content-Type-Options: nosniff
+
+{"user":"tobi"}
+```
+
+A request with a callback gets JavaScript that calls the function:
+
+```http
+GET /user?callback=foo HTTP/1.1
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: text/javascript; charset=utf-8
+X-Content-Type-Options: nosniff
+
+/**/ typeof foo === 'function' && foo({"user":"tobi"});
 ```
 
 The `/**/` prefix is a security measure, and the `typeof` check avoids an error when the function
-does not exist on the page. Express also removes every character except letters, numbers, `_`, `$`,
+is not defined. Express also removes every character except letters, numbers, `_`, `$`,
 `.`, `[`, and `]` from the callback name, so `?callback=al<ert>(1)` calls `alert1`.
 
 To use a different query parameter for the callback name, change the
