@@ -196,7 +196,15 @@ You can combine it with other subsystems, such as `net` or `stream`, in a comma-
 
 ## Diagnostics channels
 
-Node.js publishes an event for every HTTP request through the [diagnostics_channel](https://nodejs.org/api/diagnostics_channel.html#http) module, which you can subscribe to without patching Express or adding middleware:
+Node.js and Express publish events through the
+[diagnostics_channel](https://nodejs.org/api/diagnostics_channel.html) module. Subscribe to them to
+see what happens during a request without patching Express or adding middleware. Channels are
+global, so you can subscribe from any file, as long as it runs before the requests you want to
+observe.
+
+### HTTP requests
+
+Node.js publishes an event for every HTTP request the server receives:
 
 ```cjs title="index.cjs"
 const { subscribe } = require('node:diagnostics_channel');
@@ -215,6 +223,54 @@ subscribe('http.server.request.start', ({ request }) => {
 ```
 
 Other built-in channels cover the rest of the request lifecycle, such as `http.server.response.finish`, and the client side of `http.request` calls. See the [diagnostics_channel documentation](https://nodejs.org/api/diagnostics_channel.html#http) for the full list.
+
+### Middleware and route handlers
+
+Express publishes the `express.router.request` tracing channel for every middleware, route handler,
+and `router.param()` callback it runs. Use it to see which handlers run for each request, which route
+pattern matched, and where an error originated:
+
+```cjs title="index.cjs"
+const dc = require('node:diagnostics_channel');
+
+dc.tracingChannel('express.router.request').subscribe({
+  start({ req, route, handler }) {
+    console.log(`${req.method} ${route} -> ${handler.name || '<anonymous>'}`);
+  },
+  error({ handler, error }) {
+    console.error(`${handler.name || '<anonymous>'} failed:`, error);
+  },
+});
+```
+
+```mjs title="index.mjs"
+import dc from 'node:diagnostics_channel';
+
+dc.tracingChannel('express.router.request').subscribe({
+  start({ req, route, handler }) {
+    console.log(`${req.method} ${route} -> ${handler.name || '<anonymous>'}`);
+  },
+  error({ handler, error }) {
+    console.error(`${handler.name || '<anonymous>'} failed:`, error);
+  },
+});
+```
+
+A request to `GET /users/42` that fails in a handler named `getUser` prints:
+
+```text
+GET / -> jsonParser
+GET /users/:id -> getUser
+getUser failed: Error: ...
+```
+
+Middleware added with `app.use()` without a path, such as `express.json()`, reports the route `/`.
+Handlers without a name, such as inline arrow functions, show as `<anonymous>`, so name the functions you
+want to recognize in the output.
+
+This channel requires `router` 2.3.0 or later, which new installs of Express 5 get by default. To
+check the version in your project, run `npm ls router`. For every event and context property, see
+[Diagnostics](/api/router#diagnostics) in the Router API reference.
 
 ## Advanced options
 
