@@ -1,0 +1,51 @@
+---
+title: 'Express 4.x End-of-Life: Timeline and Migration'
+description: Express 4.x reaches end-of-life on December 31, 2027. What that means, what happens until then, and how to plan your move to Express 5.
+date: 2026-12-11
+tags: ['announcements']
+authors:
+  - name: Express Technical Committee
+    github: expressjs
+---
+
+Express 4.x will reach end-of-life on **December 31, 2027**. This post gives you the date a full year ahead, explains what changes and what does not, and points you to the tools that make the move to Express 5 easier.
+
+When we made Express 5 the default on npm, we [introduced support phases for the v4 and v5 lines](/blog/2025-03-31-v5-1-latest-release) and said the 4.x end-of-life date would be no sooner than October 2026, possibly later, because 4.x was a special case. We promised to share the exact date closer to the time. This is that date.
+
+## Timeline
+
+| Period                             | 4.x status    | What 4.x receives                                 |
+| ---------------------------------- | ------------- | ------------------------------------------------- |
+| April 1, 2025 to December 31, 2027 | `MAINTENANCE` | Security patches and high-priority bug fixes only |
+| From January 1, 2028               | End-of-life   | No further security fixes or releases             |
+
+Express 5.x remains the `ACTIVE` line and is the version installed by default with `npm install express`. The [Version Support](/support) page is the canonical reference for these dates, and it has been updated to match.
+
+## What end-of-life means
+
+Until December 31, 2027 nothing changes: 4.x stays in `MAINTENANCE`, as it has been since April 2025, and keeps receiving security patches and high-priority bug fixes.
+
+After that date the 4.x line will no longer receive security fixes or releases. Existing versions stay on npm and keep working, but new vulnerabilities that only affect 4.x will not be fixed by the Express team.
+
+## Why now
+
+Keeping two major lines patched for every issue is more than a volunteer team can sustain indefinitely. Express 5 is now the default on npm and has overtaken Express 4 in adoption, and most of the Express 4.x installs that remain are pinned to older releases rather than tracking the latest 4.x. Focusing on the actively adopted line lets us ship security fixes faster for the majority of users.
+
+## Planning your upgrade
+
+If you are still on Express 4.x, you have a full year to plan the move:
+
+- Read the [migration guide](/guide/migrating-5) and the [Express 5 release announcement](/blog/2024-10-15-v5-release) for the full list of changes.
+- Try the official [Express codemods on codemod.com](https://app.codemod.com/registry?q=scope%3Aexpressjs), which automate many of the v4 to v5 changes (run them with the `codemod` CLI). Some changes, such as the [new path route matching syntax](/guide/migrating-5#path-route-matching-syntax), still need manual review.
+- Express 5 requires Node.js 18 or newer. If you are on an older Node.js version, plan that upgrade as part of the same move.
+- Check that the middleware and frameworks you depend on support Express 5. Most popular ones already do.
+
+## If you cannot migrate in time
+
+If you cannot move off Express 4.x before December 31, 2027, extended support is available through our [partnership with HeroDevs](/blog/2024-10-01-herodevs-partnership-announcement). See the [commercial support options](/support#commercial-support-options) on the Version Support page.
+
+## Looking ahead
+
+We plan to put future major versions on a predictable calendar, where each new major release starts a fixed support window and the previous major reaches end-of-life a set number of months later, similar to the model Node.js uses. This gives everyone a clear timeline to plan around instead of a date decided case by case. We will share the specifics when Express 6 is released.
+
+Express 4.x has powered a huge part of the web for more than a decade. When it reaches end-of-life we will take the time to look back at that history and thank everyone who made it possible. Until then, as always, improvements to the docs and migration tooling are welcome, and pull requests are the best support you can give.
