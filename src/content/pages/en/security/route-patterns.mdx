@@ -30,7 +30,7 @@ app.get(/^\/files\/([\w-]+\/?)+$/, handler);
 app.get('/files/*path', handler);
 ```
 
-That regular expression looks reasonable, but a request for `/files/` followed by 30 letters and a `!` takes about six seconds to reject, and no other request is served in that time. The string path rejects or matches the same kind of request immediately.
+That regular expression looks reasonable, but a request for `/files/` followed by 30 letters and a `!` takes several seconds to reject, and no other request is served in that time. The string path rejects or matches the same kind of request immediately.
 
 Second, stick to one parameter per path segment. Two parameters in one segment is the shape that needed the earlier fixes. The same goes for wildcards and optional groups: use one, not several in a row.
 
