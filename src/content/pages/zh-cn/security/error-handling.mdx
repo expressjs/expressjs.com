@@ -1,31 +1,30 @@
 ---
-title: Error handling
-description: Decide what clients see when a request fails, instead of letting the default handler decide for you.
+title: 错误处理
+description: 由你来决定请求失败时客户端能看到什么，而不是让默认处理程序替你决定。
 draft: true
 ---
 
-When a request fails, your application has to respond to the client.
-By default, if you haven't written a custom error handler, Express's error handler responds with the full stack trace, unless `NODE_ENV=production` is set, in which case it sends only the standard message for the error's status code, such as `Internal Server Error`.
+当请求失败时，你的应用必须向客户端作出响应。默认情况下，如果你没有编写自定义错误处理程序，Express 的错误处理程序会在响应中返回完整的堆栈跟踪；除非设置了 `NODE_ENV=production`，此时它只发送与该错误状态码对应的标准消息，例如 `Internal Server Error`。
 
-Sending a stack trace discloses the line number the error occurred at, absolute file paths on disk, the names of libraries in the call chain, and possibly their versions. That is useful to a normal client, but it is a gold mine for an attacker. Sending more detail than necessary gives hints to an attacker about your application's potential vulnerabilities.
+发送堆栈跟踪会泄露错误发生的行号、磁盘上的绝对文件路径、调用链中各个库的名称，甚至可能包括它们的版本。这些信息对普通客户端有用，但对攻击者来说却是一座金矿。发送超出必要的详细信息，会向攻击者暗示你的应用可能存在哪些漏洞。
 
-Choosing how much information your error responses carry is therefore a security decision implemented by the error-handling middleware you define, which replaces the default error-handling middleware.
+因此，决定错误响应中携带多少信息是一项安全决策，由你定义的错误处理中间件来实现，它会取代默认的错误处理中间件。
 
-Errors reach your middleware when:
+在以下情况下，错误会到达你的中间件：
 
-- A handler calls `next(err)`
-- A handler throws an error
-- In Express 5, the promise a handler returns rejects
+- 处理程序调用 `next(err)`
+- 处理程序抛出错误
+- 在 Express 5 中，处理程序返回的 promise 被拒绝（reject）
 
-The rest of this page covers where to register your error-handling middleware, what it should and should not send, why `NODE_ENV=production` still matters to the middleware, and how to make sure errors from async code reach it at all.
+本页其余部分将介绍在哪里注册错误处理中间件、它应该发送什么以及不应该发送什么、为什么 `NODE_ENV=production` 对该中间件仍然重要，以及如何确保来自异步代码的错误能够到达它。
 
-## Register an error handler after all routes
+## 在所有路由之后注册错误处理程序
 
-Create your own [error-handling middleware](/guide/error-handling) by registering middleware that takes four arguments, after all your other routes and routers. It only receives errors from middleware and routes registered before it, which is why it goes last. The four-argument signature is how Express distinguishes error-handling middleware from a route handler or regular middleware.
+在所有其他路由和路由器之后，注册一个接受四个参数的中间件，以创建你自己的[错误处理中间件](/guide/error-handling)。它只会接收来自在它之前注册的中间件和路由的错误，这就是它要放在最后的原因。 Express 正是通过这种四参数签名，将错误处理中间件与路由处理程序或常规中间件区分开来。
 
-When handling errors you have two audiences to satisfy: the application developers who will read the logs and want detailed information, and the client who made the request that caused the error. Accommodate both of these audiences by logging rich information about the error, but returning a minimal response to the client with only relevant information.
+处理错误时，你需要兼顾两类受众：一类是会阅读日志、希望获得详细信息的应用开发者，另一类是发出导致错误的请求的客户端。要同时满足这两类受众，可以记录关于错误的丰富信息，但只向客户端返回仅包含相关信息的最小响应。
 
-Here is an example of minimal error-handling middleware that intentionally returns opaque errors to the client:
+下面是一个最小化错误处理中间件的示例，它有意向客户端返回不透明的错误：
 
 ```js
 app.post('/login', (req, res, next) => {
@@ -51,35 +50,35 @@ app.use((err, req, res, next) => {
 });
 ```
 
-In this example, the middleware does not tell the client what caused the error, and does not send anything derived from the error object besides the status code. In practice, this is likely to be less information than many applications want to communicate: A validation error should usually mention which field failed. For example, a payment that failed for insufficient balance should say so.
+在这个示例中，中间件不会告诉客户端是什么导致了错误，除了状态码之外，也不会发送任何源自错误对象的内容。实际上，这很可能比许多应用希望传达的信息要少：验证错误通常应当指明是哪个字段未通过验证。又比如，因余额不足而失败的付款应当说明这一点。
 
-The safest way to communicate that information to a client is to handle those errors on purpose, rather than passing through details of every error your handler receives and trusting that `err.message` is free of sensitive information. "On purpose" means your application creates those errors intentionally and marks them in a way that your error handler can recognize, and the handler sends the message only for errors it can recognize. Any other error keeps the opaque handling above. How your application marks them is your call. You can use either custom error classes or a package like [http-errors](https://github.com/jshttp/http-errors).
+向客户端传达这类信息最安全的方式，是有意识地处理这些错误，而不是将处理程序收到的每个错误的详细信息原样传出，并寄希望于 `err.message` 中不含敏感信息。“有意识地”是指你的应用有意创建这些错误，并以错误处理程序能够识别的方式对其进行标记，而处理程序只为它能识别的错误发送消息。其他任何错误仍按上述不透明方式处理。如何标记由你决定。你可以使用自定义错误类，也可以使用 [http-errors](https://github.com/jshttp/http-errors) 之类的包。
 
-Whatever rule you choose, the handler must never throw an error. When an error handler itself throws an error, Express's default handler answers in its place, and outside production that answer is a stack trace. Keep the handler short and free of anything that can throw an error.
+无论你选择什么规则，处理程序本身都绝不能抛出错误。当错误处理程序自身抛出错误时，Express 的默认处理程序会代替它作出响应，而在非生产环境中，该响应就是堆栈跟踪。请让处理程序保持简短，不要包含任何可能抛出错误的内容。
 
-## Set `NODE_ENV=production`
+## 设置 `NODE_ENV=production`
 
-Best practice is to set `NODE_ENV=production` when deploying an application. From a security and error-handling perspective, its only effect is to ensure the default error handler sends only status text back rather than `err.stack`. Do this even if you have already set up a custom error-handling middleware, since the default handler is the backstop: If your own handler throws an error, or if a route is registered after your custom error-handling middleware, the default error handler can still run.
+最佳实践是在部署应用时设置 `NODE_ENV=production`。从安全和错误处理的角度来看，它唯一的作用是确保默认错误处理程序只返回状态文本，而不是 `err.stack`。即使你已经设置了自定义错误处理中间件，也应这样做，因为默认处理程序是最后一道防线：如果你自己的处理程序抛出错误，或者某个路由注册在你的自定义错误处理中间件之后，默认错误处理程序仍可能运行。
 
-The check is for the exact value `production`. Anything else, including an unset variable or a value like `staging`, sends the stack trace.
+该检查要求值必须恰好为 `production`。其他任何值，包括未设置该变量或 `staging` 之类的值，都会发送堆栈跟踪。
 
-Set this value in the environment _before_ the process starts, because the application reads the variable once, when `express()` creates the application. So assigning `process.env.NODE_ENV` in code after that point has no effect on the error handler.
+请在进程启&#x52A8;_&#x4E4B;&#x524D;_&#x5728;环境中设置该值，因为应用只会在 `express()` 创建应用时读取一次该变量。因此，在那之后于代码中为 `process.env.NODE_ENV` 赋值，对错误处理程序不会产生任何影响。
 
-See [Production best practices](/advanced/best-practice-performance) for details of how to do that for common situations.
+有关在常见场景下如何进行设置的详细信息，请参阅[生产环境最佳实践](/advanced/best-practice-performance)。
 
-## Make async errors reach the handler
+## 确保异步错误到达错误处理程序
 
-How you deal with rejected promises depends on whether you're using Express 4 or Express 5.
+如何处理被拒绝的 promise，取决于你使用的是 Express 4 还是 Express 5。
 
 ### Express 5
 
-In Express 5, a rejected promise from a handler or middleware is passed to `next(err)` for you, so an `async` handler that throws an error reaches your error handler like any other error. You don't have to do anything.
+在 Express 5 中，处理程序或中间件返回的被拒绝的 promise 会自动传递给 `next(err)`，因此抛出错误的 `async` 处理程序会像其他任何错误一样到达你的错误处理程序。你无需做任何事情。
 
 ### Express 4
 
-In Express 4, a rejected promise from an `async` handler that throws an error does not reach your error handler. The request never gets a response, and the rejection is unhandled at the process level, which crashes the process on Node 15 and later. That means a single request with an input that makes an async handler throw an error takes down every request in flight.
+在 Express 4 中，抛出错误的 `async` 处理程序所产生的被拒绝的 promise 不会到达你的错误处理程序。该请求永远得不到响应，而且该拒绝在进程层面未被处理，这在 Node 15 及更高版本中会导致进程崩溃。这意味着，只要有一个请求携带的输入使异步处理程序抛出错误，就会导致所有正在处理中的请求全部中断。
 
-The fix is to catch inside the handler and pass the error on yourself:
+解决方法是在处理程序内部捕获错误，并自行将其传递下去：
 
 ```js
 app.get('/user/:id', async (req, res, next) => {
@@ -92,12 +91,12 @@ app.get('/user/:id', async (req, res, next) => {
 });
 ```
 
-Do this in every `async` handler and middleware, or wrap them with a small helper that does it for you.
+在每个 `async` 处理程序和中间件中都这样做，或者用一个小型辅助函数将它们包装起来，由它替你完成这项工作。
 
-Alternatively, you can upgrade to Express 5, which also has many other benefits.
+或者，你也可以升级到 Express 5，它还带来了许多其他好处。
 
-## Related
+## 相关内容
 
-- [Error handling](/guide/error-handling)
-- [`errorhandler` middleware](/resources/middleware/errorhandler)
-- [Production best practices: performance and reliability](/advanced/best-practice-performance)
+- [错误处理](/guide/error-handling)
+- [`errorhandler` 中间件](/resources/middleware/errorhandler)
+- [生产环境最佳实践：性能与可靠性](/advanced/best-practice-performance)

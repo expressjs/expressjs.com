@@ -1,31 +1,31 @@
 ---
 title: Gestion des erreurs
-description: Decide what clients see when a request fails, instead of letting the default handler decide for you.
+description: Décidez de ce que voient les clients lorsqu'une requête échoue, au lieu de laisser le gestionnaire par défaut décider à votre place.
 draft: true
 ---
 
-When a request fails, your application has to respond to the client.
-By default, if you haven't written a custom error handler, Express's error handler responds with the full stack trace, unless `NODE_ENV=production` is set, in which case it sends only the standard message for the error's status code, such as `Internal Server Error`.
+Lorsqu'une requête échoue, votre application doit répondre au client.
+Par défaut, si vous n'avez pas écrit de gestionnaire d'erreurs personnalisé, le gestionnaire d'erreurs d'Express répond avec la trace d'appels (stack trace) complète, sauf si `NODE_ENV=production` est défini, auquel cas il n'envoie que le message standard correspondant au code de statut de l'erreur, par exemple `Internal Server Error`.
 
-Sending a stack trace discloses the line number the error occurred at, absolute file paths on disk, the names of libraries in the call chain, and possibly their versions. That is useful to a normal client, but it is a gold mine for an attacker. Sending more detail than necessary gives hints to an attacker about your application's potential vulnerabilities.
+Envoyer une trace d'appels révèle le numéro de la ligne où l'erreur s'est produite, les chemins absolus des fichiers sur le disque, les noms des bibliothèques présentes dans la chaîne d'appels, et éventuellement leurs versions. Ces informations sont utiles à un client ordinaire, mais elles sont une mine d'or pour un attaquant. Envoyer plus de détails que nécessaire donne à un attaquant des indices sur les vulnérabilités potentielles de votre application.
 
-Choosing how much information your error responses carry is therefore a security decision implemented by the error-handling middleware you define, which replaces the default error-handling middleware.
+Choisir la quantité d'informations que contiennent vos réponses d'erreur est donc une décision de sécurité, mise en œuvre par le middleware de gestion des erreurs que vous définissez, qui remplace le middleware de gestion des erreurs par défaut.
 
-Errors reach your middleware when:
+Les erreurs parviennent à votre middleware lorsque :
 
-- A handler calls `next(err)`
-- A handler throws an error
-- In Express 5, the promise a handler returns rejects
+- Un gestionnaire appelle `next(err)`
+- Un gestionnaire lève une erreur
+- Dans Express 5, la promesse renvoyée par un gestionnaire est rejetée
 
-The rest of this page covers where to register your error-handling middleware, what it should and should not send, why `NODE_ENV=production` still matters to the middleware, and how to make sure errors from async code reach it at all.
+La suite de cette page explique où enregistrer votre middleware de gestion des erreurs, ce qu'il doit et ne doit pas envoyer, pourquoi `NODE_ENV=production` reste important pour ce middleware, et comment vous assurer que les erreurs issues du code asynchrone lui parviennent bien.
 
-## Register an error handler after all routes
+## Enregistrer un gestionnaire d'erreurs après toutes les routes
 
-Create your own [error-handling middleware](/guide/error-handling) by registering middleware that takes four arguments, after all your other routes and routers. It only receives errors from middleware and routes registered before it, which is why it goes last. The four-argument signature is how Express distinguishes error-handling middleware from a route handler or regular middleware.
+Créez votre propre [middleware de gestion des erreurs](/guide/error-handling) en enregistrant un middleware qui prend quatre arguments, après toutes vos autres routes et tous vos routeurs. Il ne reçoit que les erreurs des middlewares et des routes enregistrés avant lui, c'est pourquoi il doit être placé en dernier. La signature à quatre arguments est ce qui permet à Express de distinguer un middleware de gestion des erreurs d'un gestionnaire de route ou d'un middleware ordinaire.
 
-When handling errors you have two audiences to satisfy: the application developers who will read the logs and want detailed information, and the client who made the request that caused the error. Accommodate both of these audiences by logging rich information about the error, but returning a minimal response to the client with only relevant information.
+Lorsque vous gérez des erreurs, vous devez satisfaire deux publics : les développeurs de l'application, qui liront les journaux et veulent des informations détaillées, et le client qui a envoyé la requête à l'origine de l'erreur. Répondez aux besoins de ces deux publics en journalisant des informations riches sur l'erreur, tout en renvoyant au client une réponse minimale ne contenant que les informations pertinentes.
 
-Here is an example of minimal error-handling middleware that intentionally returns opaque errors to the client:
+Voici un exemple de middleware de gestion des erreurs minimal qui renvoie intentionnellement des erreurs opaques au client :
 
 ```js
 app.post('/login', (req, res, next) => {
@@ -51,35 +51,35 @@ app.use((err, req, res, next) => {
 });
 ```
 
-In this example, the middleware does not tell the client what caused the error, and does not send anything derived from the error object besides the status code. In practice, this is likely to be less information than many applications want to communicate: A validation error should usually mention which field failed. For example, a payment that failed for insufficient balance should say so.
+Dans cet exemple, le middleware n'indique pas au client la cause de l'erreur et n'envoie rien qui soit dérivé de l'objet d'erreur, hormis le code de statut. En pratique, c'est probablement moins d'informations que ce que beaucoup d'applications souhaitent communiquer : une erreur de validation doit généralement mentionner le champ en cause. Par exemple, un paiement refusé pour solde insuffisant doit l'indiquer.
 
-The safest way to communicate that information to a client is to handle those errors on purpose, rather than passing through details of every error your handler receives and trusting that `err.message` is free of sensitive information. "On purpose" means your application creates those errors intentionally and marks them in a way that your error handler can recognize, and the handler sends the message only for errors it can recognize. Any other error keeps the opaque handling above. How your application marks them is your call. You can use either custom error classes or a package like [http-errors](https://github.com/jshttp/http-errors).
+Le moyen le plus sûr de communiquer ces informations à un client est de gérer ces erreurs délibérément, plutôt que de transmettre les détails de chaque erreur que reçoit votre gestionnaire en supposant que `err.message` ne contient aucune information sensible. « Délibérément » signifie que votre application crée ces erreurs intentionnellement et les marque d'une manière que votre gestionnaire d'erreurs peut reconnaître, et que le gestionnaire n'envoie le message que pour les erreurs qu'il reconnaît. Toutes les autres erreurs conservent le traitement opaque ci-dessus. La manière dont votre application les marque vous appartient. Vous pouvez utiliser des classes d'erreur personnalisées ou un paquet comme [http-errors](https://github.com/jshttp/http-errors).
 
-Whatever rule you choose, the handler must never throw an error. When an error handler itself throws an error, Express's default handler answers in its place, and outside production that answer is a stack trace. Keep the handler short and free of anything that can throw an error.
+Quelle que soit la règle choisie, le gestionnaire ne doit jamais lever d'erreur. Lorsqu'un gestionnaire d'erreurs lève lui-même une erreur, le gestionnaire par défaut d'Express répond à sa place, et hors production, cette réponse est une trace d'appels. Gardez le gestionnaire court et exempt de tout ce qui pourrait lever une erreur.
 
-## Set `NODE_ENV=production`
+## Définir `NODE_ENV=production`
 
-Best practice is to set `NODE_ENV=production` when deploying an application. From a security and error-handling perspective, its only effect is to ensure the default error handler sends only status text back rather than `err.stack`. Do this even if you have already set up a custom error-handling middleware, since the default handler is the backstop: If your own handler throws an error, or if a route is registered after your custom error-handling middleware, the default error handler can still run.
+La bonne pratique consiste à définir `NODE_ENV=production` lors du déploiement d'une application. Du point de vue de la sécurité et de la gestion des erreurs, son seul effet est de garantir que le gestionnaire d'erreurs par défaut ne renvoie que le texte du statut plutôt que `err.stack`. Faites-le même si vous avez déjà mis en place un middleware de gestion des erreurs personnalisé, car le gestionnaire par défaut sert de filet de sécurité : si votre propre gestionnaire lève une erreur, ou si une route est enregistrée après votre middleware de gestion des erreurs personnalisé, le gestionnaire d'erreurs par défaut peut quand même s'exécuter.
 
-The check is for the exact value `production`. Anything else, including an unset variable or a value like `staging`, sends the stack trace.
+La vérification porte sur la valeur exacte `production`. Toute autre valeur, y compris une variable non définie ou une valeur comme `staging`, entraîne l'envoi de la trace d'appels.
 
-Set this value in the environment _before_ the process starts, because the application reads the variable once, when `express()` creates the application. So assigning `process.env.NODE_ENV` in code after that point has no effect on the error handler.
+Définissez cette valeur dans l'environnement _avant_ le démarrage du processus, car l'application ne lit la variable qu'une seule fois, lorsque `express()` crée l'application. Par conséquent, affecter `process.env.NODE_ENV` dans le code après ce moment n'a aucun effet sur le gestionnaire d'erreurs.
 
-See [Production best practices](/advanced/best-practice-performance) for details of how to do that for common situations.
+Consultez [Bonnes pratiques en production](/advanced/best-practice-performance) pour savoir comment procéder dans les situations courantes.
 
-## Make async errors reach the handler
+## Faire parvenir les erreurs asynchrones au gestionnaire
 
-How you deal with rejected promises depends on whether you're using Express 4 or Express 5.
+La manière de traiter les promesses rejetées dépend de la version d'Express que vous utilisez : Express 4 ou Express 5.
 
 ### Express 5
 
-In Express 5, a rejected promise from a handler or middleware is passed to `next(err)` for you, so an `async` handler that throws an error reaches your error handler like any other error. You don't have to do anything.
+Dans Express 5, une promesse rejetée provenant d'un gestionnaire ou d'un middleware est transmise à `next(err)` pour vous, de sorte qu'un gestionnaire `async` qui lève une erreur atteint votre gestionnaire d'erreurs comme n'importe quelle autre erreur. Vous n'avez rien à faire.
 
 ### Express 4
 
-In Express 4, a rejected promise from an `async` handler that throws an error does not reach your error handler. The request never gets a response, and the rejection is unhandled at the process level, which crashes the process on Node 15 and later. That means a single request with an input that makes an async handler throw an error takes down every request in flight.
+Dans Express 4, la promesse rejetée d'un gestionnaire `async` qui lève une erreur ne parvient pas à votre gestionnaire d'erreurs. La requête ne reçoit jamais de réponse, et le rejet n'est pas géré au niveau du processus, ce qui fait planter le processus à partir de Node 15. Cela signifie qu'une seule requête contenant une entrée qui fait lever une erreur à un gestionnaire asynchrone fait tomber toutes les requêtes en cours.
 
-The fix is to catch inside the handler and pass the error on yourself:
+La solution consiste à intercepter l'erreur dans le gestionnaire et à la transmettre vous-même :
 
 ```js
 app.get('/user/:id', async (req, res, next) => {
@@ -92,12 +92,12 @@ app.get('/user/:id', async (req, res, next) => {
 });
 ```
 
-Do this in every `async` handler and middleware, or wrap them with a small helper that does it for you.
+Faites-le dans chaque gestionnaire et middleware `async`, ou enveloppez-les dans une petite fonction utilitaire qui le fait pour vous.
 
-Alternatively, you can upgrade to Express 5, which also has many other benefits.
+Vous pouvez aussi passer à Express 5, qui offre également de nombreux autres avantages.
 
-## Related
+## Voir aussi
 
-- [Error handling](/guide/error-handling)
-- [`errorhandler` middleware](/resources/middleware/errorhandler)
-- [Production best practices: performance and reliability](/advanced/best-practice-performance)
+- [Gestion des erreurs](/guide/error-handling)
+- [Middleware `errorhandler`](/resources/middleware/errorhandler)
+- [Bonnes pratiques en production : performances et fiabilité](/advanced/best-practice-performance)

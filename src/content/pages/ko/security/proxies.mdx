@@ -1,86 +1,86 @@
 ---
-title: Proxies and client identity
-description: How trust proxy decides what req.ip, req.hostname, and req.protocol report, and what breaks when it does not match your deployment.
+title: 프록시와 클라이언트 식별
+description: trust proxy가 req.ip, req.hostname, req.protocol의 값을 어떻게 결정하는지, 그리고 이 설정이 배포 환경과 맞지 않을 때 어떤 문제가 생기는지 설명합니다.
 draft: true
 ---
 
-When you deploy an Express app behind a proxy, by default your application no longer sees the IP address in `req.ip` of the client who sent the request. Also your application may see different values of `req.hostname` or `req.protocol` than used by the client. This is a problem if your application relies on those fields to make decisions like IP-based rate limiting, writing IP addresses to access logs, or whether to set a session cookie marked `Secure`.
+Express 앱을 프록시 뒤에 배포하면, 기본적으로 애플리케이션은 더 이상 `req.ip`에서 요청을 보낸 클라이언트의 IP 주소를 볼 수 없습니다. 또한 애플리케이션이 보는 `req.hostname`이나 `req.protocol` 값이 클라이언트가 사용한 값과 다를 수 있습니다. 애플리케이션이 IP 기반 속도 제한, 액세스 로그에 IP 주소 기록, `Secure`로 표시된 세션 쿠키의 설정 여부 같은 결정을 내릴 때 이러한 필드에 의존한다면 문제가 됩니다.
 
-By default, Express sets `req.ip` from `req.socket.remoteAddress`, the socket the request arrived on. When your application is directly reachable over the internet, that address is the client that made the request. When your application sits behind a proxy, such as a load balancer or a reverse proxy like Nginx, every request arrives from the proxy, so `req.ip` is the proxy's address, not the client's. `req.protocol` has the same problem: behind a proxy that terminates TLS, Express sees a plain HTTP request from the proxy. `req.hostname` comes from the `Host` header, which some proxies preserve and some rewrite.
+기본적으로 Express는 요청이 도착한 소켓의 주소인 `req.socket.remoteAddress`로 `req.ip`를 설정합니다. 애플리케이션에 인터넷에서 직접 접근할 수 있는 경우, 이 주소는 요청을 보낸 클라이언트의 주소입니다. 애플리케이션이 로드 밸런서나 Nginx 같은 리버스 프록시 등의 프록시 뒤에 있는 경우, 모든 요청이 프록시에서 도착하므로 `req.ip`는 클라이언트의 주소가 아니라 프록시의 주소가 됩니다. `req.protocol`에도 같은 문제가 있습니다. TLS를 종료하는 프록시 뒤에서는 Express가 프록시로부터 일반 HTTP 요청을 받게 됩니다. `req.hostname`은 `Host` 헤더에서 가져오는데, 일부 프록시는 이 헤더를 그대로 유지하고 일부는 다시 작성합니다.
 
-The `trust proxy` setting exists to solve this. Proxies add the address they received a request from to the `X-Forwarded-For` header, and record the original host and protocol in `X-Forwarded-Host` and `X-Forwarded-Proto`. The setting tells Express which of those proxies to trust, so it can recover the client's address, host, and protocol from the headers instead of the socket. It is off by default, so those headers are ignored until you configure it.
+`trust proxy` 설정은 이 문제를 해결하기 위해 존재합니다. 프록시는 요청을 받은 주소를 `X-Forwarded-For` 헤더에 추가하고, 원래의 호스트와 프로토콜을 `X-Forwarded-Host`와 `X-Forwarded-Proto`에 기록합니다. 이 설정은 Express에게 그 프록시들 중 어느 것을 신뢰할지 알려 주므로, Express는 소켓 대신 헤더에서 클라이언트의 주소, 호스트, 프로토콜을 복원할 수 있습니다. 이 설정은 기본적으로 꺼져 있으므로, 설정하기 전까지 해당 헤더는 무시됩니다.
 
-## Set `trust proxy` to match your deployment
+## 배포 환경에 맞게 `trust proxy` 설정하기
 
-Set `trust proxy` to describe the proxies between your application and the internet. If you know the addresses or address range from which your proxies connect, then set it to those values explicitly as a string or array of strings, using [Classless Inter-Domain Routing (CIDR)](https://www.ipaddressguide.com/cidr) notation. Otherwise set it to the number of proxies that sit in front of the application.
+애플리케이션과 인터넷 사이에 있는 프록시를 나타내도록 `trust proxy`를 설정하십시오. 프록시가 연결해 오는 주소나 주소 범위를 알고 있다면, [클래스 없는 도메인 간 라우팅(Classless Inter-Domain Routing, CIDR)](https://www.ipaddressguide.com/cidr) 표기법을 사용하여 해당 값을 문자열 또는 문자열 배열로 명시적으로 설정하십시오. 그렇지 않다면 애플리케이션 앞에 있는 프록시의 개수로 설정하십시오.
 
-If someone else runs your proxy setup, such as a hosting provider or cloud load balancer, consult their documentation to determine their address ranges, or how many sit in front of your application.
+호스팅 제공업체나 클라우드 로드 밸런서처럼 다른 주체가 프록시 구성을 운영한다면, 해당 업체의 문서를 참고하여 주소 범위나 애플리케이션 앞에 있는 프록시의 개수를 확인하십시오.
 
-When you know the addresses from which your proxies connect, set `trust proxy` on the Express application instance as an IP address range or array of addresses; for example:
+프록시가 연결해 오는 주소를 알고 있다면, Express 애플리케이션 인스턴스에서 `trust proxy`를 IP 주소 범위 또는 주소 배열로 설정하십시오. 예를 들면 다음과 같습니다.
 
 ```js
 app.set('trust proxy', '10.0.0.0/8'); // trust every proxy in this range
 app.set('trust proxy', ['203.0.113.10', '203.0.113.11']); // trust only these two proxies
 ```
 
-Only set `trust proxy` to a count (integer value) when you don't know the addresses that your proxies connect from. Otherwise, always set it to a range or list of addresses.
+`trust proxy`를 개수(정수 값)로 설정하는 것은 프록시가 연결해 오는 주소를 모를 때만 사용하십시오. 그 밖의 경우에는 항상 주소 범위나 주소 목록으로 설정하십시오.
 
-When you use a count, your application trusts whatever sits at that position in the chain. In contrast, when you use a list, your application trusts only the specified addresses, and stops trusting at the first address that isn't one of them.
+개수를 사용하면 애플리케이션은 체인에서 해당 위치에 있는 것이 무엇이든 신뢰합니다. 반면 목록을 사용하면 애플리케이션은 지정된 주소만 신뢰하며, 목록에 없는 첫 번째 주소에서 신뢰를 멈춥니다.
 
-Using a range or list also has the benefit of not caring how many hops occur and won't break if one hop is added or removed as long as all proxies remain in the range. A path with fewer hops than the configured count makes client IP forgery possible via `X-Forwarded-For`, and a path with more hops can incorrectly identify one of the proxies as the client.
+범위나 목록을 사용하면 홉(hop)이 몇 개인지와 무관하다는 장점도 있으며, 모든 프록시가 범위 안에 있는 한 홉이 하나 추가되거나 제거되어도 동작이 깨지지 않습니다. 설정된 개수보다 홉이 적은 경로에서는 `X-Forwarded-For`를 통한 클라이언트 IP 위조가 가능해지고, 홉이 더 많은 경로에서는 프록시 중 하나를 클라이언트로 잘못 식별할 수 있습니다.
 
 ```js
 app.set('trust proxy', 1); // setting based on count, for an application behind a single proxy
 ```
 
-When `trust proxy` is set, Express starts at the socket address and walks the `X-Forwarded-For` entries from right to left, trusting as many as the setting allows. `req.ip` is the first address it doesn't trust.
+`trust proxy`가 설정되어 있으면 Express는 소켓 주소에서 시작하여 `X-Forwarded-For` 항목을 오른쪽에서 왼쪽으로 순회하며, 설정이 허용하는 만큼 신뢰합니다. `req.ip`는 Express가 신뢰하지 않는 첫 번째 주소입니다.
 
-### Example
+### 예시
 
-Here's an example of an application behind one proxy, where a client sends its own `X-Forwarded-For` header to try to forge an address, and what the application sees depending on the `trust proxy` setting. The proxy appends the client's real address to the `X-Forwarded-For` list and opens a connection to the application:
+다음은 프록시 하나 뒤에 있는 애플리케이션에서 클라이언트가 주소를 위조하기 위해 자체 `X-Forwarded-For` 헤더를 보내는 예시로, `trust proxy` 설정에 따라 애플리케이션이 무엇을 보게 되는지 보여 줍니다. 프록시는 클라이언트의 실제 주소를 `X-Forwarded-For` 목록에 덧붙인 다음 애플리케이션으로 연결을 엽니다.
 
 ```text
 socket address:   203.0.113.10
 X-Forwarded-For:  198.51.100.7, 192.0.2.44
 ```
 
-Here:
+각 값의 의미는 다음과 같습니다.
 
-- The socket address, `203.0.113.10`, is the proxy.
-- `198.51.100.7` is the forged address that the client adds.
-- `192.0.2.44` is the client's real address that the proxy adds to the `X-Forwarded-For` header.
+- 소켓 주소인 `203.0.113.10`은 프록시입니다.
+- `198.51.100.7`은 클라이언트가 추가한 위조 주소입니다.
+- `192.0.2.44`는 프록시가 `X-Forwarded-For` 헤더에 추가한 클라이언트의 실제 주소입니다.
 
-| Value of `trust proxy` | `req.ip`       | Result                                         |
-| ---------------------- | -------------- | ---------------------------------------------- |
-| `false`                | `203.0.113.10` | The proxy. Too few hops trusted.               |
-| `['203.0.113.10']`     | `192.0.2.44`   | The client. Correct. The proxy is in the list. |
-| `1`                    | `192.0.2.44`   | The client. Correct.                           |
-| `2`                    | `198.51.100.7` | The forged address. Too many.                  |
-| `true`                 | `198.51.100.7` | The forged address. Every entry trusted.       |
+| `trust proxy` 값   | `req.ip`       | 결과                                                    |
+| ------------------ | -------------- | ------------------------------------------------------- |
+| `false`            | `203.0.113.10` | 프록시입니다. 신뢰한 홉이 너무 적습니다.                |
+| `['203.0.113.10']` | `192.0.2.44`   | 클라이언트입니다. 올바릅니다. 프록시가 목록에 있습니다. |
+| `1`                | `192.0.2.44`   | 클라이언트입니다. 올바릅니다.                           |
+| `2`                | `198.51.100.7` | 위조된 주소입니다. 너무 많이 신뢰했습니다.              |
+| `true`             | `198.51.100.7` | 위조된 주소입니다. 모든 항목을 신뢰했습니다.            |
 
-When the `trust proxy` setting matches your network topology the correct IP address from the `X-Forwarded-For` header is used. Trusting too few proxies will cause Express to identify the proxy as the client, while trusting too many proxies will allow clients to forge their IP address via the `X-Forwarded-For` header.
+`trust proxy` 설정이 네트워크 토폴로지와 일치하면 `X-Forwarded-For` 헤더에서 올바른 IP 주소가 사용됩니다. 너무 적은 프록시를 신뢰하면 Express가 프록시를 클라이언트로 식별하게 되고, 너무 많은 프록시를 신뢰하면 클라이언트가 `X-Forwarded-For` 헤더를 통해 IP 주소를 위조할 수 있게 됩니다.
 
-`trust proxy` also accepts `true` as an option, but it is never required. Setting it to `true` will trust every entry in the `X-Forwarded-For` header, however many that is, so `req.ip` ends up as the leftmost address, which the client controls.
+`trust proxy`는 `true`도 옵션으로 허용하지만, 이 값이 필요한 경우는 결코 없습니다. `true`로 설정하면 `X-Forwarded-For` 헤더의 항목이 몇 개이든 모두 신뢰하므로, `req.ip`는 결국 클라이언트가 제어하는 가장 왼쪽의 주소가 됩니다.
 
-## Proxy security beyond the setting
+## 설정 외의 프록시 보안
 
-Correctly configuring `trust proxy` is only one step in securely deploying behind a proxy.
+`trust proxy`를 올바르게 구성하는 것은 프록시 뒤에 안전하게 배포하기 위한 한 단계에 불과합니다.
 
-Setting `trust proxy` makes Express read three `X-Forwarded-*` headers to set information on the request object:
+`trust proxy`를 설정하면 Express는 세 가지 `X-Forwarded-*` 헤더를 읽어 요청 객체에 정보를 설정합니다.
 
-- `X-Forwarded-For` sets `req.ip` and `req.ips`.
-- `X-Forwarded-Proto` sets `req.protocol` and `req.secure`.
-- `X-Forwarded-Host` sets `req.hostname`.
+- `X-Forwarded-For`는 `req.ip`와 `req.ips`를 설정합니다.
+- `X-Forwarded-Proto`는 `req.protocol`과 `req.secure`를 설정합니다.
+- `X-Forwarded-Host`는 `req.hostname`을 설정합니다.
 
-`X-Forwarded-For` is walked by hop count, or checked against a range you set. But the other two headers are not walked. If the setting is `1` or higher, or the range includes the connecting address, then Express uses whatever `X-Forwarded-Proto` and `X-Forwarded-Host` contain.
+`X-Forwarded-For`는 홉 개수에 따라 순회되거나, 설정한 범위와 대조하여 검사됩니다. 하지만 나머지 두 헤더는 순회되지 않습니다. 설정이 `1` 이상이거나 범위에 연결해 온 주소가 포함되어 있으면, Express는 `X-Forwarded-Proto`와 `X-Forwarded-Host`에 담긴 값을 무엇이든 그대로 사용합니다.
 
-So your proxy must overwrite at least `X-Forwarded-Proto` so a client cannot supply their own. A forged value makes `req.secure` true on a plain HTTP connection, which switches off anything that checks it, such as HTTPS-only redirects or secure cookie logic.
+따라서 프록시는 최소한 `X-Forwarded-Proto`를 덮어써서 클라이언트가 자체 값을 제공할 수 없도록 해야 합니다. 위조된 값은 일반 HTTP 연결에서도 `req.secure`를 true로 만들며, 이로 인해 HTTPS 전용 리디렉션이나 보안 쿠키 로직처럼 이 값을 검사하는 모든 기능이 꺼지게 됩니다.
 
-Many proxies do not overwrite `X-Forwarded-Host`, so your application should not derive its own host from the request at all. A forged value pollutes anything built from `req.hostname`, such as a password reset link that now points at the attacker's domain. Put your canonical host in configuration and use that instead.
+많은 프록시가 `X-Forwarded-Host`를 덮어쓰지 않으므로, 애플리케이션은 자신의 호스트를 요청에서 도출해서는 안 됩니다. 위조된 값은 `req.hostname`으로 만드는 모든 것을 오염시킵니다. 예를 들어 비밀번호 재설정 링크가 공격자의 도메인을 가리키게 될 수 있습니다. 정규(canonical) 호스트를 구성에 넣고 그 값을 대신 사용하십시오.
 
-When using a count as your `trust proxy` setting it is important to ensure every possible path to your application passes through exactly that number of proxies. When a path includes fewer proxies than set, such as when direct access from the internet is possible or when it is possible to bypass an outer hop like a CDN and still hit inner proxies, it is possible for clients to forge their IP address via `X-Forwarded-For` headers. When a path has more proxies than the count you set, the application may see the address of one of the proxies as the client IP even with a completely innocent `X-Forwarded-For` header. A range does not have this problem: an address that is not on your list is never trusted, whatever position it arrives in.
+`trust proxy` 설정으로 개수를 사용할 때는 애플리케이션에 이르는 모든 가능한 경로가 정확히 그 개수만큼의 프록시를 거치도록 보장하는 것이 중요합니다. 인터넷에서 직접 접근할 수 있거나, CDN 같은 외부 홉을 우회하고도 내부 프록시에 도달할 수 있는 경우처럼 경로에 포함된 프록시가 설정된 개수보다 적으면, 클라이언트가 `X-Forwarded-For` 헤더를 통해 IP 주소를 위조할 수 있습니다. 경로에 포함된 프록시가 설정한 개수보다 많으면, 완전히 무해한 `X-Forwarded-For` 헤더가 있어도 애플리케이션이 프록시 중 하나의 주소를 클라이언트 IP로 보게 될 수 있습니다. 범위에는 이러한 문제가 없습니다. 목록에 없는 주소는 어떤 위치에 도착하든 결코 신뢰되지 않습니다.
 
-## Related
+## 관련 문서
 
-- [Express behind proxies](/guide/behind-proxies)
-- [`trust proxy` in the API reference](/api/application/#options-for-trust-proxy-setting)
+- [프록시 뒤의 Express](/guide/behind-proxies)
+- [API 레퍼런스의 `trust proxy`](/api/application/#options-for-trust-proxy-setting)

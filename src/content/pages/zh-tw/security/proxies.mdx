@@ -1,86 +1,86 @@
 ---
-title: Proxies and client identity
-description: How trust proxy decides what req.ip, req.hostname, and req.protocol report, and what breaks when it does not match your deployment.
+title: 代理伺服器與用戶端身分
+description: trust proxy 如何決定 req.ip、req.hostname 與 req.protocol 回報的內容，以及當它與您的部署環境不符時會出什麼問題。
 draft: true
 ---
 
-When you deploy an Express app behind a proxy, by default your application no longer sees the IP address in `req.ip` of the client who sent the request. Also your application may see different values of `req.hostname` or `req.protocol` than used by the client. This is a problem if your application relies on those fields to make decisions like IP-based rate limiting, writing IP addresses to access logs, or whether to set a session cookie marked `Secure`.
+當您將 Express 應用程式部署在代理伺服器後方時，預設情況下，您的應用程式在 `req.ip` 中看到的將不再是傳送請求之用戶端的 IP 位址。此外，您的應用程式看到的 `req.hostname` 或 `req.protocol` 值，也可能與用戶端實際使用的不同。如果您的應用程式依賴這些欄位來做決策，例如依 IP 進行速率限制、將 IP 位址寫入存取日誌，或決定是否設定標記為 `Secure` 的工作階段 Cookie，就會產生問題。
 
-By default, Express sets `req.ip` from `req.socket.remoteAddress`, the socket the request arrived on. When your application is directly reachable over the internet, that address is the client that made the request. When your application sits behind a proxy, such as a load balancer or a reverse proxy like Nginx, every request arrives from the proxy, so `req.ip` is the proxy's address, not the client's. `req.protocol` has the same problem: behind a proxy that terminates TLS, Express sees a plain HTTP request from the proxy. `req.hostname` comes from the `Host` header, which some proxies preserve and some rewrite.
+預設情況下，Express 會從 `req.socket.remoteAddress`（也就是請求抵達時所用的 socket）設定 `req.ip`。當您的應用程式可以直接透過網際網路存取時，該位址就是發出請求的用戶端。當您的應用程式位於代理伺服器後方時，例如負載平衡器或 Nginx 之類的反向代理伺服器，每個請求都是從代理伺服器抵達，因此 `req.ip` 是代理伺服器的位址，而不是用戶端的位址。 `req.protocol` 也有相同的問題：在終止 TLS 的代理伺服器後方，Express 看到的是來自代理伺服器的一般 HTTP 請求。 `req.hostname` 來自 `Host` 標頭，有些代理伺服器會保留它，有些則會改寫它。
 
-The `trust proxy` setting exists to solve this. Proxies add the address they received a request from to the `X-Forwarded-For` header, and record the original host and protocol in `X-Forwarded-Host` and `X-Forwarded-Proto`. The setting tells Express which of those proxies to trust, so it can recover the client's address, host, and protocol from the headers instead of the socket. It is off by default, so those headers are ignored until you configure it.
+`trust proxy` 設定就是為了解決這個問題而存在。代理伺服器會將它接收請求的來源位址加入 `X-Forwarded-For` 標頭，並在 `X-Forwarded-Host` 與 `X-Forwarded-Proto` 中記錄原始的主機與通訊協定。這個設定會告訴 Express 要信任其中哪些代理伺服器，讓它能從這些標頭（而不是 socket）還原用戶端的位址、主機與通訊協定。此設定預設為關閉，因此在您設定它之前，這些標頭都會被忽略。
 
-## Set `trust proxy` to match your deployment
+## 將 `trust proxy` 設定為符合您的部署環境
 
-Set `trust proxy` to describe the proxies between your application and the internet. If you know the addresses or address range from which your proxies connect, then set it to those values explicitly as a string or array of strings, using [Classless Inter-Domain Routing (CIDR)](https://www.ipaddressguide.com/cidr) notation. Otherwise set it to the number of proxies that sit in front of the application.
+請將 `trust proxy` 設定為能描述您的應用程式與網際網路之間有哪些代理伺服器。如果您知道代理伺服器連線時所用的位址或位址範圍，請使用 [Classless Inter-Domain Routing（CIDR）](https://www.ipaddressguide.com/cidr)表示法，以字串或字串陣列明確設定這些值。否則，請將它設定為位於應用程式前方的代理伺服器數量。
 
-If someone else runs your proxy setup, such as a hosting provider or cloud load balancer, consult their documentation to determine their address ranges, or how many sit in front of your application.
+如果您的代理伺服器架構是由他人管理，例如主機服務供應商或雲端負載平衡器，請查閱他們的文件，以確認他們的位址範圍，或是有多少代理伺服器位於您的應用程式前方。
 
-When you know the addresses from which your proxies connect, set `trust proxy` on the Express application instance as an IP address range or array of addresses; for example:
+當您知道代理伺服器連線時所用的位址時，請在 Express 應用程式執行個體上將 `trust proxy` 設定為 IP 位址範圍或位址陣列，例如：
 
 ```js
 app.set('trust proxy', '10.0.0.0/8'); // trust every proxy in this range
 app.set('trust proxy', ['203.0.113.10', '203.0.113.11']); // trust only these two proxies
 ```
 
-Only set `trust proxy` to a count (integer value) when you don't know the addresses that your proxies connect from. Otherwise, always set it to a range or list of addresses.
+只有在您不知道代理伺服器連線時所用的位址時，才將 `trust proxy` 設定為數量（整數值）。否則，請一律將它設定為位址範圍或位址清單。
 
-When you use a count, your application trusts whatever sits at that position in the chain. In contrast, when you use a list, your application trusts only the specified addresses, and stops trusting at the first address that isn't one of them.
+當您使用數量時，您的應用程式會信任位於鏈中該位置的任何對象。相較之下，當您使用清單時，您的應用程式只會信任指定的位址，並在遇到第一個不在清單中的位址時停止信任。
 
-Using a range or list also has the benefit of not caring how many hops occur and won't break if one hop is added or removed as long as all proxies remain in the range. A path with fewer hops than the configured count makes client IP forgery possible via `X-Forwarded-For`, and a path with more hops can incorrectly identify one of the proxies as the client.
+使用範圍或清單還有一個好處：它不在乎經過多少個躍點，只要所有代理伺服器都仍在範圍內，即使新增或移除一個躍點也不會出問題。如果路徑上的躍點比設定的數量少，就可能讓用戶端透過 `X-Forwarded-For` 偽造 IP；而如果路徑上的躍點比設定的數量多，則可能錯把其中一個代理伺服器當成用戶端。
 
 ```js
 app.set('trust proxy', 1); // setting based on count, for an application behind a single proxy
 ```
 
-When `trust proxy` is set, Express starts at the socket address and walks the `X-Forwarded-For` entries from right to left, trusting as many as the setting allows. `req.ip` is the first address it doesn't trust.
+設定 `trust proxy` 後，Express 會從 socket 位址開始，由右至左逐一檢查 `X-Forwarded-For` 中的項目，並依設定所允許的數量予以信任。 `req.ip` 就是它第一個不信任的位址。
 
-### Example
+### 範例
 
-Here's an example of an application behind one proxy, where a client sends its own `X-Forwarded-For` header to try to forge an address, and what the application sees depending on the `trust proxy` setting. The proxy appends the client's real address to the `X-Forwarded-For` list and opens a connection to the application:
+以下範例中，應用程式位於一個代理伺服器後方，用戶端傳送自己的 `X-Forwarded-For` 標頭試圖偽造位址，並列出應用程式依 `trust proxy` 設定的不同所看到的結果。代理伺服器會將用戶端的真實位址附加到 `X-Forwarded-For` 清單，並開啟與應用程式的連線：
 
 ```text
 socket address:   203.0.113.10
 X-Forwarded-For:  198.51.100.7, 192.0.2.44
 ```
 
-Here:
+其中：
 
-- The socket address, `203.0.113.10`, is the proxy.
-- `198.51.100.7` is the forged address that the client adds.
-- `192.0.2.44` is the client's real address that the proxy adds to the `X-Forwarded-For` header.
+- socket 位址 `203.0.113.10` 是代理伺服器。
+- `198.51.100.7` 是用戶端加入的偽造位址。
+- `192.0.2.44` 是代理伺服器加入 `X-Forwarded-For` 標頭的用戶端真實位址。
 
-| Value of `trust proxy` | `req.ip`       | Result                                         |
-| ---------------------- | -------------- | ---------------------------------------------- |
-| `false`                | `203.0.113.10` | The proxy. Too few hops trusted.               |
-| `['203.0.113.10']`     | `192.0.2.44`   | The client. Correct. The proxy is in the list. |
-| `1`                    | `192.0.2.44`   | The client. Correct.                           |
-| `2`                    | `198.51.100.7` | The forged address. Too many.                  |
-| `true`                 | `198.51.100.7` | The forged address. Every entry trusted.       |
+| `trust proxy` 的值 | `req.ip`       | 結果                               |
+| ------------------ | -------------- | ---------------------------------- |
+| `false`            | `203.0.113.10` | 代理伺服器。信任的躍點太少。       |
+| `['203.0.113.10']` | `192.0.2.44`   | 用戶端。正確。代理伺服器在清單中。 |
+| `1`                | `192.0.2.44`   | 用戶端。正確。                     |
+| `2`                | `198.51.100.7` | 偽造的位址。信任太多。             |
+| `true`             | `198.51.100.7` | 偽造的位址。所有項目都被信任。     |
 
-When the `trust proxy` setting matches your network topology the correct IP address from the `X-Forwarded-For` header is used. Trusting too few proxies will cause Express to identify the proxy as the client, while trusting too many proxies will allow clients to forge their IP address via the `X-Forwarded-For` header.
+當 `trust proxy` 設定與您的網路拓撲相符時，就會使用 `X-Forwarded-For` 標頭中正確的 IP 位址。信任的代理伺服器太少，會導致 Express 將代理伺服器識別為用戶端；而信任的代理伺服器太多，則會讓用戶端能透過 `X-Forwarded-For` 標頭偽造自己的 IP 位址。
 
-`trust proxy` also accepts `true` as an option, but it is never required. Setting it to `true` will trust every entry in the `X-Forwarded-For` header, however many that is, so `req.ip` ends up as the leftmost address, which the client controls.
+`trust proxy` 也接受 `true` 作為選項，但從來都不是必要的。將它設定為 `true` 會信任 `X-Forwarded-For` 標頭中的每個項目，無論有多少個，因此 `req.ip` 最後會是最左邊的位址，而那是由用戶端控制的。
 
-## Proxy security beyond the setting
+## 設定之外的代理伺服器安全性
 
-Correctly configuring `trust proxy` is only one step in securely deploying behind a proxy.
+正確設定 `trust proxy`，只是在代理伺服器後方安全部署的其中一步。
 
-Setting `trust proxy` makes Express read three `X-Forwarded-*` headers to set information on the request object:
+設定 `trust proxy` 會讓 Express 讀取三個 `X-Forwarded-*` 標頭，以設定請求物件上的資訊：
 
-- `X-Forwarded-For` sets `req.ip` and `req.ips`.
-- `X-Forwarded-Proto` sets `req.protocol` and `req.secure`.
-- `X-Forwarded-Host` sets `req.hostname`.
+- `X-Forwarded-For` 設定 `req.ip` 與 `req.ips`。
+- `X-Forwarded-Proto` 設定 `req.protocol` 與 `req.secure`。
+- `X-Forwarded-Host` 設定 `req.hostname`。
 
-`X-Forwarded-For` is walked by hop count, or checked against a range you set. But the other two headers are not walked. If the setting is `1` or higher, or the range includes the connecting address, then Express uses whatever `X-Forwarded-Proto` and `X-Forwarded-Host` contain.
+`X-Forwarded-For` 會依躍點數量逐一檢查，或與您設定的範圍比對。但另外兩個標頭不會被逐一檢查。如果設定值為 `1` 或更高，或是範圍包含發起連線的位址，Express 就會直接使用 `X-Forwarded-Proto` 與 `X-Forwarded-Host` 中的任何內容。
 
-So your proxy must overwrite at least `X-Forwarded-Proto` so a client cannot supply their own. A forged value makes `req.secure` true on a plain HTTP connection, which switches off anything that checks it, such as HTTPS-only redirects or secure cookie logic.
+因此，您的代理伺服器至少必須覆寫 `X-Forwarded-Proto`，讓用戶端無法自行提供該值。偽造的值會讓 `req.secure` 在一般 HTTP 連線上成為 true，進而停用任何依賴它的檢查，例如僅限 HTTPS 的重新導向或安全 Cookie 邏輯。
 
-Many proxies do not overwrite `X-Forwarded-Host`, so your application should not derive its own host from the request at all. A forged value pollutes anything built from `req.hostname`, such as a password reset link that now points at the attacker's domain. Put your canonical host in configuration and use that instead.
+許多代理伺服器不會覆寫 `X-Forwarded-Host`，因此您的應用程式完全不應從請求中推導自身的主機名稱。偽造的值會汙染任何以 `req.hostname` 建構的內容，例如一個現在指向攻擊者網域的密碼重設連結。請將您的標準主機名稱放在設定中，並改用該設定值。
 
-When using a count as your `trust proxy` setting it is important to ensure every possible path to your application passes through exactly that number of proxies. When a path includes fewer proxies than set, such as when direct access from the internet is possible or when it is possible to bypass an outer hop like a CDN and still hit inner proxies, it is possible for clients to forge their IP address via `X-Forwarded-For` headers. When a path has more proxies than the count you set, the application may see the address of one of the proxies as the client IP even with a completely innocent `X-Forwarded-For` header. A range does not have this problem: an address that is not on your list is never trusted, whatever position it arrives in.
+使用數量作為 `trust proxy` 設定時，務必確保通往應用程式的每條可能路徑，都恰好經過該數量的代理伺服器。當某條路徑包含的代理伺服器少於設定值時，例如可以直接從網際網路存取，或是可以繞過 CDN 之類的外層躍點而仍能抵達內層代理伺服器時，用戶端就可能透過 `X-Forwarded-For` 標頭偽造自己的 IP 位址。當某條路徑包含的代理伺服器多於您設定的數量時，即使 `X-Forwarded-For` 標頭完全無害，應用程式也可能將其中一個代理伺服器的位址視為用戶端 IP。範圍則沒有這個問題：不在您清單中的位址永遠不會被信任，無論它出現在哪個位置。
 
-## Related
+## 相關資源
 
-- [Express behind proxies](/guide/behind-proxies)
-- [`trust proxy` in the API reference](/api/application/#options-for-trust-proxy-setting)
+- [在代理伺服器後方執行 Express](/guide/behind-proxies)
+- [API 參考文件中的 `trust proxy`](/api/application/#options-for-trust-proxy-setting)

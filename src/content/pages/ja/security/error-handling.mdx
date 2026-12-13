@@ -1,31 +1,30 @@
 ---
 title: エラー処理
-description: Decide what clients see when a request fails, instead of letting the default handler decide for you.
+description: リクエストが失敗したときにクライアントに何を見せるかを、デフォルトのハンドラーに任せずに自分で決めます。
 draft: true
 ---
 
-When a request fails, your application has to respond to the client.
-By default, if you haven't written a custom error handler, Express's error handler responds with the full stack trace, unless `NODE_ENV=production` is set, in which case it sends only the standard message for the error's status code, such as `Internal Server Error`.
+リクエストが失敗したとき、アプリケーションはクライアントに応答する必要があります。デフォルトでは、カスタムエラーハンドラーを作成していない場合、Express のエラーハンドラーは完全なスタックトレースを含めて応答します。ただし `NODE_ENV=production` が設定されている場合は、`Internal Server Error` のような、エラーのステータスコードに対応する標準メッセージだけを送信します。
 
-Sending a stack trace discloses the line number the error occurred at, absolute file paths on disk, the names of libraries in the call chain, and possibly their versions. That is useful to a normal client, but it is a gold mine for an attacker. Sending more detail than necessary gives hints to an attacker about your application's potential vulnerabilities.
+スタックトレースを送信すると、エラーが発生した行番号、ディスク上の絶対ファイルパス、呼び出しチェーン内のライブラリの名前、場合によってはそのバージョンまでが漏洩します。通常のクライアントにとっては有用な情報ですが、攻撃者にとっては宝の山です。必要以上の詳細を送信すると、アプリケーションに潜在する脆弱性について攻撃者にヒントを与えることになります。
 
-Choosing how much information your error responses carry is therefore a security decision implemented by the error-handling middleware you define, which replaces the default error-handling middleware.
+したがって、エラーレスポンスにどこまで情報を含めるかはセキュリティ上の判断であり、その判断は、デフォルトのエラー処理ミドルウェアに代わって自分で定義するエラー処理ミドルウェアによって実装されます。
 
-Errors reach your middleware when:
+エラーは次の場合にミドルウェアに到達します。
 
-- A handler calls `next(err)`
-- A handler throws an error
-- In Express 5, the promise a handler returns rejects
+- ハンドラーが `next(err)` を呼び出したとき
+- ハンドラーがエラーをスローしたとき
+- Express 5 で、ハンドラーが返した Promise が拒否（reject）されたとき
 
-The rest of this page covers where to register your error-handling middleware, what it should and should not send, why `NODE_ENV=production` still matters to the middleware, and how to make sure errors from async code reach it at all.
+このページの以降では、エラー処理ミドルウェアをどこに登録するか、何を送信すべきで何を送信すべきでないか、なぜミドルウェアにとっても `NODE_ENV=production` が依然として重要なのか、そして非同期コードからのエラーが確実にミドルウェアに到達するようにする方法について説明します。
 
-## Register an error handler after all routes
+## すべてのルートの後にエラーハンドラーを登録する
 
-Create your own [error-handling middleware](/guide/error-handling) by registering middleware that takes four arguments, after all your other routes and routers. It only receives errors from middleware and routes registered before it, which is why it goes last. The four-argument signature is how Express distinguishes error-handling middleware from a route handler or regular middleware.
+他のすべてのルートとルーターの後に、4 つの引数を取るミドルウェアを登録して、独自の[エラー処理ミドルウェア](/guide/error-handling)を作成します。このミドルウェアは、自身より前に登録されたミドルウェアとルートからのエラーしか受け取らないため、最後に配置します。 Express は、この 4 引数のシグネチャによって、エラー処理ミドルウェアをルートハンドラーや通常のミドルウェアと区別します。
 
-When handling errors you have two audiences to satisfy: the application developers who will read the logs and want detailed information, and the client who made the request that caused the error. Accommodate both of these audiences by logging rich information about the error, but returning a minimal response to the client with only relevant information.
+エラーを処理する際には、満たすべき 2 種類の相手がいます。ログを読み、詳細な情報を求めるアプリケーション開発者と、エラーの原因となったリクエストを送信したクライアントです。エラーについての詳細な情報はログに記録しつつ、クライアントには関連する情報だけを含む最小限のレスポンスを返すことで、その両方に対応します。
 
-Here is an example of minimal error-handling middleware that intentionally returns opaque errors to the client:
+以下は、クライアントに意図的に詳細を伏せたエラーを返す、最小限のエラー処理ミドルウェアの例です。
 
 ```js
 app.post('/login', (req, res, next) => {
@@ -51,35 +50,35 @@ app.use((err, req, res, next) => {
 });
 ```
 
-In this example, the middleware does not tell the client what caused the error, and does not send anything derived from the error object besides the status code. In practice, this is likely to be less information than many applications want to communicate: A validation error should usually mention which field failed. For example, a payment that failed for insufficient balance should say so.
+この例では、ミドルウェアはエラーの原因をクライアントに伝えず、ステータスコード以外にエラーオブジェクトから得られる情報を一切送信しません。実際には、これは多くのアプリケーションが伝えたい情報よりも少ないでしょう。バリデーションエラーであれば、通常はどのフィールドで失敗したかを示すべきです。たとえば、残高不足で失敗した支払いであれば、その旨を伝えるべきです。
 
-The safest way to communicate that information to a client is to handle those errors on purpose, rather than passing through details of every error your handler receives and trusting that `err.message` is free of sensitive information. "On purpose" means your application creates those errors intentionally and marks them in a way that your error handler can recognize, and the handler sends the message only for errors it can recognize. Any other error keeps the opaque handling above. How your application marks them is your call. You can use either custom error classes or a package like [http-errors](https://github.com/jshttp/http-errors).
+そうした情報をクライアントに伝える最も安全な方法は、ハンドラーが受け取るすべてのエラーの詳細をそのまま渡し、`err.message` に機密情報が含まれていないと信じることではなく、そうしたエラーを意図的に処理することです。「意図的に」とは、アプリケーションがそれらのエラーを意図して生成し、エラーハンドラーが識別できる形で印を付けておき、ハンドラーは識別できるエラーに対してのみメッセージを送信するということです。それ以外のエラーは、上記のように詳細を伏せた処理のままにします。アプリケーションでどのように印を付けるかは、あなた次第です。カスタムエラークラスを使うことも、[http-errors](https://github.com/jshttp/http-errors) のようなパッケージを使うこともできます。
 
-Whatever rule you choose, the handler must never throw an error. When an error handler itself throws an error, Express's default handler answers in its place, and outside production that answer is a stack trace. Keep the handler short and free of anything that can throw an error.
+どのようなルールを選ぶにしても、ハンドラー自体が決してエラーをスローしてはいけません。エラーハンドラー自体がエラーをスローすると、代わりに Express のデフォルトハンドラーが応答し、本番環境以外ではその応答はスタックトレースになります。ハンドラーは短く保ち、エラーをスローする可能性のある処理を含めないでください。
 
-## Set `NODE_ENV=production`
+## `NODE_ENV=production` を設定する
 
-Best practice is to set `NODE_ENV=production` when deploying an application. From a security and error-handling perspective, its only effect is to ensure the default error handler sends only status text back rather than `err.stack`. Do this even if you have already set up a custom error-handling middleware, since the default handler is the backstop: If your own handler throws an error, or if a route is registered after your custom error-handling middleware, the default error handler can still run.
+アプリケーションをデプロイする際には、`NODE_ENV=production` を設定するのがベストプラクティスです。セキュリティとエラー処理の観点から見ると、この設定の唯一の効果は、デフォルトのエラーハンドラーが `err.stack` ではなくステータステキストだけを返すようにすることです。カスタムのエラー処理ミドルウェアをすでに設定している場合でも、これを設定してください。デフォルトハンドラーは最後の砦だからです。独自のハンドラーがエラーをスローした場合や、カスタムのエラー処理ミドルウェアより後にルートが登録されている場合には、デフォルトのエラーハンドラーが実行される可能性があります。
 
-The check is for the exact value `production`. Anything else, including an unset variable or a value like `staging`, sends the stack trace.
+チェックされるのは、厳密に `production` という値です。それ以外の値の場合は、変数が未設定の場合や `staging` のような値の場合も含めて、スタックトレースが送信されます。
 
-Set this value in the environment _before_ the process starts, because the application reads the variable once, when `express()` creates the application. So assigning `process.env.NODE_ENV` in code after that point has no effect on the error handler.
+この値は、プロセスが起動する _前_ に環境で設定してください。アプリケーションがこの変数を読み取るのは、`express()` がアプリケーションを作成するときの 1 回だけです。そのため、それ以降にコード内で `process.env.NODE_ENV` に代入しても、エラーハンドラーには何の影響もありません。
 
-See [Production best practices](/advanced/best-practice-performance) for details of how to do that for common situations.
+一般的な状況でこれを設定する方法の詳細については、[本番環境のベストプラクティス](/advanced/best-practice-performance)を参照してください。
 
-## Make async errors reach the handler
+## 非同期エラーをハンドラーに到達させる
 
-How you deal with rejected promises depends on whether you're using Express 4 or Express 5.
+拒否された Promise をどのように扱うかは、Express 4 と Express 5 のどちらを使用しているかによって異なります。
 
 ### Express 5
 
-In Express 5, a rejected promise from a handler or middleware is passed to `next(err)` for you, so an `async` handler that throws an error reaches your error handler like any other error. You don't have to do anything.
+Express 5 では、ハンドラーやミドルウェアから返された Promise が拒否されると、自動的に `next(err)` に渡されます。そのため、エラーをスローする `async` ハンドラーも、他のエラーと同様にエラーハンドラーに到達します。特に何もする必要はありません。
 
 ### Express 4
 
-In Express 4, a rejected promise from an `async` handler that throws an error does not reach your error handler. The request never gets a response, and the rejection is unhandled at the process level, which crashes the process on Node 15 and later. That means a single request with an input that makes an async handler throw an error takes down every request in flight.
+Express 4 では、エラーをスローする `async` ハンドラーから返された Promise が拒否されても、エラーハンドラーには到達しません。リクエストにはいつまでもレスポンスが返されず、その拒否はプロセスレベルで未処理となり、Node 15 以降ではプロセスがクラッシュします。つまり、非同期ハンドラーにエラーをスローさせる入力を含むリクエストが 1 つあるだけで、処理中のすべてのリクエストが巻き添えになります。
 
-The fix is to catch inside the handler and pass the error on yourself:
+対処方法は、ハンドラー内でエラーをキャッチし、自分でエラーを渡すことです。
 
 ```js
 app.get('/user/:id', async (req, res, next) => {
@@ -92,12 +91,12 @@ app.get('/user/:id', async (req, res, next) => {
 });
 ```
 
-Do this in every `async` handler and middleware, or wrap them with a small helper that does it for you.
+これをすべての `async` ハンドラーとミドルウェアで行うか、これを代わりに行う小さなヘルパーでそれらをラップしてください。
 
-Alternatively, you can upgrade to Express 5, which also has many other benefits.
+あるいは、Express 5 にアップグレードすることもできます。Express 5 には他にも多くの利点があります。
 
-## Related
+## 関連項目
 
-- [Error handling](/guide/error-handling)
-- [`errorhandler` middleware](/resources/middleware/errorhandler)
-- [Production best practices: performance and reliability](/advanced/best-practice-performance)
+- [エラー処理](/guide/error-handling)
+- [`errorhandler` ミドルウェア](/resources/middleware/errorhandler)
+- [本番環境のベストプラクティス: パフォーマンスと信頼性](/advanced/best-practice-performance)

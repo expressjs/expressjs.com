@@ -1,97 +1,96 @@
 ---
-title: Security checklist
-description: A checklist of the security decisions Express leaves to you, with a page on each one.
+title: Checklist de segurança
+description: Uma checklist das decisões de segurança que o Express deixa para você, com uma página sobre cada uma.
 draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
 
-Express intentionally leaves most security decisions up to application developers. This page is a checklist of those decisions, to use while building or deploying an Express application.
+O Express intencionalmente deixa a maior parte das decisões de segurança para os desenvolvedores de aplicações. Esta página é uma checklist dessas decisões, para você usar enquanto desenvolve ou implanta uma aplicação Express.
 
-Not every item will apply to your application, but consider each question before going to production. For items that apply, a "no," or a question you don't understand, means there is a fix to make or a topic to look at more closely. Each question links to a page covering what Express does, what can go wrong, and what to do about it. Questions without links are out of scope of Express itself or its family of middleware. The questions are ordered roughly by when you meet them while building an application.
+Nem todo item se aplica à sua aplicação, mas considere cada pergunta antes de ir para produção. Nos itens que se aplicam, um "não", ou uma pergunta que você não entende, significa que há uma correção a fazer ou um assunto a examinar com mais atenção. Cada pergunta tem um link para uma página que explica o que o Express faz, o que pode dar errado e o que fazer a respeito. As perguntas sem links estão fora do escopo do próprio Express ou de sua família de middlewares. As perguntas estão ordenadas, aproximadamente, pelo momento em que você se depara com elas ao desenvolver uma aplicação.
 
-This list is a gift to the Express community, from the community. It is not complete, and it is not a substitute for a general web security checklist. The [Open Worldwide Application Security Project (OWASP)](https://owasp.org/) covers the things this guide won't.
+Esta lista é um presente da comunidade Express para a própria comunidade. Ela não é completa e não substitui uma checklist geral de segurança web. O [Open Worldwide Application Security Project (OWASP)](https://owasp.org/) cobre o que este guia não cobre.
 
-## What you should already know
+## O que você já deve saber
 
-This security documentation assumes you have a general familiarity with Express and Node.js applications. It assumes you already know:
+Esta documentação de segurança pressupõe que você tenha familiaridade geral com aplicações Express e Node.js. Ela pressupõe que você já sabe:
 
-- What HTTP requests are and how they work.
-- The basics of Node.js development.
-- How to build an Express application.
+- O que são solicitações HTTP e como elas funcionam.
+- O básico do desenvolvimento com Node.js.
+- Como criar uma aplicação Express.
 
-This documentation focuses on the risks and mitigations specific to Express rather than teaching security fundamentals or going deep on any one topic.
+Esta documentação se concentra nos riscos e mitigações específicos do Express, em vez de ensinar fundamentos de segurança ou se aprofundar em um único assunto.
 
-## Express threat model
+## Modelo de ameaças do Express
 
-You might ask yourself "if I have to do all this work to secure my application, does that mean Express isn't secure?" Fair question!
+Você pode se perguntar: "se eu preciso fazer todo esse trabalho para proteger minha aplicação, isso significa que o Express não é seguro?" Pergunta justa!
 
-The Express project takes responsibility for the security of its own code through ongoing security reviews, vulnerability reports, and fixes. Developers are responsible for the security of the applications they build with it, including how they configure and use Express and its middleware. The [Express threat model](https://github.com/expressjs/security-wg/blob/main/docs/ThreatModel.md) explains where that boundary sits.
+O projeto Express assume a responsabilidade pela segurança do próprio código por meio de revisões de segurança contínuas, relatórios de vulnerabilidades e correções. Os desenvolvedores são responsáveis pela segurança das aplicações que criam com ele, incluindo a forma como configuram e usam o Express e seus middlewares. O [modelo de ameaças do Express](https://github.com/expressjs/security-wg/blob/main/docs/ThreatModel.md) explica onde fica essa fronteira.
 
 <Alert type="informações">
 
-Se acredita que descobriu uma vulnerabilidade de segurança em Express, consulte Segurança
-Políticas e Procedimentos.
+Se você acredita ter descoberto uma vulnerabilidade de segurança no Express, consulte [Políticas e procedimentos de segurança](/resources/contributing#security-policies-and-procedures).
 
 </Alert>
 
-## Before you write a route
+## Antes de escrever uma rota
 
-- Are you on a [supported Express release](/support)?
-- Do you know where Transport Layer Security (TLS) terminates in front of your application?
-- Does continuous integration (CI) run `npm audit` or an equivalent, and does someone act on it?
-- Are you watching [Express releases](https://github.com/expressjs/express/releases) and [security advisories](https://github.com/expressjs/express/security/advisories)?
+- Você está usando uma [versão do Express com suporte](/support)?
+- Você sabe onde o Transport Layer Security (TLS) é terminado na frente da sua aplicação?
+- A integração contínua (CI) executa `npm audit` ou equivalente, e alguém age com base no resultado?
+- Você acompanha os [releases do Express](https://github.com/expressjs/express/releases) e os [avisos de segurança](https://github.com/expressjs/express/security/advisories)?
 
-## Untrusted input
+## Entrada não confiável
 
-- Is every value from `req.body`, `req.query`, `req.params`, headers, and cookies [validated before use](/security/untrusted-input)?
-- Have you chosen your [`query parser` setting and `urlencoded` `extended` option](/security/untrusted-input) on purpose?
-- Are file paths, redirect targets, and shell arguments [built only from allowlisted values](/security/untrusted-input)?
+- Todo valor de `req.body`, `req.query`, `req.params`, cabeçalhos e cookies é [validado antes do uso](/security/untrusted-input)?
+- Você escolheu de propósito sua [configuração de `query parser` e a opção `extended` do `urlencoded`](/security/untrusted-input)?
+- Caminhos de arquivos, destinos de redirecionamento e argumentos de shell são [construídos apenas a partir de valores de uma allowlist](/security/untrusted-input)?
 
-## Route patterns and middleware order
+## Padrões de rota e ordem dos middlewares
 
-- Are your route patterns free of [repetition that can be forced into catastrophic backtracking](/security/route-patterns)?
-- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns)?
-- Does anything in front of the application that filters by path [match Express's routing rules](/security/route-patterns)?
+- Seus padrões de rota estão livres de [repetições que podem ser forçadas a um backtracking catastrófico](/security/route-patterns)?
+- O middleware de autenticação e autorização está [montado antes de todas as rotas que ele protege](/security/route-patterns)?
+- Tudo o que fica na frente da aplicação e filtra por caminho [segue as regras de roteamento do Express](/security/route-patterns)?
 
-## Response sinks
+## Sinks de resposta
 
-- Do `res.redirect`, `res.render`, `res.links`, `res.set`, and `res.jsonp` [only receive sanitized values](/security/response-sinks)?
-- Does your template engine [escape HTML by default](/security/response-sinks)?
-- Do you [set `Content-Type` explicitly](/security/response-sinks) when sending user-derived data?
-- Are [security response headers](/security/response-sinks) set, and is `X-Powered-By` removed?
+- `res.redirect`, `res.render`, `res.links`, `res.set` e `res.jsonp` [recebem apenas valores sanitizados](/security/response-sinks)?
+- Seu template engine [escapa HTML por padrão](/security/response-sinks)?
+- Você [define `Content-Type` explicitamente](/security/response-sinks) ao enviar dados derivados do usuário?
+- Os [cabeçalhos de segurança da resposta](/security/response-sinks) estão definidos, e o `X-Powered-By` foi removido?
 
-## Serving files
+## Servindo arquivos
 
-- Does `express.static` [serve only files you intend to be public](/security/serving-files)?
-- When `res.sendFile` or `res.download` gets a path from request data, is [`root` set and the path allowlisted](/security/serving-files)?
-- Are [uploads limited in size and count](/security/serving-files) and stored outside any static directory?
+- O `express.static` [serve apenas os arquivos que você pretende tornar públicos](/security/serving-files)?
+- Quando `res.sendFile` ou `res.download` recebe um caminho a partir de dados da solicitação, a [opção `root` está definida e o caminho está em uma allowlist](/security/serving-files)?
+- Os [uploads têm limite de tamanho e de quantidade](/security/serving-files) e são armazenados fora de qualquer diretório estático?
 
-## Proxies and client identity
+## Proxies e identidade do cliente
 
-- Is `trust proxy` [set to match your deployment](/security/proxies#set-trust-proxy-to-match-your-deployment), and is the application reachable only through that proxy?
-- Does your proxy [overwrite `X-Forwarded-Proto` and `X-Forwarded-Host`](/security/proxies#proxy-security-beyond-the-setting), so a client cannot set `req.protocol` or `req.hostname`?
+- O `trust proxy` está [configurado de acordo com sua implantação](/security/proxies#configure-trust-proxy-de-acordo-com-sua-implantação), e a aplicação só é acessível por meio desse proxy?
+- Seu proxy [sobrescreve `X-Forwarded-Proto` e `X-Forwarded-Host`](/security/proxies#segurança-de-proxy-além-da-configuração), para que um cliente não possa definir `req.protocol` ou `req.hostname`?
 
 ## Manipulação de erros
 
-- Is an [error-handling middleware registered after all routes](/security/error-handling#register-an-error-handler-after-all-routes)?
-- Is [`NODE_ENV=production` set in production](/security/error-handling#set-node_envproduction)?
-- Do errors thrown in async handlers [reach your error handler](/security/error-handling#make-async-errors-reach-the-handler)?
+- Há um [middleware de manipulação de erros registrado depois de todas as rotas](/security/error-handling#registre-um-manipulador-de-erros-depois-de-todas-as-rotas)?
+- [`NODE_ENV=production` está definido em produção](/security/error-handling#defina-node_envproduction)?
+- Os erros lançados em handlers assíncronos [chegam ao seu manipulador de erros](/security/error-handling#faça-os-erros-assíncronos-chegarem-ao-manipulador)?
 
-## Resource exhaustion
+## Esgotamento de recursos
 
-- Does every body parser have a [`limit` that matches what the route expects](/security/resource-exhaustion)?
-- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion)?
-- Are [server timeouts set](/security/resource-exhaustion), or is something in front of Node.js absorbing slow clients?
+- Todo body parser tem um [`limit` compatível com o que a rota espera](/security/resource-exhaustion)?
+- Existe [rate limiting no login e em outros endpoints custosos](/security/resource-exhaustion)?
+- Os [timeouts do servidor estão definidos](/security/resource-exhaustion), ou há algo na frente do Node.js absorvendo os clientes lentos?
 
-## Sessions, cookies, CSRF, and CORS
+## Sessões, cookies, CSRF e CORS
 
-- Are cookies set with [`Secure`, `HttpOnly`, and `SameSite`](/security/sessions)?
-- Is the [cookie signing secret](/security/sessions) loaded from the environment rather than source?
-- Is the [session store](/security/sessions) something other than `MemoryStore` in production?
-- Do cookie-authenticated routes that change state have [cross-site request forgery (CSRF) protection](/security/csrf)?
-- Does cross-origin resource sharing (CORS) use an [explicit origin allowlist](/security/cors)?
+- Os cookies são definidos com [`Secure`, `HttpOnly` e `SameSite`](/security/sessions)?
+- O [segredo de assinatura dos cookies](/security/sessions) é carregado do ambiente, e não do código-fonte?
+- O [session store](/security/sessions) em produção é algo diferente de `MemoryStore`?
+- As rotas autenticadas por cookie que alteram estado têm [proteção contra falsificação de solicitação entre sites (CSRF)](/security/csrf)?
+- O compartilhamento de recursos entre origens (CORS) usa uma [allowlist explícita de origens](/security/cors)?
 
-## Logging
+## Registro de logs
 
-- Are request logs [safe against user-controlled values](/security/logging) and free of secrets?
+- Os logs de solicitações estão [protegidos contra valores controlados pelo usuário](/security/logging) e livres de segredos?

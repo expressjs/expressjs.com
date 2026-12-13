@@ -1,86 +1,86 @@
 ---
-title: Proxies and client identity
-description: How trust proxy decides what req.ip, req.hostname, and req.protocol report, and what breaks when it does not match your deployment.
+title: Proxy e identità del client
+description: Come trust proxy determina i valori di req.ip, req.hostname e req.protocol, e cosa si rompe quando non corrisponde al tuo deployment.
 draft: true
 ---
 
-When you deploy an Express app behind a proxy, by default your application no longer sees the IP address in `req.ip` of the client who sent the request. Also your application may see different values of `req.hostname` or `req.protocol` than used by the client. This is a problem if your application relies on those fields to make decisions like IP-based rate limiting, writing IP addresses to access logs, or whether to set a session cookie marked `Secure`.
+Quando distribuisci un'app Express dietro un proxy, per impostazione predefinita la tua applicazione non vede più in `req.ip` l'indirizzo IP del client che ha inviato la richiesta. Inoltre, la tua applicazione potrebbe vedere valori di `req.hostname` o `req.protocol` diversi da quelli usati dal client. Questo è un problema se la tua applicazione si basa su questi campi per prendere decisioni come il rate limiting basato sull'IP, la scrittura degli indirizzi IP nei log di accesso o la scelta se impostare un cookie di sessione contrassegnato come `Secure`.
 
-By default, Express sets `req.ip` from `req.socket.remoteAddress`, the socket the request arrived on. When your application is directly reachable over the internet, that address is the client that made the request. When your application sits behind a proxy, such as a load balancer or a reverse proxy like Nginx, every request arrives from the proxy, so `req.ip` is the proxy's address, not the client's. `req.protocol` has the same problem: behind a proxy that terminates TLS, Express sees a plain HTTP request from the proxy. `req.hostname` comes from the `Host` header, which some proxies preserve and some rewrite.
+Per impostazione predefinita, Express imposta `req.ip` a partire da `req.socket.remoteAddress`, il socket su cui è arrivata la richiesta. Quando la tua applicazione è raggiungibile direttamente da internet, quell'indirizzo è quello del client che ha effettuato la richiesta. Quando la tua applicazione si trova dietro un proxy, come un load balancer o un reverse proxy come Nginx, ogni richiesta arriva dal proxy, quindi `req.ip` è l'indirizzo del proxy, non quello del client. `req.protocol` ha lo stesso problema: dietro un proxy che termina il TLS, Express vede una semplice richiesta HTTP proveniente dal proxy. `req.hostname` deriva dall'header `Host`, che alcuni proxy preservano e altri riscrivono.
 
-The `trust proxy` setting exists to solve this. Proxies add the address they received a request from to the `X-Forwarded-For` header, and record the original host and protocol in `X-Forwarded-Host` and `X-Forwarded-Proto`. The setting tells Express which of those proxies to trust, so it can recover the client's address, host, and protocol from the headers instead of the socket. It is off by default, so those headers are ignored until you configure it.
+L'impostazione `trust proxy` esiste per risolvere questo problema. I proxy aggiungono l'indirizzo da cui hanno ricevuto una richiesta all'header `X-Forwarded-For`, e registrano l'host e il protocollo originali in `X-Forwarded-Host` e `X-Forwarded-Proto`. L'impostazione indica a Express di quali di questi proxy fidarsi, così può ricavare l'indirizzo, l'host e il protocollo del client dagli header anziché dal socket. È disattivata per impostazione predefinita, quindi questi header vengono ignorati finché non la configuri.
 
-## Set `trust proxy` to match your deployment
+## Imposta `trust proxy` in base al tuo deployment
 
-Set `trust proxy` to describe the proxies between your application and the internet. If you know the addresses or address range from which your proxies connect, then set it to those values explicitly as a string or array of strings, using [Classless Inter-Domain Routing (CIDR)](https://www.ipaddressguide.com/cidr) notation. Otherwise set it to the number of proxies that sit in front of the application.
+Imposta `trust proxy` in modo che descriva i proxy che si trovano tra la tua applicazione e internet. Se conosci gli indirizzi o l'intervallo di indirizzi da cui si connettono i tuoi proxy, impostala esplicitamente su quei valori come stringa o array di stringhe, usando la notazione [Classless Inter-Domain Routing (CIDR)](https://www.ipaddressguide.com/cidr). Altrimenti impostala sul numero di proxy che si trovano davanti all'applicazione.
 
-If someone else runs your proxy setup, such as a hosting provider or cloud load balancer, consult their documentation to determine their address ranges, or how many sit in front of your application.
+Se la tua infrastruttura di proxy è gestita da qualcun altro, come un provider di hosting o un load balancer cloud, consulta la sua documentazione per determinare i suoi intervalli di indirizzi, o quanti proxy si trovano davanti alla tua applicazione.
 
-When you know the addresses from which your proxies connect, set `trust proxy` on the Express application instance as an IP address range or array of addresses; for example:
+Quando conosci gli indirizzi da cui si connettono i tuoi proxy, imposta `trust proxy` sull'istanza dell'applicazione Express come intervallo di indirizzi IP o array di indirizzi; per esempio:
 
 ```js
 app.set('trust proxy', '10.0.0.0/8'); // trust every proxy in this range
 app.set('trust proxy', ['203.0.113.10', '203.0.113.11']); // trust only these two proxies
 ```
 
-Only set `trust proxy` to a count (integer value) when you don't know the addresses that your proxies connect from. Otherwise, always set it to a range or list of addresses.
+Imposta `trust proxy` su un conteggio (valore intero) solo quando non conosci gli indirizzi da cui si connettono i tuoi proxy. In tutti gli altri casi, impostala sempre su un intervallo o un elenco di indirizzi.
 
-When you use a count, your application trusts whatever sits at that position in the chain. In contrast, when you use a list, your application trusts only the specified addresses, and stops trusting at the first address that isn't one of them.
+Quando usi un conteggio, la tua applicazione si fida di qualunque cosa si trovi in quella posizione della catena. Al contrario, quando usi un elenco, la tua applicazione si fida solo degli indirizzi specificati e smette di fidarsi al primo indirizzo che non ne fa parte.
 
-Using a range or list also has the benefit of not caring how many hops occur and won't break if one hop is added or removed as long as all proxies remain in the range. A path with fewer hops than the configured count makes client IP forgery possible via `X-Forwarded-For`, and a path with more hops can incorrectly identify one of the proxies as the client.
+Usare un intervallo o un elenco ha anche il vantaggio di non dipendere dal numero di hop e di non rompersi se un hop viene aggiunto o rimosso, purché tutti i proxy restino nell'intervallo. Un percorso con meno hop del conteggio configurato rende possibile la falsificazione dell'IP del client tramite `X-Forwarded-For`, e un percorso con più hop può identificare erroneamente uno dei proxy come client.
 
 ```js
 app.set('trust proxy', 1); // setting based on count, for an application behind a single proxy
 ```
 
-When `trust proxy` is set, Express starts at the socket address and walks the `X-Forwarded-For` entries from right to left, trusting as many as the setting allows. `req.ip` is the first address it doesn't trust.
+Quando `trust proxy` è impostata, Express parte dall'indirizzo del socket e scorre le voci di `X-Forwarded-For` da destra verso sinistra, fidandosi di tante voci quante l'impostazione ne consente. `req.ip` è il primo indirizzo di cui non si fida.
 
 ### Esempio
 
-Here's an example of an application behind one proxy, where a client sends its own `X-Forwarded-For` header to try to forge an address, and what the application sees depending on the `trust proxy` setting. The proxy appends the client's real address to the `X-Forwarded-For` list and opens a connection to the application:
+Ecco un esempio di un'applicazione dietro un proxy, in cui un client invia il proprio header `X-Forwarded-For` per cercare di falsificare un indirizzo, e di ciò che l'applicazione vede a seconda dell'impostazione `trust proxy`. Il proxy aggiunge l'indirizzo reale del client all'elenco `X-Forwarded-For` e apre una connessione verso l'applicazione:
 
 ```text
 socket address:   203.0.113.10
 X-Forwarded-For:  198.51.100.7, 192.0.2.44
 ```
 
-Here:
+In questo caso:
 
-- The socket address, `203.0.113.10`, is the proxy.
-- `198.51.100.7` is the forged address that the client adds.
-- `192.0.2.44` is the client's real address that the proxy adds to the `X-Forwarded-For` header.
+- L'indirizzo del socket, `203.0.113.10`, è il proxy.
+- `198.51.100.7` è l'indirizzo falsificato che aggiunge il client.
+- `192.0.2.44` è l'indirizzo reale del client che il proxy aggiunge all'header `X-Forwarded-For`.
 
-| Value of `trust proxy` | `req.ip`       | Result                                         |
-| ---------------------- | -------------- | ---------------------------------------------- |
-| `false`                | `203.0.113.10` | The proxy. Too few hops trusted.               |
-| `['203.0.113.10']`     | `192.0.2.44`   | The client. Correct. The proxy is in the list. |
-| `1`                    | `192.0.2.44`   | The client. Correct.                           |
-| `2`                    | `198.51.100.7` | The forged address. Too many.                  |
-| `true`                 | `198.51.100.7` | The forged address. Every entry trusted.       |
+| Valore di `trust proxy` | `req.ip`       | Risultato                                                   |
+| ----------------------- | -------------- | ----------------------------------------------------------- |
+| `false`                 | `203.0.113.10` | Il proxy. Troppo pochi hop considerati attendibili.         |
+| `['203.0.113.10']`      | `192.0.2.44`   | Il client. Corretto. Il proxy è nell'elenco.                |
+| `1`                     | `192.0.2.44`   | Il client. Corretto.                                        |
+| `2`                     | `198.51.100.7` | L'indirizzo falsificato. Troppi.                            |
+| `true`                  | `198.51.100.7` | L'indirizzo falsificato. Ogni voce considerata attendibile. |
 
-When the `trust proxy` setting matches your network topology the correct IP address from the `X-Forwarded-For` header is used. Trusting too few proxies will cause Express to identify the proxy as the client, while trusting too many proxies will allow clients to forge their IP address via the `X-Forwarded-For` header.
+Quando l'impostazione `trust proxy` corrisponde alla topologia della tua rete, viene usato l'indirizzo IP corretto dell'header `X-Forwarded-For`. Fidarsi di troppo pochi proxy porta Express a identificare il proxy come client, mentre fidarsi di troppi proxy permette ai client di falsificare il proprio indirizzo IP tramite l'header `X-Forwarded-For`.
 
-`trust proxy` also accepts `true` as an option, but it is never required. Setting it to `true` will trust every entry in the `X-Forwarded-For` header, however many that is, so `req.ip` ends up as the leftmost address, which the client controls.
+`trust proxy` accetta anche `true` come opzione, ma non è mai necessario. Impostarla su `true` fa sì che ci si fidi di ogni voce dell'header `X-Forwarded-For`, indipendentemente da quante siano, quindi `req.ip` finisce per essere l'indirizzo più a sinistra, che è controllato dal client.
 
-## Proxy security beyond the setting
+## Sicurezza del proxy oltre l'impostazione
 
-Correctly configuring `trust proxy` is only one step in securely deploying behind a proxy.
+Configurare correttamente `trust proxy` è solo uno dei passi per un deployment sicuro dietro un proxy.
 
-Setting `trust proxy` makes Express read three `X-Forwarded-*` headers to set information on the request object:
+Impostare `trust proxy` fa sì che Express legga tre header `X-Forwarded-*` per impostare informazioni sull'oggetto request:
 
-- `X-Forwarded-For` sets `req.ip` and `req.ips`.
-- `X-Forwarded-Proto` sets `req.protocol` and `req.secure`.
-- `X-Forwarded-Host` sets `req.hostname`.
+- `X-Forwarded-For` imposta `req.ip` e `req.ips`.
+- `X-Forwarded-Proto` imposta `req.protocol` e `req.secure`.
+- `X-Forwarded-Host` imposta `req.hostname`.
 
-`X-Forwarded-For` is walked by hop count, or checked against a range you set. But the other two headers are not walked. If the setting is `1` or higher, or the range includes the connecting address, then Express uses whatever `X-Forwarded-Proto` and `X-Forwarded-Host` contain.
+`X-Forwarded-For` viene scorso in base al numero di hop, o confrontato con un intervallo che imposti tu. Gli altri due header, invece, non vengono scorsi. Se l'impostazione è `1` o superiore, oppure l'intervallo include l'indirizzo che si connette, Express usa qualunque valore contengano `X-Forwarded-Proto` e `X-Forwarded-Host`.
 
-So your proxy must overwrite at least `X-Forwarded-Proto` so a client cannot supply their own. A forged value makes `req.secure` true on a plain HTTP connection, which switches off anything that checks it, such as HTTPS-only redirects or secure cookie logic.
+Quindi il tuo proxy deve sovrascrivere almeno `X-Forwarded-Proto`, in modo che un client non possa fornire il proprio valore. Un valore falsificato rende `req.secure` true su una semplice connessione HTTP, il che disattiva tutto ciò che lo controlla, come i redirect solo HTTPS o la logica dei cookie sicuri.
 
-Many proxies do not overwrite `X-Forwarded-Host`, so your application should not derive its own host from the request at all. A forged value pollutes anything built from `req.hostname`, such as a password reset link that now points at the attacker's domain. Put your canonical host in configuration and use that instead.
+Molti proxy non sovrascrivono `X-Forwarded-Host`, quindi la tua applicazione non dovrebbe affatto ricavare il proprio host dalla richiesta. Un valore falsificato contamina tutto ciò che viene costruito a partire da `req.hostname`, come un link per il reset della password che ora punta al dominio dell'attaccante. Inserisci il tuo host canonico nella configurazione e usa quello.
 
-When using a count as your `trust proxy` setting it is important to ensure every possible path to your application passes through exactly that number of proxies. When a path includes fewer proxies than set, such as when direct access from the internet is possible or when it is possible to bypass an outer hop like a CDN and still hit inner proxies, it is possible for clients to forge their IP address via `X-Forwarded-For` headers. When a path has more proxies than the count you set, the application may see the address of one of the proxies as the client IP even with a completely innocent `X-Forwarded-For` header. A range does not have this problem: an address that is not on your list is never trusted, whatever position it arrives in.
+Quando usi un conteggio come impostazione di `trust proxy`, è importante assicurarsi che ogni possibile percorso verso la tua applicazione passi esattamente per quel numero di proxy. Quando un percorso include meno proxy di quelli impostati, ad esempio quando è possibile l'accesso diretto da internet o quando è possibile aggirare un hop esterno come una CDN e raggiungere comunque i proxy interni, i client possono falsificare il proprio indirizzo IP tramite gli header `X-Forwarded-For`. Quando un percorso ha più proxy del conteggio impostato, l'applicazione può vedere l'indirizzo di uno dei proxy come IP del client, anche con un header `X-Forwarded-For` del tutto innocuo. Un intervallo non ha questo problema: un indirizzo che non è nel tuo elenco non è mai considerato attendibile, in qualunque posizione arrivi.
 
-## Related
+## Vedi anche
 
-- [Express behind proxies](/guide/behind-proxies)
-- [`trust proxy` in the API reference](/api/application/#options-for-trust-proxy-setting)
+- [Express dietro i proxy](/guide/behind-proxies)
+- [`trust proxy` nel riferimento API](/api/application/#options-for-trust-proxy-setting)

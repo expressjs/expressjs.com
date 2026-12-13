@@ -1,97 +1,96 @@
 ---
-title: Security checklist
-description: A checklist of the security decisions Express leaves to you, with a page on each one.
+title: セキュリティチェックリスト
+description: Express が開発者に委ねているセキュリティ上の判断をまとめたチェックリストです。各項目について解説ページがあります。
 draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
 
-Express intentionally leaves most security decisions up to application developers. This page is a checklist of those decisions, to use while building or deploying an Express application.
+Express は意図的に、セキュリティに関する判断のほとんどをアプリケーション開発者に委ねています。このページは、そうした判断をまとめたチェックリストで、Express アプリケーションを構築またはデプロイする際に使用することを想定しています。
 
-Not every item will apply to your application, but consider each question before going to production. For items that apply, a "no," or a question you don't understand, means there is a fix to make or a topic to look at more closely. Each question links to a page covering what Express does, what can go wrong, and what to do about it. Questions without links are out of scope of Express itself or its family of middleware. The questions are ordered roughly by when you meet them while building an application.
+すべての項目があなたのアプリケーションに当てはまるわけではありませんが、本番環境に移行する前に各質問を検討してください。当てはまる項目について、答えが「いいえ」の場合や、質問の意味がわからない場合は、修正すべき点やより詳しく確認すべきトピックがあることを意味します。各質問には、Express が何を行うのか、何が問題になりうるのか、どう対処すべきかを解説したページへのリンクがあります。リンクのない質問は、Express 本体やそのミドルウェア群の対象範囲外です。質問は、アプリケーションを構築する過程で直面するおおよその順に並んでいます。
 
-This list is a gift to the Express community, from the community. It is not complete, and it is not a substitute for a general web security checklist. The [Open Worldwide Application Security Project (OWASP)](https://owasp.org/) covers the things this guide won't.
+このリストは、コミュニティから Express コミュニティへの贈り物です。網羅的なものではなく、一般的な Web セキュリティチェックリストの代わりになるものでもありません。このガイドで扱わない事項については、[Open Worldwide Application Security Project（OWASP）](https://owasp.org/)を参照してください。
 
-## What you should already know
+## 前提となる知識
 
-This security documentation assumes you have a general familiarity with Express and Node.js applications. It assumes you already know:
+このセキュリティドキュメントは、Express と Node.js アプリケーションについて一般的な知識があることを前提としています。具体的には、次の事項をすでに理解していることを前提としています。
 
-- What HTTP requests are and how they work.
-- The basics of Node.js development.
-- How to build an Express application.
+- HTTP リクエストとは何か、またどのように機能するか。
+- Node.js 開発の基本。
+- Express アプリケーションの構築方法。
 
-This documentation focuses on the risks and mitigations specific to Express rather than teaching security fundamentals or going deep on any one topic.
+このドキュメントは、セキュリティの基礎を教えたり特定のトピックを深く掘り下げたりするのではなく、Express に固有のリスクとその緩和策に焦点を当てています。
 
-## Express threat model
+## Express の脅威モデル
 
-You might ask yourself "if I have to do all this work to secure my application, does that mean Express isn't secure?" Fair question!
+「アプリケーションを安全にするためにこれだけの作業が必要なら、Express は安全ではないということですか？」と疑問に思うかもしれません。もっともな疑問です。
 
-The Express project takes responsibility for the security of its own code through ongoing security reviews, vulnerability reports, and fixes. Developers are responsible for the security of the applications they build with it, including how they configure and use Express and its middleware. The [Express threat model](https://github.com/expressjs/security-wg/blob/main/docs/ThreatModel.md) explains where that boundary sits.
+Express プロジェクトは、継続的なセキュリティレビュー、脆弱性報告への対応、修正を通じて、自身のコードのセキュリティに責任を負っています。開発者は、Express を使って構築したアプリケーションのセキュリティに責任を負います。これには、Express とそのミドルウェアをどのように設定し、使用するかも含まれます。その境界がどこにあるかは、[Express の脅威モデル](https://github.com/expressjs/security-wg/blob/main/docs/ThreatModel.md)で説明しています。
 
-<Alert type="情報">
+<Alert type="info">
 
-Express でセキュリティ上の脆弱性を発見したと思われる場合は、Security
-ポリシーと手順をご覧ください。
+Express のセキュリティ脆弱性を発見したと思われる場合は、[セキュリティポリシーと手順](/resources/contributing#security-policies-and-procedures)をご覧ください。
 
 </Alert>
 
-## Before you write a route
+## ルートを書く前に
 
-- Are you on a [supported Express release](/support)?
-- Do you know where Transport Layer Security (TLS) terminates in front of your application?
-- Does continuous integration (CI) run `npm audit` or an equivalent, and does someone act on it?
-- Are you watching [Express releases](https://github.com/expressjs/express/releases) and [security advisories](https://github.com/expressjs/express/security/advisories)?
+- [サポート対象の Express リリース](/support)を使用していますか？
+- アプリケーションの手前で、トランスポート層セキュリティ（TLS）がどこで終端されているかを把握していますか？
+- 継続的インテグレーション（CI）で `npm audit` またはそれに相当するものを実行し、誰かがその結果に対応していますか？
+- [Express のリリース](https://github.com/expressjs/express/releases)と[セキュリティアドバイザリ](https://github.com/expressjs/express/security/advisories)を確認していますか？
 
-## Untrusted input
+## 信頼できない入力
 
-- Is every value from `req.body`, `req.query`, `req.params`, headers, and cookies [validated before use](/security/untrusted-input)?
-- Have you chosen your [`query parser` setting and `urlencoded` `extended` option](/security/untrusted-input) on purpose?
-- Are file paths, redirect targets, and shell arguments [built only from allowlisted values](/security/untrusted-input)?
+- `req.body`、`req.query`、`req.params`、ヘッダー、Cookie から得られるすべての値は、[使用前に検証](/security/untrusted-input)されていますか？
+- [`query parser` 設定と `urlencoded` の `extended` オプション](/security/untrusted-input)を、意図して選択していますか？
+- ファイルパス、リダイレクト先、シェル引数は、[許可リストに含まれる値だけから組み立てられて](/security/untrusted-input)いますか？
 
-## Route patterns and middleware order
+## ルートパターンとミドルウェアの順序
 
-- Are your route patterns free of [repetition that can be forced into catastrophic backtracking](/security/route-patterns)?
-- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns)?
-- Does anything in front of the application that filters by path [match Express's routing rules](/security/route-patterns)?
+- ルートパターンに、[壊滅的なバックトラッキングを強制的に引き起こされうる繰り返し](/security/route-patterns)が含まれていませんか？
+- 認証・認可ミドルウェアは、[保護対象のすべてのルートより前にマウント](/security/route-patterns)されていますか？
+- アプリケーションの手前でパスに基づいてフィルタリングを行うものがある場合、それは [Express のルーティング規則と一致](/security/route-patterns)していますか？
 
-## Response sinks
+## レスポンスシンク
 
-- Do `res.redirect`, `res.render`, `res.links`, `res.set`, and `res.jsonp` [only receive sanitized values](/security/response-sinks)?
-- Does your template engine [escape HTML by default](/security/response-sinks)?
-- Do you [set `Content-Type` explicitly](/security/response-sinks) when sending user-derived data?
-- Are [security response headers](/security/response-sinks) set, and is `X-Powered-By` removed?
+- `res.redirect`、`res.render`、`res.links`、`res.set`、`res.jsonp` には、[サニタイズ済みの値だけが渡されて](/security/response-sinks)いますか？
+- テンプレートエンジンは、[デフォルトで HTML をエスケープ](/security/response-sinks)しますか？
+- ユーザー由来のデータを送信する際に、[`Content-Type` を明示的に設定](/security/response-sinks)していますか？
+- [セキュリティ関連のレスポンスヘッダー](/security/response-sinks)を設定し、`X-Powered-By` を削除していますか？
 
-## Serving files
+## ファイルの配信
 
-- Does `express.static` [serve only files you intend to be public](/security/serving-files)?
-- When `res.sendFile` or `res.download` gets a path from request data, is [`root` set and the path allowlisted](/security/serving-files)?
-- Are [uploads limited in size and count](/security/serving-files) and stored outside any static directory?
+- `express.static` は、[公開するつもりのファイルだけを配信](/security/serving-files)していますか？
+- `res.sendFile` や `res.download` がリクエストデータからパスを受け取る場合、[`root` を設定し、パスを許可リストで制限](/security/serving-files)していますか？
+- [アップロードのサイズと数は制限](/security/serving-files)され、どの静的ディレクトリにも含まれない場所に保存されていますか？
 
-## Proxies and client identity
+## プロキシとクライアントの識別
 
-- Is `trust proxy` [set to match your deployment](/security/proxies#set-trust-proxy-to-match-your-deployment), and is the application reachable only through that proxy?
-- Does your proxy [overwrite `X-Forwarded-Proto` and `X-Forwarded-Host`](/security/proxies#proxy-security-beyond-the-setting), so a client cannot set `req.protocol` or `req.hostname`?
+- `trust proxy` は[デプロイ構成に合わせて設定](/security/proxies#デプロイ構成に合わせて-trust-proxy-を設定する)されており、アプリケーションにはそのプロキシ経由でしかアクセスできないようになっていますか？
+- プロキシは [`X-Forwarded-Proto` と `X-Forwarded-Host` を上書き](/security/proxies#設定以外のプロキシのセキュリティ)し、クライアントが `req.protocol` や `req.hostname` を設定できないようにしていますか？
 
 ## エラー処理
 
-- Is an [error-handling middleware registered after all routes](/security/error-handling#register-an-error-handler-after-all-routes)?
-- Is [`NODE_ENV=production` set in production](/security/error-handling#set-node_envproduction)?
-- Do errors thrown in async handlers [reach your error handler](/security/error-handling#make-async-errors-reach-the-handler)?
+- [エラー処理ミドルウェアがすべてのルートの後に登録](/security/error-handling#すべてのルートの後にエラーハンドラーを登録する)されていますか？
+- [本番環境で `NODE_ENV=production` が設定](/security/error-handling#node_envproduction-を設定する)されていますか？
+- 非同期ハンドラーでスローされたエラーは、[エラーハンドラーに到達](/security/error-handling#非同期エラーをハンドラーに到達させる)しますか？
 
-## Resource exhaustion
+## リソース枯渇
 
-- Does every body parser have a [`limit` that matches what the route expects](/security/resource-exhaustion)?
-- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion)?
-- Are [server timeouts set](/security/resource-exhaustion), or is something in front of Node.js absorbing slow clients?
+- すべてのボディパーサーに、[ルートが想定する内容に見合った `limit`](/security/resource-exhaustion) が設定されていますか？
+- [ログインやその他の負荷の高いエンドポイントにレート制限](/security/resource-exhaustion)がありますか？
+- [サーバーのタイムアウトが設定](/security/resource-exhaustion)されていますか？あるいは、Node.js の手前に低速なクライアントを吸収する仕組みがありますか？
 
-## Sessions, cookies, CSRF, and CORS
+## セッション、Cookie、CSRF、CORS
 
-- Are cookies set with [`Secure`, `HttpOnly`, and `SameSite`](/security/sessions)?
-- Is the [cookie signing secret](/security/sessions) loaded from the environment rather than source?
-- Is the [session store](/security/sessions) something other than `MemoryStore` in production?
-- Do cookie-authenticated routes that change state have [cross-site request forgery (CSRF) protection](/security/csrf)?
-- Does cross-origin resource sharing (CORS) use an [explicit origin allowlist](/security/cors)?
+- Cookie は [`Secure`、`HttpOnly`、`SameSite`](/security/sessions) を指定して設定されていますか？
+- [Cookie の署名用シークレット](/security/sessions)は、ソースコードではなく環境から読み込まれていますか？
+- 本番環境の[セッションストア](/security/sessions)には、`MemoryStore` 以外のものを使用していますか？
+- Cookie で認証され、状態を変更するルートには、[クロスサイトリクエストフォージェリ（CSRF）対策](/security/csrf)がありますか？
+- クロスオリジンリソース共有（CORS）では、[明示的なオリジンの許可リスト](/security/cors)を使用していますか？
 
-## Logging
+## ログ
 
-- Are request logs [safe against user-controlled values](/security/logging) and free of secrets?
+- リクエストログは、[ユーザーが制御する値に対して安全](/security/logging)で、シークレットを含まないようになっていますか？
