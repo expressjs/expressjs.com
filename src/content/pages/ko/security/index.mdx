@@ -1,97 +1,96 @@
 ---
-title: Security checklist
-description: A checklist of the security decisions Express leaves to you, with a page on each one.
+title: 보안 체크리스트
+description: Express가 개발자에게 맡기는 보안 결정 사항을 정리한 체크리스트이며, 각 항목마다 해설 페이지가 있습니다.
 draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
 
-Express intentionally leaves most security decisions up to application developers. This page is a checklist of those decisions, to use while building or deploying an Express application.
+Express는 의도적으로 대부분의 보안 결정을 애플리케이션 개발자에게 맡깁니다. 이 페이지는 그러한 결정 사항을 정리한 체크리스트로, Express 애플리케이션을 개발하거나 배포할 때 활용할 수 있습니다.
 
-Not every item will apply to your application, but consider each question before going to production. For items that apply, a "no," or a question you don't understand, means there is a fix to make or a topic to look at more closely. Each question links to a page covering what Express does, what can go wrong, and what to do about it. Questions without links are out of scope of Express itself or its family of middleware. The questions are ordered roughly by when you meet them while building an application.
+모든 항목이 여러분의 애플리케이션에 해당하지는 않지만, 프로덕션에 배포하기 전에 각 질문을 검토하십시오. 해당하는 항목에 대해 답이 "아니요"이거나 질문 자체를 이해하기 어렵다면, 수정해야 할 부분이 있거나 더 자세히 살펴봐야 할 주제가 있다는 뜻입니다. 각 질문은 Express의 동작 방식, 발생할 수 있는 문제, 대처 방법을 다루는 페이지로 연결됩니다. 링크가 없는 질문은 Express 자체나 Express 미들웨어 제품군의 범위를 벗어나는 내용입니다. 질문은 대략 애플리케이션을 개발하면서 마주치는 순서대로 정렬되어 있습니다.
 
-This list is a gift to the Express community, from the community. It is not complete, and it is not a substitute for a general web security checklist. The [Open Worldwide Application Security Project (OWASP)](https://owasp.org/) covers the things this guide won't.
+이 목록은 Express 커뮤니티가 커뮤니티에 드리는 선물입니다. 완전한 목록이 아니며, 일반적인 웹 보안 체크리스트를 대신하지도 않습니다. 이 가이드가 다루지 않는 내용은 [Open Worldwide Application Security Project(OWASP)](https://owasp.org/)에서 확인할 수 있습니다.
 
-## What you should already know
+## 미리 알아야 할 내용
 
-This security documentation assumes you have a general familiarity with Express and Node.js applications. It assumes you already know:
+이 보안 문서는 독자가 Express 및 Node.js 애플리케이션에 대해 전반적으로 알고 있다고 가정합니다. 구체적으로 다음 내용을 이미 알고 있다고 가정합니다.
 
-- What HTTP requests are and how they work.
-- The basics of Node.js development.
-- How to build an Express application.
+- HTTP 요청이 무엇이며 어떻게 동작하는지
+- Node.js 개발의 기초
+- Express 애플리케이션을 만드는 방법
 
-This documentation focuses on the risks and mitigations specific to Express rather than teaching security fundamentals or going deep on any one topic.
+이 문서는 보안의 기초를 가르치거나 특정 주제를 깊이 다루기보다는 Express에 특화된 위험과 그 완화 방법에 초점을 맞춥니다.
 
-## Express threat model
+## Express 위협 모델
 
-You might ask yourself "if I have to do all this work to secure my application, does that mean Express isn't secure?" Fair question!
+"애플리케이션을 안전하게 만들기 위해 이 모든 작업을 직접 해야 한다면, Express가 안전하지 않다는 뜻인가?"라는 의문이 들 수 있습니다. 충분히 합리적인 질문입니다!
 
-The Express project takes responsibility for the security of its own code through ongoing security reviews, vulnerability reports, and fixes. Developers are responsible for the security of the applications they build with it, including how they configure and use Express and its middleware. The [Express threat model](https://github.com/expressjs/security-wg/blob/main/docs/ThreatModel.md) explains where that boundary sits.
+Express 프로젝트는 지속적인 보안 검토, 취약점 보고 처리, 수정을 통해 자체 코드의 보안에 책임을 집니다. 개발자는 Express로 만든 애플리케이션의 보안에 책임을 지며, 여기에는 Express와 그 미들웨어를 구성하고 사용하는 방식도 포함됩니다. 그 경계가 어디에 있는지는 [Express 위협 모델](https://github.com/expressjs/security-wg/blob/main/docs/ThreatModel.md)에서 설명합니다.
 
 <Alert type="info">
 
-If you believe you have discovered a security vulnerability in Express, please see Security
-Policies and Procedures.
+Express에서 보안 취약점을 발견했다고 생각되면 [보안 정책 및 절차](/resources/contributing#security-policies-and-procedures)를 참고하십시오.
 
 </Alert>
 
-## Before you write a route
+## 라우트를 작성하기 전에
 
-- Are you on a [supported Express release](/support)?
-- Do you know where Transport Layer Security (TLS) terminates in front of your application?
-- Does continuous integration (CI) run `npm audit` or an equivalent, and does someone act on it?
-- Are you watching [Express releases](https://github.com/expressjs/express/releases) and [security advisories](https://github.com/expressjs/express/security/advisories)?
+- [지원되는 Express 릴리스](/support)를 사용하고 있습니까?
+- 애플리케이션 앞단에서 전송 계층 보안(TLS)이 어디에서 종료되는지 알고 있습니까?
+- 지속적 통합(CI)에서 `npm audit` 또는 이에 준하는 도구를 실행하고, 그 결과에 대해 누군가 조치를 취합니까?
+- [Express 릴리스](https://github.com/expressjs/express/releases)와 [보안 권고](https://github.com/expressjs/express/security/advisories)를 주시하고 있습니까?
 
-## Untrusted input
+## 신뢰할 수 없는 입력
 
-- Is every value from `req.body`, `req.query`, `req.params`, headers, and cookies [validated before use](/security/untrusted-input)?
-- Have you chosen your [`query parser` setting and `urlencoded` `extended` option](/security/untrusted-input) on purpose?
-- Are file paths, redirect targets, and shell arguments [built only from allowlisted values](/security/untrusted-input)?
+- `req.body`, `req.query`, `req.params`, 헤더, 쿠키에서 가져온 모든 값을 [사용하기 전에 검증](/security/untrusted-input)합니까?
+- [`query parser` 설정과 `urlencoded`의 `extended` 옵션](/security/untrusted-input)을 의도적으로 선택했습니까?
+- 파일 경로, 리디렉션 대상, 셸 인수를 [허용 목록에 있는 값으로만 구성](/security/untrusted-input)합니까?
 
-## Route patterns and middleware order
+## 라우트 패턴과 미들웨어 순서
 
-- Are your route patterns free of [repetition that can be forced into catastrophic backtracking](/security/route-patterns)?
-- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns)?
-- Does anything in front of the application that filters by path [match Express's routing rules](/security/route-patterns)?
+- 라우트 패턴에 [치명적인 백트래킹(catastrophic backtracking)을 유발할 수 있는 반복](/security/route-patterns)이 없습니까?
+- 인증 및 권한 부여 미들웨어가 [보호 대상인 모든 라우트보다 먼저 마운트](/security/route-patterns)되어 있습니까?
+- 애플리케이션 앞단에서 경로를 기준으로 필터링하는 구성 요소가 있다면, 그것이 [Express의 라우팅 규칙과 일치](/security/route-patterns)합니까?
 
-## Response sinks
+## 응답 싱크
 
-- Do `res.redirect`, `res.render`, `res.links`, `res.set`, and `res.jsonp` [only receive sanitized values](/security/response-sinks)?
-- Does your template engine [escape HTML by default](/security/response-sinks)?
-- Do you [set `Content-Type` explicitly](/security/response-sinks) when sending user-derived data?
-- Are [security response headers](/security/response-sinks) set, and is `X-Powered-By` removed?
+- `res.redirect`, `res.render`, `res.links`, `res.set`, `res.jsonp`에 [정제된 값만 전달](/security/response-sinks)됩니까?
+- 템플릿 엔진이 [기본적으로 HTML을 이스케이프](/security/response-sinks)합니까?
+- 사용자로부터 유래한 데이터를 전송할 때 [`Content-Type`을 명시적으로 설정](/security/response-sinks)합니까?
+- [보안 응답 헤더](/security/response-sinks)를 설정하고 `X-Powered-By`를 제거했습니까?
 
-## Serving files
+## 파일 제공
 
-- Does `express.static` [serve only files you intend to be public](/security/serving-files)?
-- When `res.sendFile` or `res.download` gets a path from request data, is [`root` set and the path allowlisted](/security/serving-files)?
-- Are [uploads limited in size and count](/security/serving-files) and stored outside any static directory?
+- `express.static`이 [공개할 의도가 있는 파일만 제공](/security/serving-files)합니까?
+- `res.sendFile` 또는 `res.download`가 요청 데이터에서 경로를 받는 경우, [`root`를 설정하고 경로를 허용 목록으로 제한](/security/serving-files)합니까?
+- [업로드의 크기와 개수를 제한](/security/serving-files)하고, 업로드된 파일을 정적 디렉터리 밖에 저장합니까?
 
-## Proxies and client identity
+## 프록시와 클라이언트 식별
 
-- Is `trust proxy` [set to match your deployment](/security/proxies#set-trust-proxy-to-match-your-deployment), and is the application reachable only through that proxy?
-- Does your proxy [overwrite `X-Forwarded-Proto` and `X-Forwarded-Host`](/security/proxies#proxy-security-beyond-the-setting), so a client cannot set `req.protocol` or `req.hostname`?
+- `trust proxy`를 [배포 환경에 맞게 설정](/security/proxies#배포-환경에-맞게-trust-proxy-설정하기)했으며, 애플리케이션에 해당 프록시를 통해서만 접근할 수 있습니까?
+- 프록시가 [`X-Forwarded-Proto`와 `X-Forwarded-Host`를 덮어써서](/security/proxies#설정-외의-프록시-보안) 클라이언트가 `req.protocol`이나 `req.hostname`을 임의로 설정할 수 없습니까?
 
-## Error handling
+## 오류 처리
 
-- Is an [error-handling middleware registered after all routes](/security/error-handling#register-an-error-handler-after-all-routes)?
-- Is [`NODE_ENV=production` set in production](/security/error-handling#set-node_envproduction)?
-- Do errors thrown in async handlers [reach your error handler](/security/error-handling#make-async-errors-reach-the-handler)?
+- [모든 라우트 다음에 오류 처리 미들웨어가 등록](/security/error-handling#모든-라우트-다음에-오류-처리기-등록하기)되어 있습니까?
+- [프로덕션 환경에서 `NODE_ENV=production`이 설정](/security/error-handling#node_envproduction-설정하기)되어 있습니까?
+- 비동기 핸들러에서 발생한 오류가 [오류 처리기에 도달](/security/error-handling#비동기-오류가-오류-처리기에-도달하도록-하기)합니까?
 
-## Resource exhaustion
+## 리소스 고갈
 
-- Does every body parser have a [`limit` that matches what the route expects](/security/resource-exhaustion)?
-- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion)?
-- Are [server timeouts set](/security/resource-exhaustion), or is something in front of Node.js absorbing slow clients?
+- 모든 본문 파서에 [라우트가 예상하는 크기에 맞는 `limit`](/security/resource-exhaustion)이 설정되어 있습니까?
+- [로그인 및 기타 비용이 큰 엔드포인트에 속도 제한(rate limiting)](/security/resource-exhaustion)이 적용되어 있습니까?
+- [서버 타임아웃이 설정](/security/resource-exhaustion)되어 있습니까? 아니면 Node.js 앞단의 무언가가 느린 클라이언트를 흡수하고 있습니까?
 
-## Sessions, cookies, CSRF, and CORS
+## 세션, 쿠키, CSRF, CORS
 
-- Are cookies set with [`Secure`, `HttpOnly`, and `SameSite`](/security/sessions)?
-- Is the [cookie signing secret](/security/sessions) loaded from the environment rather than source?
-- Is the [session store](/security/sessions) something other than `MemoryStore` in production?
-- Do cookie-authenticated routes that change state have [cross-site request forgery (CSRF) protection](/security/csrf)?
-- Does cross-origin resource sharing (CORS) use an [explicit origin allowlist](/security/cors)?
+- 쿠키에 [`Secure`, `HttpOnly`, `SameSite`](/security/sessions)가 설정되어 있습니까?
+- [쿠키 서명 비밀 키](/security/sessions)를 소스 코드가 아닌 환경 변수에서 불러옵니까?
+- 프로덕션 환경의 [세션 저장소](/security/sessions)가 `MemoryStore`가 아닌 다른 저장소입니까?
+- 쿠키로 인증하며 상태를 변경하는 라우트에 [사이트 간 요청 위조(CSRF) 보호](/security/csrf)가 적용되어 있습니까?
+- 교차 출처 리소스 공유(CORS)가 [명시적인 출처 허용 목록](/security/cors)을 사용합니까?
 
-## Logging
+## 로깅
 
-- Are request logs [safe against user-controlled values](/security/logging) and free of secrets?
+- 요청 로그가 [사용자가 제어하는 값에 대해 안전](/security/logging)하며 비밀 정보를 포함하지 않습니까?

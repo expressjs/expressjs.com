@@ -1,97 +1,96 @@
 ---
-title: Security checklist
-description: A checklist of the security decisions Express leaves to you, with a page on each one.
+title: 安全性檢查清單
+description: 列出 Express 交由您自行決定的各項安全性決策，每一項都有專屬頁面說明。
 draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
 
-Express intentionally leaves most security decisions up to application developers. This page is a checklist of those decisions, to use while building or deploying an Express application.
+Express 刻意將大部分的安全性決策交給應用程式開發人員。本頁是這些決策的檢查清單，可在建置或部署 Express 應用程式時使用。
 
-Not every item will apply to your application, but consider each question before going to production. For items that apply, a "no," or a question you don't understand, means there is a fix to make or a topic to look at more closely. Each question links to a page covering what Express does, what can go wrong, and what to do about it. Questions without links are out of scope of Express itself or its family of middleware. The questions are ordered roughly by when you meet them while building an application.
+並非每個項目都適用於您的應用程式，但在上線到正式環境之前，請逐一思考每個問題。對於適用的項目，如果答案是「否」，或是您看不懂某個問題，就代表有需要修正的地方，或是有值得深入了解的主題。每個問題都連結到一個頁面，說明 Express 的行為、可能出錯的地方，以及該如何因應。沒有連結的問題則不在 Express 本身或其中介軟體系列的範圍內。問題大致依照您在建置應用程式時遇到它們的先後順序排列。
 
-This list is a gift to the Express community, from the community. It is not complete, and it is not a substitute for a general web security checklist. The [Open Worldwide Application Security Project (OWASP)](https://owasp.org/) covers the things this guide won't.
+這份清單是 Express 社群送給社群的禮物。它並不完整，也無法取代一般的 Web 安全性檢查清單。本指南未涵蓋的內容，請參考 [Open Worldwide Application Security Project（OWASP）](https://owasp.org/)。
 
-## What you should already know
+## 您應該具備的基礎知識
 
-This security documentation assumes you have a general familiarity with Express and Node.js applications. It assumes you already know:
+這份安全性文件假設您對 Express 與 Node.js 應用程式已有基本認識。它也假設您已經了解：
 
-- What HTTP requests are and how they work.
-- The basics of Node.js development.
-- How to build an Express application.
+- 什麼是 HTTP 請求，以及它們如何運作。
+- Node.js 開發的基礎知識。
+- 如何建置 Express 應用程式。
 
-This documentation focuses on the risks and mitigations specific to Express rather than teaching security fundamentals or going deep on any one topic.
+這份文件著重於 Express 特有的風險與緩解措施，而不是教授安全性基礎知識，也不會深入探討任何單一主題。
 
-## Express threat model
+## Express 威脅模型
 
-You might ask yourself "if I have to do all this work to secure my application, does that mean Express isn't secure?" Fair question!
+您可能會問自己：「如果我必須做這麼多工作來保護我的應用程式，是不是代表 Express 不安全？」這是個合理的問題！
 
-The Express project takes responsibility for the security of its own code through ongoing security reviews, vulnerability reports, and fixes. Developers are responsible for the security of the applications they build with it, including how they configure and use Express and its middleware. The [Express threat model](https://github.com/expressjs/security-wg/blob/main/docs/ThreatModel.md) explains where that boundary sits.
+Express 專案透過持續的安全性審查、弱點回報與修正，為其自身程式碼的安全性負責。開發人員則要為他們用 Express 建置的應用程式的安全性負責，包括他們如何設定與使用 Express 及其中介軟體。 [Express 威脅模型](https://github.com/expressjs/security-wg/blob/main/docs/ThreatModel.md)說明了這條界線的位置。
 
 <Alert type="info">
 
-If you believe you have discovered a security vulnerability in Express, please see Security
-Policies and Procedures.
+如果您認為自己發現了 Express 的安全性弱點，請參閱[安全性政策與程序](/resources/contributing#security-policies-and-procedures)。
 
 </Alert>
 
-## Before you write a route
+## 撰寫路由之前
 
-- Are you on a [supported Express release](/support)?
-- Do you know where Transport Layer Security (TLS) terminates in front of your application?
-- Does continuous integration (CI) run `npm audit` or an equivalent, and does someone act on it?
-- Are you watching [Express releases](https://github.com/expressjs/express/releases) and [security advisories](https://github.com/expressjs/express/security/advisories)?
+- 您使用的是[受支援的 Express 版本](/support)嗎？
+- 您知道傳輸層安全性（TLS）在應用程式前方的哪個位置終止嗎？
+- 持續整合（CI）是否會執行 `npm audit` 或同等工具，而且有人負責處理其結果？
+- 您是否持續關注 [Express 版本發布](https://github.com/expressjs/express/releases)與[安全性公告](https://github.com/expressjs/express/security/advisories)？
 
-## Untrusted input
+## 不受信任的輸入
 
-- Is every value from `req.body`, `req.query`, `req.params`, headers, and cookies [validated before use](/security/untrusted-input)?
-- Have you chosen your [`query parser` setting and `urlencoded` `extended` option](/security/untrusted-input) on purpose?
-- Are file paths, redirect targets, and shell arguments [built only from allowlisted values](/security/untrusted-input)?
+- 來自 `req.body`、`req.query`、`req.params`、標頭與 Cookie 的每個值，是否都[在使用前經過驗證](/security/untrusted-input)？
+- 您是否刻意選擇了 [`query parser` 設定與 `urlencoded` 的 `extended` 選項](/security/untrusted-input)？
+- 檔案路徑、重新導向目標與 shell 引數是否[只用允許清單中的值建構](/security/untrusted-input)？
 
-## Route patterns and middleware order
+## 路由模式與中介軟體順序
 
-- Are your route patterns free of [repetition that can be forced into catastrophic backtracking](/security/route-patterns)?
-- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns)?
-- Does anything in front of the application that filters by path [match Express's routing rules](/security/route-patterns)?
+- 您的路由模式中是否沒有[可能被迫引發災難性回溯的重複結構](/security/route-patterns)？
+- 驗證與授權中介軟體是否[掛載在它所保護的每個路由之前](/security/route-patterns)？
+- 應用程式前方依路徑進行過濾的任何元件，是否[與 Express 的路由規則一致](/security/route-patterns)？
 
-## Response sinks
+## 回應輸出點
 
-- Do `res.redirect`, `res.render`, `res.links`, `res.set`, and `res.jsonp` [only receive sanitized values](/security/response-sinks)?
-- Does your template engine [escape HTML by default](/security/response-sinks)?
-- Do you [set `Content-Type` explicitly](/security/response-sinks) when sending user-derived data?
-- Are [security response headers](/security/response-sinks) set, and is `X-Powered-By` removed?
+- `res.redirect`、`res.render`、`res.links`、`res.set` 與 `res.jsonp` 是否[只接收經過清理的值](/security/response-sinks)？
+- 您的範本引擎是否[預設會跳脫 HTML](/security/response-sinks)？
+- 傳送衍生自使用者的資料時，您是否[明確設定 `Content-Type`](/security/response-sinks)？
+- 是否已設定[安全性回應標頭](/security/response-sinks)，並移除 `X-Powered-By`？
 
-## Serving files
+## 提供檔案
 
-- Does `express.static` [serve only files you intend to be public](/security/serving-files)?
-- When `res.sendFile` or `res.download` gets a path from request data, is [`root` set and the path allowlisted](/security/serving-files)?
-- Are [uploads limited in size and count](/security/serving-files) and stored outside any static directory?
+- `express.static` 是否[只提供您打算公開的檔案](/security/serving-files)？
+- 當 `res.sendFile` 或 `res.download` 從請求資料取得路徑時，是否已[設定 `root` 並以允許清單限制路徑](/security/serving-files)？
+- [上傳檔案的大小與數量是否有限制](/security/serving-files)，並且存放在任何靜態目錄之外？
 
-## Proxies and client identity
+## 代理伺服器與用戶端身分
 
-- Is `trust proxy` [set to match your deployment](/security/proxies#set-trust-proxy-to-match-your-deployment), and is the application reachable only through that proxy?
-- Does your proxy [overwrite `X-Forwarded-Proto` and `X-Forwarded-Host`](/security/proxies#proxy-security-beyond-the-setting), so a client cannot set `req.protocol` or `req.hostname`?
+- `trust proxy` 是否[設定為符合您的部署環境](/security/proxies#將-trust-proxy-設定為符合您的部署環境)，而且應用程式只能透過該代理伺服器存取？
+- 您的代理伺服器是否會[覆寫 `X-Forwarded-Proto` 與 `X-Forwarded-Host`](/security/proxies#設定之外的代理伺服器安全性)，讓用戶端無法自行設定 `req.protocol` 或 `req.hostname`？
 
-## Error handling
+## 錯誤處理
 
-- Is an [error-handling middleware registered after all routes](/security/error-handling#register-an-error-handler-after-all-routes)?
-- Is [`NODE_ENV=production` set in production](/security/error-handling#set-node_envproduction)?
-- Do errors thrown in async handlers [reach your error handler](/security/error-handling#make-async-errors-reach-the-handler)?
+- 是否有[在所有路由之後註冊錯誤處理中介軟體](/security/error-handling#在所有路由之後註冊錯誤處理中介軟體)？
+- 正式環境中是否[已設定 `NODE_ENV=production`](/security/error-handling#設定-node_envproduction)？
+- 非同步處理常式中擲回的錯誤是否會[送達您的錯誤處理中介軟體](/security/error-handling#讓非同步錯誤送達錯誤處理中介軟體)？
 
-## Resource exhaustion
+## 資源耗盡
 
-- Does every body parser have a [`limit` that matches what the route expects](/security/resource-exhaustion)?
-- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion)?
-- Are [server timeouts set](/security/resource-exhaustion), or is something in front of Node.js absorbing slow clients?
+- 每個主體剖析器是否都有[符合該路由預期的 `limit`](/security/resource-exhaustion)？
+- [登入及其他高成本的端點是否有速率限制](/security/resource-exhaustion)？
+- 是否已[設定伺服器逾時](/security/resource-exhaustion)，或是在 Node.js 前方有其他元件吸收緩慢的用戶端？
 
-## Sessions, cookies, CSRF, and CORS
+## 工作階段、Cookie、CSRF 與 CORS
 
-- Are cookies set with [`Secure`, `HttpOnly`, and `SameSite`](/security/sessions)?
-- Is the [cookie signing secret](/security/sessions) loaded from the environment rather than source?
-- Is the [session store](/security/sessions) something other than `MemoryStore` in production?
-- Do cookie-authenticated routes that change state have [cross-site request forgery (CSRF) protection](/security/csrf)?
-- Does cross-origin resource sharing (CORS) use an [explicit origin allowlist](/security/cors)?
+- Cookie 是否設定了 [`Secure`、`HttpOnly` 與 `SameSite`](/security/sessions)？
+- [Cookie 簽署密鑰](/security/sessions)是否從環境變數載入，而不是寫在原始碼中？
+- 正式環境中的[工作階段儲存區](/security/sessions)是否不是 `MemoryStore`？
+- 會變更狀態且以 Cookie 驗證的路由，是否有[跨網站請求偽造（CSRF）防護](/security/csrf)？
+- 跨來源資源共用（CORS）是否使用[明確的來源允許清單](/security/cors)？
 
-## Logging
+## 日誌記錄
 
-- Are request logs [safe against user-controlled values](/security/logging) and free of secrets?
+- 請求日誌是否[能安全處理使用者控制的值](/security/logging)，而且不含機密資訊？
