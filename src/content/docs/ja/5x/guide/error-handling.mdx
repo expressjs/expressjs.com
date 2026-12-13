@@ -67,6 +67,9 @@ the thrown error or the rejected value. 拒否された値が指定されてい�
 Expressは現在のリクエストをエラーとみなし、
 残っている非エラー処理ルーティングとミドルウェア関数をスキップします。
 
+To stop async work when the client disconnects, so that the cancellation does not reach your error
+handler, see [Cancel work when the client disconnects](/advanced/best-practice-performance#cancel-work-when-the-client-disconnects).
+
 ### Working with promise chains
 
 If you build a promise chain instead of using an `async` function, return the

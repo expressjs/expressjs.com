@@ -297,5 +297,6 @@ Hier sind einige weitere Empfehlungen der ausgezeichneten [Node.js Security Chec
 - Benutzen Sie das Open-Source [sqlmap](http://sqlmap.org/) Werkzeug, um Verwundbarkeiten in Ihrer App zu erkennen.
 - Verwenden Sie die Werkzeuge [nmap](https://nmap.org/) und [sslyze](https://github.com/nabla-c0d3/sslyze) um die Konfiguration Ihrer SSL-Chiffren zu testen, Schlüssel, Neuverhandlung sowie die Gültigkeit Ihres Zertifikats.
 - Use [recheck](https://makenowjust-labs.github.io/recheck/) to check that your regular expressions are not susceptible to [regular expression denial of service](https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS) attacks. It can also run as an ESLint rule ([eslint-plugin-redos](https://www.npmjs.com/package/eslint-plugin-redos)), so a vulnerable pattern is caught before it is committed.
+- Check your own code, not only your dependencies. Code review and static analysis in CI, with [ESLint](https://eslint.org/) or other tools, can catch insecure patterns, such as hardcoded secrets or SQL queries built by string concatenation, before they ship.
 
 [helmet]: https://helmetjs.github.io/

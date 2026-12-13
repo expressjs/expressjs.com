@@ -5,16 +5,28 @@ description: Trova informazioni sul programma di supporto per le diverse version
 
 È supportata solo l'ultima versione di una data linea di rilascio principale.
 
-Versioni che sono EOL (end-of-life) _may_ ricevere aggiornamenti per le vulnerabilità di sicurezza critiche, ma il team Express non offre alcuna garanzia e non prevede di affrontare o risolvere i problemi riscontrati.
+Versions that are EOL (end-of-life) no longer receive security fixes or releases from the Express team. If you need support for an EOL version, see the commercial support options below.
 
-| Versione Maggiore                                              | Versione Minima Node.js | Data Inizio Supporto | Data Di Fine Supporto |
-| -------------------------------------------------------------- | ----------------------- | -------------------- | --------------------- |
-| [**v5.x**](/5x/api)                                            | 18                      | Settembre 2024       | **in corso**          |
-| [**v4.x**](/4x/api)                                            | 0.10.0                  | Aprile 2014          | **in corso**          |
-| [**v3.x**](/3x/api)                                            | 0.8.0                   | Ottobre 2012         | Luglio 2015           |
-| [**v2.x**](https://github.com/expressjs/expressjs.com/tree/2x) | 0.4.1                   | Marzo 2011           | Luglio 2012           |
-| **v1.x**                                                       | 0.2.0                   | Dicembre 2010        | Marzo 2011            |
-| **v0.14.x**                                                    | 0.1.98                  | Dicembre 2010        | Dicembre 2010         |
+| Versione Maggiore                                              | Versione Minima Node.js | Data Inizio Supporto | Support Phase | Data Di Fine Supporto |
+| -------------------------------------------------------------- | ----------------------- | -------------------- | ------------- | --------------------- |
+| [**v5.x**](/5x/api)                                            | 18                      | Settembre 2024       | `ACTIVE`      | **in corso**          |
+| [**v4.x**](/4x/api)                                            | 0.10.0                  | Aprile 2014          | `MAINTENANCE` | December 2027         |
+| [**v3.x**](/3x/api)                                            | 0.8.0                   | Ottobre 2012         | EOL           | Luglio 2015           |
+| [**v2.x**](https://github.com/expressjs/expressjs.com/tree/2x) | 0.4.1                   | Marzo 2011           | EOL           | Luglio 2012           |
+| **v1.x**                                                       | 0.2.0                   | Dicembre 2010        | EOL           | Marzo 2011            |
+| **v0.14.x**                                                    | 0.1.98                  | Dicembre 2010        | EOL           | Dicembre 2010         |
+
+## Support Phases
+
+Express major versions go through three support phases:
+
+- `CURRENT`: A new major version is designated as `CURRENT` upon release. It is available but not the `latest` tag on npm for a minimum of 3 months. It receives all types of active work: bug fixes, security patches, new features, and deprecation notices.
+- `ACTIVE`: After the minimum 3 month period, once the Technical Committee agrees it is stable and secure, the version is tagged `latest` on npm for a minimum of 12 months. `ACTIVE` lines receive all types of active work and are considered the most stable and well supported version at any given time.
+- `MAINTENANCE`: When a new major version becomes `ACTIVE`, the previous major version enters `MAINTENANCE` for 12 months. `MAINTENANCE` lines only receive security patches or high priority bug fixes, so users are highly encouraged to upgrade to a `CURRENT` or `ACTIVE` release.
+
+v4 is a special case, having been the only major version for most of the history of Node.js itself, and its `MAINTENANCE` period may be extended. For any other release line, the end dates are not determined until the next major version is released, since that is what starts the clock on its `MAINTENANCE` period. Consider these dates goals, not commitments.
+
+These support periods also extend to the packages maintained under the [expressjs](https://github.com/expressjs), [jshttp](https://github.com/jshttp), and [pillarjs](https://github.com/pillarjs) organizations: the versions that a supported Express release line depends on are supported for at least as long as that line, and their support may be extended beyond that at the team's discretion.
 
 ## Opzioni Di Supporto Commerciale
 

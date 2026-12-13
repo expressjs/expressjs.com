@@ -297,5 +297,6 @@ Ecco alcuni ulteriori consigli dall'eccellente [Node.js Security Checklist](http
 - Usa lo strumento open-source [sqlmap](http://sqlmap.org/) per rilevare le vulnerabilità di SQL injection nella tua app.
 - Usa gli strumenti [nmap](https://nmap.org/) e [sslyze](https://github.com/nabla-c0d3/sslyze) per testare la configurazione dei tuoi cifrari SSL, chiavi, rinegoziazione e validità del certificato.
 - Use [recheck](https://makenowjust-labs.github.io/recheck/) to check that your regular expressions are not susceptible to [regular expression denial of service](https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS) attacks. It can also run as an ESLint rule ([eslint-plugin-redos](https://www.npmjs.com/package/eslint-plugin-redos)), so a vulnerable pattern is caught before it is committed.
+- Check your own code, not only your dependencies. Code review and static analysis in CI, with [ESLint](https://eslint.org/) or other tools, can catch insecure patterns, such as hardcoded secrets or SQL queries built by string concatenation, before they ship.
 
 [helmet]: https://helmet.js.org/

@@ -297,5 +297,6 @@ Aqui estão mais algumas recomendações do excelente [Checklist de Segurança d
 - Use a ferramenta de código aberto [sqlmap](https://sqlmap.org/) para detectar as vulnerabilidades de injeção de SQL em seu aplicativo.
 - Usar as ferramentas [nmap](https://nmap.org/) e [sslyze](https://github.com/nabla-c0d3/sslyze) para testar a configuração de suas cifras SSL, chaves e renegociação, bem como a validade de seu certificado.
 - Use [recheck](https://makenowjust-labs.github.io/recheck/) to check that your regular expressions are not susceptible to [regular expression denial of service](https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS) attacks. It can also run as an ESLint rule ([eslint-plugin-redos](https://www.npmjs.com/package/eslint-plugin-redos)), so a vulnerable pattern is caught before it is committed.
+- Check your own code, not only your dependencies. Code review and static analysis in CI, with [ESLint](https://eslint.org/) or other tools, can catch insecure patterns, such as hardcoded secrets or SQL queries built by string concatenation, before they ship.
 
 [helmet]: https://helmet.js.org/
