@@ -4,13 +4,13 @@ description: Keep the default body size limits and server timeouts, and add rate
 draft: true
 ---
 
-Every request uses some of your server's memory, time, and connections. The client chooses how large a request is, how many requests to send, and how slowly to send them. Limits keep one client from using more than its share.
+Every request uses some of your server's memory, time, and connections, and the client decides how much. A client chooses how large a request is, how many requests to send, and how slowly to send them. Limits keep one client from using more than its share.
 
-Express and Node.js set default limits on request size and request time. Neither one limits the number of requests. This page lists the defaults, shows how to change them without removing their protection, and covers the one limit that you have to add yourself.
+Express and Node.js set default limits on request size and request time, but neither one limits the number of requests. This page lists the defaults, shows how to change them without removing their protection, and covers the one limit that you have to add yourself.
 
 ## Raise the body size `limit` only on the routes that need it
 
-Keep the default body size limit. Raise it only on a route that needs larger bodies.
+Keep the default body size limit and raise it only on the routes that need larger bodies.
 
 The body parsers built into Express are `express.json()`, `express.urlencoded()`, `express.text()`, and `express.raw()`. Each one accepts bodies up to 100 KB by default and rejects a larger body with a `413 Payload Too Large` error. The limit applies to the size of the body after decompression, so a small compressed body that expands past the limit is rejected too.
 
@@ -19,7 +19,7 @@ The body parsers built into Express are `express.json()`, `express.urlencoded()`
 - `parameterLimit`: a body can contain up to 1,000 parameters.
 - `depth`: with `extended: true`, objects in a body can nest up to 32 levels deep.
 
-These defaults are enough for most forms and JSON APIs. The mistake to avoid is raising the limit for the whole application because one route needs a larger body:
+These defaults are enough for most forms and JSON APIs. Suppose that one endpoint, such as a data import, needs a larger body. The mistake to avoid is raising the limit for the whole application to fit that one route:
 
 ```js
 // Every route now accepts a 50 MB body.
@@ -38,22 +38,22 @@ app.post('/import', express.json({ limit: '5mb' }), importHandler);
 app.use(express.json());
 ```
 
-The order here matters. The first parser that runs reads the body. A parser that runs later does not read the body again. If `app.use(express.json())` comes first, Express checks a request to `/import` against the 100 KB limit. The larger limit on the route has no effect.
+The order here matters. The first parser to run is the one whose limit applies. If `app.use(express.json())` comes first, it rejects a large request to `/import` before the route's own parser runs.
 
-Query strings do not need a setting. Node.js rejects any request whose URL and headers total more than 16 KB.
+These limits apply to request bodies. Query strings do not need a setting of their own, because Node.js limits the request URL and headers together through its [`maxHeaderSize`](https://nodejs.org/api/http.html#httpmaxheadersize) setting. That setting defaults to 16 KiB.
 
 File uploads use separate middleware that has its own limits. See [Limit uploads and store them outside any public directory](/security/serving-files#limit-uploads-and-store-them-outside-any-public-directory).
 
 ## Add rate limiting to login and other expensive endpoints
 
-Add rate limiting to endpoints that check a secret or do expensive work. Express does not limit how many requests a client sends. This is a limit that you add yourself.
+Add rate limiting to endpoints that check a secret or do expensive work. Unlike the size of a request, the number of requests that a client sends has no default limit in Express, so this is a limit that you add yourself.
 
 Two kinds of endpoint need rate limiting:
 
 - Endpoints that check a secret, such as login and password reset. Without a limit, a client can guess passwords as fast as your server responds.
 - Endpoints that do expensive work. A request that is cheap for the client to send can be costly for your server to answer.
 
-For example, a login endpoint is both kinds at once. Password hashing is slow by design, so every attempt costs your server real work.
+For example, a login endpoint is both kinds at once. Password hashing is slow by design, so every attempt costs your server real work, even when the password is wrong.
 
 Rate limiting is available as middleware. This example uses [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit), a third-party package, to allow each client five login attempts every 15 minutes:
 
@@ -68,24 +68,24 @@ const loginLimiter = rateLimit({
 app.post('/login', loginLimiter, loginHandler);
 ```
 
-A sixth request in the same 15 minutes receives a `429 Too Many Requests` response. Other routes are not affected.
+A sixth request from the same client receives a `429 Too Many Requests` response until the 15 minutes are over. Other routes are not affected.
 
 If your application is behind a proxy, rate limiting by IP address depends on your `trust proxy` setting. With the wrong setting, either all clients share one counter or a client avoids the limit entirely. See [Set `trust proxy` to match your deployment](/security/proxies#set-trust-proxy-to-match-your-deployment).
 
-A proxy, load balancer, or API gateway in front of your application can also apply rate limits. Either place works.
+Rate limiting does not have to live in Express. A reverse proxy, load balancer, or API gateway in front of your application can apply it too.
 
 ## Keep the default server timeouts
 
 Leave the default timeouts in place unless your application needs different values.
 
-Timeouts are settings of the Node.js HTTP server, not of Express. Since Node.js 18, the server has these defaults:
+A client can tie up a connection by taking a long time to send a request. Node.js guards against slow requests with timeouts on its HTTP server. These timeouts are settings of Node.js, not of Express, and since Node.js 18 they have these defaults:
 
 | Setting                                                                   | Default    | What the setting limits                                       |
 | ------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------- |
 | [`headersTimeout`](https://nodejs.org/api/http.html#serverheaderstimeout) | 60 seconds | Time for a client to send the complete request headers        |
 | [`requestTimeout`](https://nodejs.org/api/http.html#serverrequesttimeout) | 5 minutes  | Time for a client to send the complete request, body included |
 
-These defaults already disconnect a client that sends a request too slowly.
+These defaults already disconnect a client that sends a request too slowly, so there is nothing that you have to set.
 
 To use different values, set them on the server that `app.listen()` returns:
 
@@ -95,13 +95,13 @@ const server = app.listen(3000);
 server.requestTimeout = 60_000; // 1 minute to send the complete request
 ```
 
-Do not set a timeout to `0`. A value of `0` turns the timeout off.
+Choose values that fit the requests your application expects. An application that accepts large uploads over slow connections needs a longer `requestTimeout` than an API that accepts small JSON bodies. Whatever values you choose, do not set a timeout to `0`, because `0` turns the timeout off.
 
 A reverse proxy or load balancer in front of your application has its own timeouts for slow clients. Check those as well.
 
 ### Handlers that never respond
 
-No default timeout covers the time that a handler takes to respond. A handler that waits on a database query or an outbound request can keep the connection open until the client gives up. Set timeouts on the calls that your handlers make.
+No default timeout covers the time that a handler takes to respond. A handler that waits on a database query or an outbound request can keep the connection open until the client gives up, so set timeouts on the calls that your handlers make.
 
 ## Related
 
