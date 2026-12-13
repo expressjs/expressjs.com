@@ -44,11 +44,11 @@ app.use(compression());
 
 ### 正确进行日志记录
 
-通常，应用程序记录日志有两个目的：调试，以及记录应用运行活动（除此之外的所有场景基本都归为此类）。在开发过程中，使用 `console.log()` 或 `console.error()` 将日志信息打印到终端是常见做法。 But [these functions are synchronous](https://nodejs.org/api/console.html#console) when the destination is a terminal or a file, so they are not suitable for production, unless you pipe the output to another program.
+通常，应用程序记录日志有两个目的：调试，以及记录应用运行活动（除此之外的所有场景基本都归为此类）。在开发过程中，使用 `console.log()` 或 `console.error()` 将日志信息打印到终端是常见做法。 But depending on the operating system and where the output goes, [these functions can be synchronous](https://nodejs.org/api/process.html#a-note-on-process-io) and block the event loop, so they are not suitable for production.
 
 #### 用于调试
 
-如果你的日志记录目的是调试，那么请使用专门的调试模块（例如 [debug](https://www.npmjs.com/package/debug)），而非使用 `console.log()`。该模块允许你使用 DEBUG 环境变量来控制将哪些调试信息发送到 `console.error()`（如果存在的话）。若要保持应用程序完全异步，你仍然需要将 `console.error()` 的输出通过管道传输到另一个程序。但话说回来，你并不会真的在生产环境中进行调试，对吧？
+如果你的日志记录目的是调试，那么请使用专门的调试模块（例如 [debug](https://www.npmjs.com/package/debug)），而非使用 `console.log()`。该模块允许你使用 DEBUG 环境变量来控制将哪些调试信息发送到 `console.error()`（如果存在的话）。
 
 #### 用于应用运行活动记录
 
@@ -167,6 +167,62 @@ app.post('/resize', async (req, res, next) => {
 Here `resize-worker.js` simply exports the function to run in the pool, and piscina takes care of creating the workers, queueing tasks, and reusing threads across requests.
 
 For more guidance on keeping the event loop responsive, including when offloading work is worth its communication costs, see [Don't Block the Event Loop](https://nodejs.org/learn/asynchronous-work/dont-block-the-event-loop) in the Node.js documentation.
+
+### Cancel work when the client disconnects
+
+If a client disconnects while a route is waiting on slow work, such as a request to another
+service, you can cancel that work instead of letting it run to the end. The handler should then
+stop without sending a response, and the cancellation should not reach your error handler, because
+it is not a failure in your application.
+
+This example uses Express 5, which passes errors thrown in `async` handlers to the error handler.
+On Express 4, call `next(err)` instead of throwing.
+
+On Node.js 26.7.0 and later, pass [`req.signal`](https://nodejs.org/api/http.html#messagesignal) to
+the work you want to cancel. The signal is aborted when the client disconnects before the response
+is finished:
+
+```js
+app.get('/report', async (req, res) => {
+  try {
+    const upstream = await fetch('http://127.0.0.1:4000/report', { signal: req.signal });
+
+    if (!upstream.ok) {
+      await upstream.body?.cancel();
+      throw new Error(`Report service returned ${upstream.status}`);
+    }
+
+    res.json(await upstream.json());
+  } catch (err) {
+    if (req.signal.aborted) return; // the client disconnected
+    throw err;
+  }
+});
+```
+
+```ts
+import { type Request, type Response } from 'express';
+
+app.get('/report', async (req: Request, res: Response) => {
+  try {
+    const upstream = await fetch('http://127.0.0.1:4000/report', { signal: req.signal });
+
+    if (!upstream.ok) {
+      await upstream.body?.cancel();
+      throw new Error(`Report service returned ${upstream.status}`);
+    }
+
+    res.json(await upstream.json());
+  } catch (err) {
+    if (req.signal.aborted) return; // the client disconnected
+    throw err;
+  }
+});
+```
+
+When the client disconnects, `fetch` rejects with an `AbortError`. The handler sees that
+`req.signal` is aborted and returns, so only real failures, like the upstream error above, reach the
+error handler.
 
 ## 环境/安装设置注意事项
 

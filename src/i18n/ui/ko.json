@@ -1,188 +1,190 @@
 {
   "home": {
-    "welcome": "Welcome",
-    "workInProgress": "This is a work-in-progress homepage.",
+    "welcome": "환영합니다",
+    "workInProgress": "이 페이지는 현재 작성 중입니다.",
     "reviewDesignSystem": {
-      "prefix": "Review the",
-      "link": "Design System Foundations",
-      "suffix": "demo page to explore all tokens, primitives, and patterns."
+      "prefix": "모든 토큰, 기본 요소, 패턴은",
+      "link": "디자인 시스템 기초",
+      "suffix": "데모 페이지에서 확인할 수 있습니다."
     }
   },
   "search": {
-    "placeholder": "Start typing...",
-    "ariaLabel": "Start typing to search"
+    "placeholder": "내용을 입력하세요...",
+    "ariaLabel": "검색하려면 입력을 시작하세요"
   },
   "theme": {
-    "toggle": "Toggle theme",
-    "switchToLight": "Switch to light mode",
-    "switchToDark": "Switch to dark mode"
+    "toggle": "테마 전환",
+    "switchToLight": "화이트 모드로 전환",
+    "switchToDark": "다크 모드로 전환"
   },
   "version": {
-    "selectLabel": "Select API version"
+    "selectLabel": "API 버전 선택"
   },
   "language": {
-    "selectLabel": "Select language"
+    "selectLabel": "언어 선택"
   },
   "nav": {
-    "mainMenu": "Main menu",
-    "toggleMenu": "Toggle menu",
-    "home": "home",
-    "breadcrumb": "Breadcrumb",
-    "mainNavigation": "Main navigation",
-    "selectVersion": "Select documentation version"
+    "mainMenu": "메인 메뉴",
+    "toggleMenu": "메뉴 여닫기",
+    "home": "홈",
+    "breadcrumb": "현재 위치",
+    "mainNavigation": "메인 내비게이션",
+    "selectVersion": "문서 버전 선택"
   },
   "menu": {
     "main": {
-      "docs": "Docs",
+      "docs": "문서",
       "api": "API",
-      "resources": "Resources",
-      "blog": "Blog",
-      "support": "Support"
+      "resources": "리소스",
+      "blog": "블로그",
+      "support": "지원"
     },
     "sections": {
-      "gettingStarted": "Getting started",
-      "guide": "Guide",
-      "migration": "Migration guides",
-      "advanced": "Advanced topics",
+      "gettingStarted": "시작하기",
+      "guide": "가이드",
+      "migration": "이전 안내",
+      "advanced": "심화 주제",
       "express": "express()",
-      "application": "Application",
-      "request": "Request",
-      "response": "Response",
-      "router": "Router",
-      "middleware": "Middleware"
+      "application": "애플리케이션",
+      "request": "요청",
+      "response": "응답",
+      "router": "라우터",
+      "middleware": "미들웨어"
     },
     "items": {
-      "installing": "Installing",
+      "installing": "설치 중",
       "helloWorld": "Hello world",
-      "expressGenerator": "Express generator",
-      "basicRouting": "Basic routing",
-      "staticFiles": "Serving static files",
-      "examples": "Examples",
-      "faq": "FAQ",
-      "routing": "Routing",
-      "writingMiddleware": "Writing middleware",
-      "usingMiddleware": "Using middleware",
-      "usingTemplateEngines": "Using template engines",
-      "errorHandling": "Error handling",
-      "debugging": "Debugging",
-      "behindProxies": "Behind proxies",
-      "databaseIntegration": "Database integration",
-      "overridingExpressApi": "Overriding the Express API",
-      "migratingTo4": "Moving to Express 4",
-      "migratingTo5": "Moving to Express 5",
-      "buildingTemplateEngines": "Building template engines",
-      "bestPracticePerformance": "Performance best practices",
-      "bestPracticeSecurity": "Security best practices",
-      "healthcheckGracefulShutdown": "Health checks & graceful shutdown",
-      "securityUpdates": "Security updates",
-      "overview": "Overview",
-      "properties": "Properties",
-      "methods": "Methods",
-      "events": "Events",
-      "types": "Built-in",
-      "community": "Community",
-      "glossary": "Glossary",
-      "contributing": "Contributing",
-      "utils": "Utilities",
-      "changelog": "Changelog",
-      "middleware": "Middleware"
+      "expressGenerator": "Express 생성기",
+      "basicRouting": "기본 라우팅",
+      "staticFiles": "정적 파일 제공하기",
+      "examples": "예시",
+      "faq": "자주 묻는 질문 FAQ",
+      "routing": "라우팅",
+      "writingMiddleware": "미들웨어 작성하기",
+      "usingMiddleware": "미들웨어 사용하기",
+      "usingTemplateEngines": "템플릿 엔진 사용하기",
+      "errorHandling": "오류 처리",
+      "debugging": "디버깅",
+      "behindProxies": "프록시 뒤에서 Express 실행하기",
+      "databaseIntegration": "데이터베이스 연동",
+      "overridingExpressApi": "Express API를 오버라이딩하기",
+      "security": "보안",
+      "migratingTo4": "Express 4로 이전하기",
+      "migratingTo5": "Express 5로 이전하기",
+      "buildingTemplateEngines": "템플릿 엔진 구축하기",
+      "bestPracticePerformance": "성능 최적화 권장 사항",
+      "bestPracticeSecurity": "보안 권장 사항",
+      "healthcheckGracefulShutdown": "헬스 체크 및 안전한 종료",
+      "securityUpdates": "보안 업데이트",
+      "overview": "개요",
+      "properties": "속성",
+      "methods": "매소드",
+      "events": "이벤트",
+      "types": "내장 기능",
+      "community": "커뮤니티",
+      "glossary": "용어 사전",
+      "contributing": "기여하기",
+      "utils": "유틸리티",
+      "changelog": "변경 내역",
+      "middleware": "내장 미들웨어"
     },
     "aria": {
-      "docs": "Documentation",
-      "api": "API Reference",
-      "resources": "Resources",
-      "blog": "Blog",
-      "support": "Support",
-      "installing": "Installing Express",
-      "helloWorld": "Hello world example",
-      "expressGenerator": "Express generator",
-      "routing": "Routing guide",
-      "writingMiddleware": "Writing middleware guide",
-      "usingMiddleware": "Using middleware guide",
-      "usingTemplateEngines": "Using template engines guide",
-      "errorHandling": "Error handling guide",
-      "debugging": "Debugging Express",
-      "behindProxies": "Express behind proxies",
-      "databaseIntegration": "Database integration guide",
-      "overridingExpressApi": "Overriding the Express API guide",
-      "application": "Application overview",
-      "request": "Request overview",
-      "response": "Response overview",
-      "router": "Router overview",
-      "middleware": "Middleware resources",
-      "community": "Community resources",
-      "glossary": "Glossary of terms",
-      "contributing": "Contributing guide",
-      "utils": "Utilities",
-      "changelog": "Express changelog"
+      "docs": "문서",
+      "api": "API 참조 문서",
+      "resources": "리소스",
+      "blog": "블로그",
+      "support": "지원",
+      "installing": "Express 설치하기",
+      "helloWorld": "Hello world 예제",
+      "expressGenerator": "Express 생성기",
+      "routing": "라우팅 가이드",
+      "writingMiddleware": "라우팅 작성 가이드",
+      "usingMiddleware": "미들웨어 사용 가이드",
+      "usingTemplateEngines": "템플릿 엔진 사용 가이드",
+      "errorHandling": "오류 처리 가이드",
+      "debugging": "Express 디버깅",
+      "behindProxies": "프록시 뒤에서 Express 실행하기",
+      "databaseIntegration": "데이터베이스 연동 가이드",
+      "overridingExpressApi": "Express API 오버라이딩 가이드",
+      "security": "보안 점검 목록",
+      "application": "애플리케이션 개요",
+      "request": "요청 개요",
+      "response": "응답 개요",
+      "router": "라우터 개요",
+      "middleware": "미들웨어 리소스",
+      "community": "커뮤니티 리소스",
+      "glossary": "용어 사전",
+      "contributing": "기여 가이드",
+      "utils": "도구",
+      "changelog": "Express 변경 내역"
     }
   },
   "doc": {
-    "previousPage": "Previous",
-    "nextPage": "Next",
-    "pageNavigation": "Page navigation"
+    "previousPage": "이전",
+    "nextPage": "다음",
+    "pageNavigation": "페이지 탐색"
   },
   "page": {
-    "editOnGitHub": "Edit on GitHub",
-    "translateThis": "Translate this page"
+    "editOnGitHub": "GitHub에서 편집",
+    "translateThis": "이 페이지 번역"
   },
   "announcement": {
-    "readMore": "Read more",
-    "checkLatestBlog": "Check out our latest blog"
+    "readMore": "더 보기",
+    "checkLatestBlog": "최근 소식 보기"
   },
   "post": {
-    "share": "Share",
-    "shareOnX": "Share on X",
-    "shareOnBluesky": "Share on Bluesky",
-    "shareOnLinkedIn": "Share on LinkedIn",
-    "shareOnSlack": "Share on Slack",
-    "shareOnTelegram": "Share on Telegram",
-    "shareOnWhatsApp": "Share on WhatsApp",
-    "rssFeed": "RSS Feed",
-    "copyLink": "Copy link",
-    "linkCopied": "Link copied!",
-    "toc": "On this page",
-    "more": "More from Express",
-    "writeBanner": "Interested in writing a post? \n Check out our guidelines to get started.",
-    "writeGuidelines": "Read the guidelines"
+    "share": "공유",
+    "shareOnX": "X에 공유하기",
+    "shareOnBluesky": "Bluesky에 공유하기",
+    "shareOnLinkedIn": "링크드인에 공유하기",
+    "shareOnSlack": "Slack에 공유하기",
+    "shareOnTelegram": "텔래그램에 공유",
+    "shareOnWhatsApp": "WhatsApp에 공유하기",
+    "rssFeed": "RSS 피드",
+    "copyLink": "링크 복사",
+    "linkCopied": "링크가 복사됨!",
+    "toc": "목차",
+    "more": "Express의 다른 글",
+    "writeBanner": "Express 블로그에 글을 써보고 싶으신가요? \n 먼저 작성 가이드라인을 확인해 보세요.",
+    "writeGuidelines": "가이드라인을 읽어보세요"
   },
   "toc": {
-    "overview": "Overview"
+    "overview": "개요"
   },
   "features": {
-    "title": "Clarity over complexity. For every developer.",
+    "title": "모든 개발자들을 위한, 복잡함보단 명료함.",
     "performance": {
-      "title": "Performance",
-      "body": "Express provides a thin layer of fundamental web application features, without obscuring Node.js features that you know and love."
+      "title": "성능",
+      "body": "Express는 Node.js의 기존 기능을 그대로 활용하면서, 웹 애플리케이션 개발에 필요한 기본 기능만 가볍게 더해 줍니다."
     },
     "api": {
       "title": "APIs",
-      "body": "With a myriad of HTTP utility methods and middleware at your disposal, creating a robust API is quick and easy."
+      "body": "다양한 HTTP 유틸리티 메서드와 미들웨어를 활용해 견고한 API를 빠르고 쉽게 만들 수 있습니다."
     },
     "middleware": {
-      "title": "Middleware",
-      "body": "Express is a lightweight and flexible routing framework with minimal core features meant to be augmented through the use of Express middleware modules."
+      "title": "미들웨어",
+      "body": "Express는 핵심 기능만 갖춘 가볍고 유연한 라우팅 프레임워크로, Express 미들웨어 모듈을 사용해 필요한 기능을 추가할 수 있습니다."
     },
     "webapplication": {
-      "title": "Web Applications",
-      "body": "Express is a minimal and flexible Node.js web application framework that provides a robust set of features for web and mobile applications."
+      "title": "웹 애플리케이션",
+      "body": "Express는 가볍고 유연한 Node.js 웹 어플리케이션 프레임워크입니다."
     }
   },
   "error404": {
-    "title": "404 - Page Not Found",
-    "description": "The page you are looking for could not be found.",
-    "heading": "Page Not Found",
-    "message": "The page you are looking for does not exist or has been moved.",
-    "goHome": "Go to Home"
+    "title": "404 — 페이지를 찾을 수 없음",
+    "description": "귀하께서 찾고 계신 페이지는 찾을 수 없습니다.",
+    "heading": "페이지를 찾을 수 없음",
+    "message": "귀하께서 찾고 계신 페이지는 존재하지 않거나 제거됐습니다.",
+    "goHome": "홈 화면"
   },
   "common": {
-    "download": "Download"
+    "download": "다운로드"
   },
   "hero": {
-    "tagline": "Fast, unopinionated, minimalist web framework for Node.js",
-    "getStarted": "Get Started",
-    "kawaiiLogoAlt": "Express.js kawaii logo",
-    "videoPause": "Pause background video",
-    "videoPlay": "Play background video"
+    "tagline": "Node.js를 위한 빠르고, 자유롭고, 가벼운 웹 프레임워크",
+    "getStarted": "지금 시작하기",
+    "kawaiiLogoAlt": "Express.js 카와이 로고",
+    "videoPause": "배경 영상 중지",
+    "videoPlay": "배경 영상 재생"
   }
 }

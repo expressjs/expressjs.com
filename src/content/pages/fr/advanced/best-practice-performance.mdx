@@ -44,11 +44,11 @@ You can use the `--trace-sync-io` command-line flag to print a warning and a sta
 
 ### Do logging correctly
 
-In general, there are two reasons for logging from your app: For debugging and for logging app activity (essentially, everything else). Using `console.log()` or `console.error()` to print log messages to the terminal is common practice in development. But [these functions are synchronous](https://nodejs.org/api/console.html#console) when the destination is a terminal or a file, so they are not suitable for production, unless you pipe the output to another program.
+In general, there are two reasons for logging from your app: For debugging and for logging app activity (essentially, everything else). Using `console.log()` or `console.error()` to print log messages to the terminal is common practice in development. But depending on the operating system and where the output goes, [these functions can be synchronous](https://nodejs.org/api/process.html#a-note-on-process-io) and block the event loop, so they are not suitable for production.
 
 #### For debugging
 
-If you're logging for purposes of debugging, then instead of using `console.log()`, use a special debugging module like [debug](https://www.npmjs.com/package/debug). This module enables you to use the DEBUG environment variable to control what debug messages are sent to `console.error()`, if any. To keep your app purely asynchronous, you'd still want to pipe `console.error()` to another program. But then, you're not really going to debug in production, are you?
+If you're logging for purposes of debugging, then instead of using `console.log()`, use a special debugging module like [debug](https://www.npmjs.com/package/debug). This module enables you to use the DEBUG environment variable to control what debug messages are sent to `console.error()`, if any.
 
 #### For app activity
 
@@ -168,6 +168,62 @@ app.post('/resize', async (req, res, next) => {
 Here `resize-worker.js` simply exports the function to run in the pool, and piscina takes care of creating the workers, queueing tasks, and reusing threads across requests.
 
 For more guidance on keeping the event loop responsive, including when offloading work is worth its communication costs, see [Don't Block the Event Loop](https://nodejs.org/learn/asynchronous-work/dont-block-the-event-loop) in the Node.js documentation.
+
+### Cancel work when the client disconnects
+
+If a client disconnects while a route is waiting on slow work, such as a request to another
+service, you can cancel that work instead of letting it run to the end. The handler should then
+stop without sending a response, and the cancellation should not reach your error handler, because
+it is not a failure in your application.
+
+This example uses Express 5, which passes errors thrown in `async` handlers to the error handler.
+On Express 4, call `next(err)` instead of throwing.
+
+On Node.js 26.7.0 and later, pass [`req.signal`](https://nodejs.org/api/http.html#messagesignal) to
+the work you want to cancel. The signal is aborted when the client disconnects before the response
+is finished:
+
+```js
+app.get('/report', async (req, res) => {
+  try {
+    const upstream = await fetch('http://127.0.0.1:4000/report', { signal: req.signal });
+
+    if (!upstream.ok) {
+      await upstream.body?.cancel();
+      throw new Error(`Report service returned ${upstream.status}`);
+    }
+
+    res.json(await upstream.json());
+  } catch (err) {
+    if (req.signal.aborted) return; // the client disconnected
+    throw err;
+  }
+});
+```
+
+```ts
+import { type Request, type Response } from 'express';
+
+app.get('/report', async (req: Request, res: Response) => {
+  try {
+    const upstream = await fetch('http://127.0.0.1:4000/report', { signal: req.signal });
+
+    if (!upstream.ok) {
+      await upstream.body?.cancel();
+      throw new Error(`Report service returned ${upstream.status}`);
+    }
+
+    res.json(await upstream.json());
+  } catch (err) {
+    if (req.signal.aborted) return; // the client disconnected
+    throw err;
+  }
+});
+```
+
+When the client disconnects, `fetch` rejects with an `AbortError`. The handler sees that
+`req.signal` is aborted and returns, so only real failures, like the upstream error above, reach the
+error handler.
 
 ## Things to do in your environment / setup
 

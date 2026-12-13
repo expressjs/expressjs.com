@@ -56,6 +56,9 @@ app.get('/user/:id', async (req: Request, res: Response) => {
 
 如果向 `next()` 传入任意参数（字符串 `'route'` 除外），Express 会将当前请求视作出错，并跳过后续所有非错误处理的路由与中间件函数。
 
+To stop async work when the client disconnects, so that the cancellation does not reach your error
+handler, see [Cancel work when the client disconnects](/advanced/best-practice-performance#cancel-work-when-the-client-disconnects).
+
 ### Working with promise chains
 
 If you build a promise chain instead of using an `async` function, return the
