@@ -115,7 +115,7 @@ app.all('/secret', (req: Request, res: Response, next: NextFunction) => {
 
 ルートパスはリクエストメソッドと組み合わせて、リクエストを作成できるエンドポイントを定義します。 ルートパスは文字列または正規表現にすることができます。 Route paths can be strings or regular expressions. Route paths can be strings, string patterns, or regular expressions. They can also capture values from the URL, as described in [Route parameters](#route-parameters) below.
 
-<Alert type="情報">
+<Alert type="info">
 
 Express はルートパスに一致する [path-to-regexp](https://www.npmjs.com/package/path-to-regexp) を使用します。ルートパスの定義におけるすべての可能性については、path-to-regexp ドキュメントを参照してください。
 [Express Playground Router](https://bjohansebas.github.io/playground-router/)は、パターンマッチングをサポートしていませんが、基本的なExpressルートをテストするための便利なツールです。
@@ -263,7 +263,7 @@ app.get('/file/*', (req: Request, res: Response) => {
 
 ### 正規表現に基づく経路パス
 
-<Alert type="アラート">
+<Alert type="alert">
 
 `$`のような正規表現文字は、`\`でエスケープする必要があります。
 
@@ -335,7 +335,7 @@ const sendParams = (req: Request<{ userId: string; bookId: string }>, res: Respo
 app.get('/users/:userId/books/:bookId', sendParams);
 ```
 
-<Alert type="アラート">
+<Alert type="alert">
 
 ルートパラメータの名前は、"単語文字" ([A-Za-z0-9_] )で構成されている必要があります。
 
@@ -363,14 +363,14 @@ Request URL: http://localhost:3000/user/42
 req.params: {"userId": "42"}
 ```
 
-<Alert type="警告">
+<Alert type="warning">
 
 正規表現は通常文字列の一部であるため、 `\`
 文字を追加して、`\d+`などのバックスラッシュをエスケープしてください。
 
 </Alert>
 
-<Alert type="警告">
+<Alert type="warning">
 The [`*`](https://github.com/expressjs/express/issues/2495) character in regular expressions is not interpreted in the usual way. 回避策として、`*` の代わりに `{0,}` を使用します。
 </Alert>
 

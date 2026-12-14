@@ -257,7 +257,7 @@ app.get('/file/*', (req: Request, res: Response) => {
 
 ### Percorsi di percorso basati su espressioni regolari
 
-<Alert type="allerta">
+<Alert type="alert">
 
 I caratteri delle espressioni regolari come `$` devono essere fuggiti con un `\`.
 
@@ -329,7 +329,7 @@ const sendParams = (req: Request<{ userId: string; bookId: string }>, res: Respo
 app.get('/users/:userId/books/:bookId', sendParams);
 ```
 
-<Alert type="allerta">
+<Alert type="alert">
 
 Il nome dei parametri del percorso deve essere composto da "caratteri di parola" ([A-Za-z0-9_]).
 
@@ -357,14 +357,14 @@ Request URL: http://localhost:3000/user/42
 req.params: {"userId": "42"}
 ```
 
-<Alert type="avviso">
+<Alert type="warning">
 
 Perché l'espressione regolare è di solito parte di una stringa letterale, assicurati di sfuggire a qualsiasi carattere `\`
 con un backslash aggiuntivo, ad esempio `\d+`.
 
 </Alert>
 
-<Alert type="avviso">
+<Alert type="warning">
 The [`*`](https://github.com/expressjs/express/issues/2495) character in regular expressions is not interpreted in the usual way. Come soluzione puoi usare `{0,}` invece di `*`.
 </Alert>
 

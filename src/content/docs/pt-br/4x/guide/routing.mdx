@@ -110,7 +110,7 @@ app.all('/secret', (req: Request, res: Response, next: NextFunction) => {
 
 Roteamento, em combinação com um método de solicitação, defina os pontos de extremidade em que as solicitações podem ser feitas. Caminhos de rota podem ser frases, padrões de strings ou expressões regulares. They can also capture values from the URL, as described in [Route parameters](#route-parameters) below.
 
-<Alert type="informações">
+<Alert type="info">
 
 Expresso usa [path-to-regexp](https://www.npmjs.com/package/path-to-regexp) para corresponder aos caminhos da rota; veja a documentação pai-para-regexp para todas as possibilidades em definir caminhos da rota.
 [Express Playground Router](https://bjohansebas.github.io/playground-router/) é uma ferramenta útil para testar rotas Express, embora não suporte correspondência de padrões.
@@ -257,7 +257,7 @@ app.get('/file/*', (req: Request, res: Response) => {
 
 ### Caminho baseado em expressões regulares
 
-<Alert type="alerta">
+<Alert type="alert">
 
 Caracteres de expressão regulares como `$` precisam ser escapados com um `\`.
 
@@ -329,7 +329,7 @@ const sendParams = (req: Request<{ userId: string; bookId: string }>, res: Respo
 app.get('/users/:userId/books/:bookId', sendParams);
 ```
 
-<Alert type="alerta">
+<Alert type="alert">
 
 O nome dos parâmetros de rota deve ser composto de "palavra caracteres" ([A-Za-z0-9_]).
 
@@ -357,14 +357,14 @@ Request URL: http://localhost:3000/user/42
 req.params: {"userId": "42"}
 ```
 
-<Alert type="advertência">
+<Alert type="warning">
 
 Porque a expressão regular geralmente faz parte de uma cadeia literal, certifique-se de escapar de quaisquer caracteres `\`
 com uma barra invertida adicional, por exemplo `\d+`.
 
 </Alert>
 
-<Alert type="advertência">
+<Alert type="warning">
 The [`*`](https://github.com/expressjs/express/issues/2495) character in regular expressions is not interpreted in the usual way. Como uma alternativa, use `{0,}` em vez de `*`.
 </Alert>
 

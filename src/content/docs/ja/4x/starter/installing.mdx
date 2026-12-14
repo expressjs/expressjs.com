@@ -34,7 +34,7 @@ Express を一時的にインストールし、依存関係リストに追加し
 
 <PackageManagerCommand command="npm install express --no-save" />
 
-<Alert type="情報">
+<Alert type="info">
 
 By default with version npm 5.0+, `npm install` adds the module to the `dependencies` list in the
 `package.json` file; with earlier versions of npm, you must specify the `--save` option
@@ -52,7 +52,7 @@ dependencies:
 
 <PackageManagerCommand command="npm install --save-dev typescript @types/express@4 @types/node" />
 
-<Alert type="警告">
+<Alert type="warning">
 
 Some middleware does not bundle its own type definitions. If you add an official middleware package
 that TypeScript reports as untyped, also install its types from DefinitelyTyped as a dev dependency,
@@ -107,7 +107,7 @@ build step:
 node src/app.ts
 ```
 
-<Alert type="情報">
+<Alert type="info">
 
 Running `.ts` files directly requires Node.js >= 22.18.0 (or >= 23.6.0 on the v23 line) and
 TypeScript >= 5.8. Node strips the types but does not type-check them, so run `npx tsc` to type-check

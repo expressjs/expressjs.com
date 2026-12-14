@@ -25,7 +25,7 @@ import Alert from '@components/primitives/Alert/Alert.astro';
 
 若设为 `false`，表示应用直接面向客户端，客户端IP地址取自 `req.socket.remoteAddress`。该值为默认配置。
 
-<Alert type="警告">
+<Alert type="warning">
 将此项设为 `true` 时，务必确保最后一级受信反向代理会**移除/覆盖**以下所有HTTP请求头：`X-Forwarded-For`、`X-Forwarded-Host` 和 `X-Forwarded-Proto`，否则客户端可能伪造任意值。
 </Alert>
 </td>
@@ -57,7 +57,7 @@ app.set('trust proxy', ['loopback', 'linklocal', 'uniquelocal']); // specify mul
 <td markdown="1">
 使用距离 Express 应用不超过 n 个网络跳数的地址。 `req.socket.remoteAddress` 为第一跳，其余地址从`X-Forwarded-For`请求头中从右向左查找。取值为 `0` 表示：第一个非可信地址就是 `req.socket.remoteAddress`，即不存在反向代理。
 
-<Alert type="警告">
+<Alert type="warning">
 使用该配置时，必须确保不存在多条长度不同的路径到达 Express 应用，避免客户端与服务的跳数少于配置值，否则客户端可能伪造任意值。
 </Alert>
 </td>

@@ -7,7 +7,7 @@ import Alert from '@components/primitives/Alert/Alert.astro';
 
 Lorsque vous exécutez une application Express derrière un proxy inverse, certaines des API Express peuvent retourner des valeurs différentes de celles attendues. Pour ajuster pour cela, le paramètre `trust proxy` de l'application peut être utilisé pour exposer des informations fournies par le proxy inverse dans les API Express. Le problème le plus courant est les API express qui exposent l'adresse IP du client peut à la place afficher une adresse IP interne du proxy inverse.
 
-<Alert type="Infos">
+<Alert type="info">
 
 Lors de la configuration du paramètre `trust proxy`, il est important de comprendre la configuration exacte du proxy inverse
 . Puisque ce paramètre fera confiance aux valeurs fournies dans la requête, Il est important que
@@ -27,7 +27,7 @@ Si `true`, l'adresse IP du client est comprise comme l'entrée la plus à gauche
 
 Si `false`, l'application est comprise comme faisant directement face au client et l'adresse IP du client est dérivée de `req.socket.remoteAddress`. Ceci est le paramètre par défaut.
 
-<Alert type="avertissement">
+<Alert type="warning">
 Lorsque vous définissez sur `true`, il est important de s'assurer que le dernier proxy inversé fiable est de supprimer/écraser tous les en-têtes HTTP suivants : `X-Forwarded-For`, `X-Forwarded-Host`, et `X-Forwarded-Proto`, sinon il sera possible pour le client de fournir n'importe quelle valeur.
 </Alert>
 </td>
@@ -59,7 +59,7 @@ Lorsqu'il est spécifié, les adresses IP ou les sous-réseaux sont exclus du pr
 <td markdown="1">
 Utilisez l'adresse qui est au plus `n` nombre de sauts loin de l'application Express. `req.socket.remoteAddress` est le premier saut, et le reste est recherché dans l'en-tête `X-Forwarded-For` de droite à gauche. Une valeur de `0` signifie que la première adresse non fiable serait `req.socket.remoteAddress`, c'est-à-dire qu'il n'y a pas de proxy inverse.
 
-<Alert type="avertissement">
+<Alert type="warning">
 Lors de l'utilisation de ce paramètre, il est important de s'assurer qu'il n'y a pas de multiples, chemins différents vers l'application Express de sorte que le client peut être inférieur au nombre de sauts configurés, sinon il pourrait être possible pour le client de fournir n'importe quelle valeur.
 </Alert>
 </td>

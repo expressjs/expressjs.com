@@ -27,7 +27,7 @@ Si es `true`, la dirección IP del cliente se entiende como la entrada más a la
 
 Si es `false`, la aplicación se entiende como directamente frente al cliente y la dirección IP del cliente se deriva de `req.socket.remoteAddress`. Esta es la configuración por defecto.
 
-<Alert type="advertencia">
+<Alert type="warning">
 Cuando se establece en `true`, es importante asegurarse de que el último proxy inverso en el que se confía es eliminar/sobrescribir todas las siguientes cabeceras HTTP: `X-Forwarded-For`, `X-Forwarded-Host`, y `X-Forwarded-Proto`, de lo contrario puede ser posible que el cliente proporcione cualquier valor.
 </Alert>
 </td>
@@ -59,7 +59,7 @@ Cuando se especifica, las direcciones IP o las subredes están excluidas del pro
 <td markdown="1">
 Utilice la dirección que es como máximo el número de saltos `n` de la aplicación Express. `req.socket.remoteAddress` es la primera salida, y el resto son buscados en la cabecera `X-Forwarded-For` de derecha a izquierda. Un valor de `0` significa que la primera dirección no confiable sería `req.socket.remoteAddress`, es decir, no hay proxy inverso.
 
-<Alert type="advertencia">
+<Alert type="warning">
 Al usar esta configuración, es importante asegurarse de que no hay múltiplos, rutas de longitud diferente a la aplicación Express tal que el cliente puede ser menor que el número de saltos configurados de lo contrario es posible que el cliente proporcione cualquier valor.
 </Alert>
 </td>

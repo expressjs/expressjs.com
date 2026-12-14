@@ -110,7 +110,7 @@ app.all('/secret', (req: Request, res: Response, next: NextFunction) => {
 
 Les chemins de la route, en combinaison avec une méthode de requête, définissent les points de terminaison à partir desquels les requêtes peuvent être faites. Les chemins de route peuvent être des chaînes, des chaînes de caractères ou des expressions régulières. They can also capture values from the URL, as described in [Route parameters](#route-parameters) below.
 
-<Alert type="Infos">
+<Alert type="info">
 
 Express utilise [path-to-regexp](https://www.npmjs.com/package/path-to-regexp) pour correspondre aux chemins de route ; consultez la documentation path-to-regexp pour toutes les possibilités dans la définition des chemins de route.
 [Express Playground Router](https://bjohansebas.github.io/playground-router/) est un outil pratique pour tester les routes Express de base, bien qu'il ne supporte pas la recherche de patterns.
@@ -257,7 +257,7 @@ app.get('/file/*', (req: Request, res: Response) => {
 
 ### Chemins de route basés sur des expressions régulières
 
-<Alert type="Alerte">
+<Alert type="alert">
 
 Les caractères d'expression régulière tels que `$` doivent être échappés avec un `\`.
 
@@ -329,7 +329,7 @@ const sendParams = (req: Request<{ userId: string; bookId: string }>, res: Respo
 app.get('/users/:userId/books/:bookId', sendParams);
 ```
 
-<Alert type="Alerte">
+<Alert type="alert">
 
 Le nom des paramètres de route doit être composé de "mots caractères" ([A-Za-z0-9_]).
 
@@ -357,14 +357,14 @@ Request URL: http://localhost:3000/user/42
 req.params: {"userId": "42"}
 ```
 
-<Alert type="avertissement">
+<Alert type="warning">
 
 Parce que l'expression régulière fait généralement partie d'une chaîne littérale, Assurez-vous d'échapper à n'importe quel caractère `\`
 avec un antislash supplémentaire, par exemple `\d+`.
 
 </Alert>
 
-<Alert type="avertissement">
+<Alert type="warning">
 The [`*`](https://github.com/expressjs/express/issues/2495) character in regular expressions is not interpreted in the usual way. Comme solution de contournement, utilisez `{0,}` au lieu de `*`.
 </Alert>
 

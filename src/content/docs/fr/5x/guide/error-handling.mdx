@@ -274,7 +274,7 @@ Si vous passez une erreur à `next()` et que vous ne la gérez pas dans un gesti
 écrite au client avec la trace de la pile. La trace de la pile n'est pas incluse
 dans l'environnement de production.
 
-<Alert type="Infos">
+<Alert type="info">
 
 Définissez la variable d'environnement `NODE_ENV` à `production`, pour exécuter l'application en mode production.
 
@@ -543,7 +543,7 @@ app.get(
 
 Dans cet exemple, le gestionnaire `getPaidContent` sera ignoré, mais tous les gestionnaires restants dans `app` pour `/a_route_behind_paywall` continueront d'être exécutés.
 
-<Alert type="Infos">
+<Alert type="info">
 
 Les appels à `next()` et `next(err)` indiquent que le gestionnaire actuel est complet et dans quel état.
 `next(err)` sautera tous les gestionnaires restants de la chaîne, à l'exception de ceux qui sont configurés à
