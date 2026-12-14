@@ -44,7 +44,7 @@ dependencies:
 
 <PackageManagerCommand command="npm install --save-dev typescript @types/express @types/node" />
 
-<Alert type="advertência">
+<Alert type="warning">
 
 Some middleware does not bundle its own type definitions. If you add an official middleware package
 that TypeScript reports as untyped, also install its types from DefinitelyTyped as a dev dependency,
@@ -99,7 +99,7 @@ build step:
 node src/app.ts
 ```
 
-<Alert type="informações">
+<Alert type="info">
 
 Running `.ts` files directly requires Node.js >= 22.18.0 (or >= 23.6.0 on the v23 line) and
 TypeScript >= 5.8. Node strips the types but does not type-check them, so run `npx tsc` to type-check

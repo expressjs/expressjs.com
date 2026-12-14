@@ -193,7 +193,7 @@ app.get('/user/:id', (req: Request, res: Response) => {
 
 Call `next('route')` to skip the remaining middleware functions in a router middleware stack and pass control to the next route.
 
-<Alert type="情報">
+<Alert type="info">
 
 `next('route')` は、
 `app.METHOD()` または `router.METHOD()` 関数を使用してロードされたミドルウェア関数でのみ動作します。
@@ -544,7 +544,7 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
 });
 ```
 
-<Alert type="アラート">
+<Alert type="alert">
 
 Error-handling middleware always takes _four_ arguments. You must provide four arguments to
 identify it as an error-handling middleware function. Even if you don't need to use the `next`

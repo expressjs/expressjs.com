@@ -7,7 +7,7 @@ import Alert from '@components/primitives/Alert/Alert.astro';
 
 Ao executar um app Expresso atrás de um proxy reverso, alguns das APIs Express podem retornar valores diferentes do esperado. A fim de se ajustar para isto, a configuração do aplicativo `trust proxy` pode ser usada para expor informações fornecidas pelo proxy reverso na API Express. O problema mais comum é expressar APIs que expõem o endereço IP do cliente pode mostrar um endereço IP interno do proxy inverso.
 
-<Alert type="informações">
+<Alert type="info">
 
 Ao configurar a configuração `proxy confiável`, é importante entender a configuração exata do proxy reverso
 . Como esta configuração confiará nos valores fornecidos na solicitação, é importante que
@@ -27,7 +27,7 @@ Se `true`, o endereço IP do cliente é entendido como a entrada mais à esquerd
 
 Se `false`, o aplicativo é entendido como diretamente virado para o cliente e o endereço IP do cliente é derivado de `req.socket.remoteAddress`. Esta é a configuração padrão.
 
-<Alert type="advertência">
+<Alert type="warning">
 Ao definir como `true`, é importante garantir que o último proxy reverso confiável esteja removendo/substituindo todos os seguintes cabeçalhos HTTP: `X-Forwarded-for`, `X-Forwarded-Host` e `X-Forwarded-Proto`, caso contrário, pode ser possível que o cliente forneça qualquer valor.
 </Alert>
 </td>
@@ -59,7 +59,7 @@ Quando especificado, os endereços IP ou as subredes são excluídos do processo
 <td markdown="1">
 Use o endereço que, no máximo, está fora do número de hops do aplicativo Express. `req.socket.remoteAddress` é o primeiro hop, e o resto é procurado no cabeçalho `X-Forwarded-for` da direita para a esquerda. Um valor de `0` significa que o primeiro endereço não confiável seria `req.socket.remoteAddress`, ou seja, não há um proxy reverso.
 
-<Alert type="advertência">
+<Alert type="warning">
 Ao usar esta configuração, é importante garantir que não haja vários, caminhos de comprimento diferente para o aplicativo Express, para que o cliente possa ser menor que o número configurado de saltos de distância, caso contrário, poderá ser possível que o cliente forneça qualquer valor.
 </Alert>
 </td>

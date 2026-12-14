@@ -257,7 +257,7 @@ app.get('/file/*', (req: Request, res: Response) => {
 
 ### Rutas de ruta basadas en expresiones regulares
 
-<Alert type="alerta">
+<Alert type="alert">
 
 Los caracteres de expresión regular como `$` necesitan ser escapados con un `\`.
 
@@ -329,7 +329,7 @@ const sendParams = (req: Request<{ userId: string; bookId: string }>, res: Respo
 app.get('/users/:userId/books/:bookId', sendParams);
 ```
 
-<Alert type="alerta">
+<Alert type="alert">
 
 El nombre de los parámetros de la ruta debe estar compuesto de "caracteres de palabra" ([A-Za-z0-9_]).
 
@@ -357,14 +357,14 @@ Request URL: http://localhost:3000/user/42
 req.params: {"userId": "42"}
 ```
 
-<Alert type="advertencia">
+<Alert type="warning">
 
 Debido a que la expresión regular es generalmente parte de una cadena literal, Asegúrate de escapar cualquier `\`
 caracteres con una barra inversa adicional, por ejemplo `\d+`.
 
 </Alert>
 
-<Alert type="advertencia">
+<Alert type="warning">
 The [`*`](https://github.com/expressjs/express/issues/2495) character in regular expressions is not interpreted in the usual way. Como un workaround, usa `{0,}` en lugar de `*`.
 </Alert>
 

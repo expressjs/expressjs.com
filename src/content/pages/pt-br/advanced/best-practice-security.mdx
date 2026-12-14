@@ -10,7 +10,7 @@ O termo _"produção"_ se refere ao estágio no ciclo de vida do software quando
 
 Os ambientes de desenvolvimento e de produção são concebidos de forma diferente e têm requisitos muito diferentes. O que há de bom no desenvolvimento pode não ser aceitável na produção. Por exemplo, em um ambiente de desenvolvimento, você pode querer um registro detalhado de erros para depuração, enquanto o mesmo comportamento pode se tornar uma preocupação de segurança em ambiente de produção. E no desenvolvimento, você não precisa se preocupar com escalabilidade, confiabilidade e desempenho, enquanto esses problemas se tornam críticos em produção.
 
-<Alert type="informações">
+<Alert type="info">
 
 Se acredita que descobriu uma vulnerabilidade de segurança em Express, consulte Segurança
 Políticas e Procedimentos.
@@ -120,7 +120,7 @@ desabilitar usando o método `app.disable()`:
 app.disable('x-powered-by');
 ```
 
-<Alert type="informações">
+<Alert type="info">
 
 Desativar o cabeçalho 'X-Powered-By ' não impede que um invasor sofisticado determine
 que um aplicativo está executando o Express. Isso pode desencorajar um exploit casual, mas existem outras maneiras de

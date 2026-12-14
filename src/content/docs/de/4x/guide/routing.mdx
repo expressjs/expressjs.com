@@ -257,7 +257,7 @@ app.get('/file/*', (req: Request, res: Response) => {
 
 ### Routenpfade basierend auf regulären Ausdrücken
 
-<Alert type="warnung">
+<Alert type="alert">
 
 Zeichen wie `$` müssen mit einem `\` maskiert werden.
 
@@ -329,7 +329,7 @@ const sendParams = (req: Request<{ userId: string; bookId: string }>, res: Respo
 app.get('/users/:userId/books/:bookId', sendParams);
 ```
 
-<Alert type="warnung">
+<Alert type="alert">
 
 Der Name der Routenparameter muss aus "Wortzeichen" ([A-Za-z0-9_] ) bestehen.
 
@@ -357,14 +357,14 @@ Request URL: http://localhost:3000/user/42
 req.params: {"userId": "42"}
 ```
 
-<Alert type="warnung">
+<Alert type="warning">
 
 Weil der reguläre Ausdruck in der Regel Teil einer literalen Zeichenkette ist, Stellen Sie sicher, dass Sie `\`
 Zeichen mit einem zusätzlichen Backslash maskieren, zum Beispiel `\d+`.
 
 </Alert>
 
-<Alert type="warnung">
+<Alert type="warning">
 The [`*`](https://github.com/expressjs/express/issues/2495) character in regular expressions is not interpreted in the usual way. Benutze `{0,}` anstelle von `*`.
 </Alert>
 

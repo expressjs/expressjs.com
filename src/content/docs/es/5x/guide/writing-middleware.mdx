@@ -93,7 +93,7 @@ function as `RequestHandler`, which types `req`, `res`, and `next` for you. When
 written inline in the `app.use()` call, Express infers those three parameters and no annotations are
 needed.
 
-<Alert type="alerta">
+<Alert type="alert">
 
 Tenga en cuenta la llamada anterior a `next()`. Llamar a esta función invoca la siguiente función de middleware en
 la aplicación. La función `next()` no es parte del Nodo. s o Express API, pero es el tercer argumento
@@ -174,7 +174,7 @@ La función Middleware `myLogger` simplemente imprime un mensaje, luego pasa la 
 Next, we'll create a middleware function called "requestTime" and add a property called `requestTime`
 to the [request object](/api/request).
 
-<Alert type="alerta">
+<Alert type="alert">
 
 Because the middleware adds a property to `req`, extend the request type in TypeScript with
 [declaration merging](https://www.typescriptlang.org/docs/handbook/declaration-merging.html). Declare
@@ -382,7 +382,7 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
 app.listen(3000);
 ```
 
-<Alert type="alerta">
+<Alert type="alert">
 
 Observe cómo `next()` es llamado después de `await cookieValidator(req.cookies)`. Esto asegura que si
 `cookieValidator` resuelve, se llamará al siguiente middleware en la pila. Si pasas algo

@@ -192,7 +192,7 @@ app.get('/user/:id', (req: Request, res: Response) => {
 
 Call `next('route')` to skip the remaining middleware functions in a router middleware stack and pass control to the next route.
 
-<Alert type="informações">
+<Alert type="info">
 
 `next('rota')` funcionará apenas em funções de middleware que foram carregadas usando as funções
 `app.METHOD()` ou `router.METHOD()`.
@@ -543,7 +543,7 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
 });
 ```
 
-<Alert type="alerta">
+<Alert type="alert">
 
 O middleware com erros de manipulação sempre toma _quatro_ argumentos. Você deve fornecer quatro argumentos para
 identificá-lo como uma função de middleware manipulação de erros. Mesmo se você não precisar usar o objeto `next`

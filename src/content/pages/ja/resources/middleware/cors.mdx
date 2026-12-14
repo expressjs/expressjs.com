@@ -15,7 +15,7 @@ import PackageManagerCommand from '@components/patterns/PackageManagerCommand/Pa
 
 CORS is a [Node.js](https://nodejs.org/en/) middleware for [Express](/)/[Connect](https://github.com/senchalabs/connect) that sets [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) response headers. これらのヘッダーは、どのオリジンがサーバから応答を読み取れるかをブラウザーに伝えます。
 
-<Alert type="情報">
+<Alert type="info">
 
 **CORS の仕組み** このパッケージはレスポンスヘッダーを設定します。リクエストをブロックしません。 CORS はブラウザーによって強制されます。ヘッダーをチェックし、JavaScript がレスポンスを読み取れるかどうかを決定します。ブラウザ以外のクライアント (curl, Postman, other servers) は CORS を完全に無視します。詳細は [MDN CORS ガイド](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) を参照してください。
 
@@ -42,7 +42,7 @@ CORS is a [Node.js](https://nodejs.org/en/) middleware for [Express](/)/[Connect
 
 <PackageManagerCommand command="npm install cors" />
 
-<Alert type="情報">
+<Alert type="info">
 
 `cors` does not include its own TypeScript type definitions. If you use TypeScript, also install the community-maintained types from [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped) as a development dependency:
 

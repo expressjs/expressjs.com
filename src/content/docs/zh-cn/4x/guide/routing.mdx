@@ -360,14 +360,14 @@ Request URL: http://localhost:3000/user/42
 req.params: {"userId": "42"}
 ```
 
-<Alert type="警告">
+<Alert type="warning">
 
 Because the regular expression is usually part of a literal string, be sure to escape any `\`
 characters with an additional backslash, for example `\d+`.
 
 </Alert>
 
-<Alert type="警告">
+<Alert type="warning">
 The [`*`](https://github.com/expressjs/express/issues/2495) character in regular expressions is not interpreted in the usual way. 作为替代方案，可用`{0,}`替代`*`。
 </Alert>
 

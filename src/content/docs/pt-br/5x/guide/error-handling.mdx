@@ -273,7 +273,7 @@ handler, será tratado pelo manipulador de erro embutido; o erro será
 escrito no cliente com o rastreamento de pilha. O rastreamento da pilha não está incluído
 no ambiente de produção.
 
-<Alert type="informações">
+<Alert type="info">
 
 Defina a variável de ambiente `NODE_ENV` como `production`, para executar o aplicativo em modo de produção.
 
@@ -542,7 +542,7 @@ app.get(
 
 Neste exemplo, o manipulador `getPaidContent` será ignorado, mas quaisquer manipuladores restantes em `app` para `/a_route_behind_paywall` continuariam sendo executados.
 
-<Alert type="informações">
+<Alert type="info">
 
 Chama para `next()` e `next(err)` indicam que o manipulador atual está completo e em que estado.
 `next(err)` pulará todos os manipuladores restantes na cadeia, exceto aqueles que estão configurados para
