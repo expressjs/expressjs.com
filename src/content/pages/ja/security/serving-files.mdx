@@ -1,18 +1,18 @@
 ---
 title: ファイルの配信
-description: Keep `express.static` to files meant for everyone, let your code choose which file a request gets, and keep uploads out of both.
+description: 全員に公開するファイルだけを `express.static` で配信し、リクエストがどのファイルを受け取るかはコードで選択し、アップロードはそのどちらからも切り離します。
 draft: true
 ---
 
-Follow these three important guidelines when serving static files:
+静的ファイルを配信する際は、次の 3 つの重要なガイドラインに従ってください。
 
-- ALL files in the directory specified by `express.static` are meant to be public.
-- Limit the files that client requests can specify to serve at runtime.
-- Uploaded files are NOT placed in the public directory specified by `express.static`, where they can then be served to anyone.
+- `express.static` で指定したディレクトリ内のファイルは、すべて公開されることを前提としています。
+- クライアントのリクエストが実行時に配信対象として指定できるファイルを制限します。
+- アップロードされたファイルは、誰にでも配信されてしまう、`express.static` で指定した公開ディレクトリには置きません。
 
-## Serve only files you intend to be public
+## 公開を意図したファイルだけを配信する
 
-It is common for an application to serve an entire directory without requiring any authorization, for example a `public` directory containing JavaScript, HTML, or CSS files for an application's frontend. That is the intended use of passing a folder to `express.static` middleware without needing a request handler to negotiate authentication or authorization. Then the application can simply request those files by filename and path within that public directory.
+アプリケーションが、認可を一切必要とせずにディレクトリ全体を配信するのは一般的なことです。たとえば、アプリケーションのフロントエンド用の JavaScript、HTML、CSS ファイルを含む `public` ディレクトリなどです。これは、認証や認可を処理するリクエストハンドラーを必要とせずに、`express.static` ミドルウェアにフォルダーを渡すという本来の使い方です。そうすれば、アプリケーションはその公開ディレクトリ内のファイル名とパスでそれらのファイルを要求するだけで済みます。
 
 ```cjs title="index.cjs"
 // Serve everything under ./public, relative to this file, with no authorization in front.
@@ -24,36 +24,36 @@ app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'ignore' }));
 app.use(express.static(path.join(import.meta.dirname, 'public'), { dotfiles: 'ignore' }));
 ```
 
-Be sure when serving files and directories without authorization that you only specify those meant to be public! For example, typically you don't want to serve files or directories prefixed with a period character, such as `.env` or `.git`, known as "dotfiles." Set `dotfiles: 'ignore'` explicitly so that `express.static` responds 404 for such files.
+認可なしでファイルやディレクトリを配信する場合は、公開を意図したものだけを指定するよう注意してください。たとえば、`.env` や `.git` のように、ピリオドで始まる「ドットファイル」と呼ばれるファイルやディレクトリは、通常は配信したくないはずです。 `express.static` がそのようなファイルに対して 404 を返すように、`dotfiles: 'ignore'` を明示的に設定してください。
 
-NOTE: On Express 4, the default without this setting hides only dotfiles themselves and still serves files within directories that begin with a period, such as `.git/config`. Setting `dotfiles: 'ignore'` explicitly hides both. On Express 5, the default hides both files that begin with a period and all the files in directories that begin with a period.
+注: Express 4 では、この設定がない場合のデフォルトはドットファイル自体を隠すだけで、`.git/config` のようにピリオドで始まるディレクトリ内のファイルは引き続き配信されます。 `dotfiles: 'ignore'` を明示的に設定すると、その両方が隠されます。 Express 5 では、デフォルトでピリオドで始まるファイルと、ピリオドで始まるディレクトリ内のすべてのファイルの両方が隠されます。
 
-Middleware runs in registration order, so an `express.static` mount registered before your authorization middleware serves its files without it. [Route patterns and middleware order](/security/route-patterns) covers that ordering.
+ミドルウェアは登録順に実行されるため、認可ミドルウェアより前に登録された `express.static` のマウントは、認可ミドルウェアを経由せずにファイルを配信します。この順序については、[ルートパターンとミドルウェアの順序](/security/route-patterns)で説明しています。
 
-## Limit file paths for `res.sendFile()` and `res.download()`
+## `res.sendFile()` と `res.download()` のファイルパスを制限する
 
-The `res.sendFile()` or `res.download()` methods enable carefully-crafted user input to cause your application to send a file it should not serve for a particular request.
+`res.sendFile()` や `res.download()` メソッドでは、巧妙に細工されたユーザー入力によって、特定のリクエストに対して配信すべきでないファイルをアプリケーションに送信させることができてしまいます。
 
-There are two potential vulnerabilities:
+潜在的な脆弱性は 2 つあります。
 
-- Requests using [path traversal](https://community.owasp.org/attacks/Path_Traversal) by including `../` in requested filenames to walk out of the expected directory where files are stored.
-- A user requesting another user's file by guessing the filename.
+- 要求するファイル名に `../` を含めて、ファイルが保存されている想定のディレクトリの外へたどる[パストラバーサル](https://community.owasp.org/attacks/Path_Traversal)を使用したリクエスト。
+- ユーザーがファイル名を推測して、他のユーザーのファイルを要求すること。
 
-Apply two mitigations to address these issues: Scope file paths to a root directory, and make sure your code is responsible for selecting a file instead of directly passing through a user provided path.
+これらの問題に対処するには、ファイルパスをルートディレクトリの範囲内に限定することと、ユーザーが指定したパスをそのまま渡すのではなく、コードがファイルの選択に責任を持つようにすることの 2 つの緩和策を適用します。
 
-### Set the `root` option
+### `root` オプションを設定する
 
-Both `res.sendFile()` and `res.download()` accept a `root` option that specifies a path to a directory. Without the `root` option, `res.sendFile()` requires an absolute path, while `res.download()` also accepts a relative path and resolves it against `process.cwd()`. Neither method restricts access to a specific directory when `root` is omitted. A path constructed with request data can reach any file the process can read.
+`res.sendFile()` と `res.download()` はどちらも、ディレクトリへのパスを指定する `root` オプションを受け付けます。 `root` オプションがない場合、`res.sendFile()` は絶対パスを必要とし、`res.download()` は相対パスも受け付けて `process.cwd()` を基準に解決します。 `root` を省略すると、どちらのメソッドも特定のディレクトリへのアクセスを制限しません。リクエストデータから組み立てたパスは、プロセスが読み取れるあらゆるファイルに到達できます。
 
-With the `root` option, Express checks that the requested path stays within that directory. This guards against `../` path traversal, but does not isolate the filesystem: a symbolic link inside `root` can still point to a file outside it. Keep links to private files out of served directories.
+`root` オプションを指定すると、Express は要求されたパスがそのディレクトリ内にとどまっていることを確認します。これは `../` によるパストラバーサルを防ぎますが、ファイルシステムを隔離するわけではなく、`root` 内のシンボリックリンクは依然としてその外にあるファイルを指すことができます。非公開ファイルへのリンクは、配信対象のディレクトリに置かないでください。
 
-When using `root`, its value must NEVER come from request data. Set it once as a constant when the application starts, either by hard-coding it into the route or reading it from configuration such as an environment variable. Set `root` to the specific directory the file lives in rather than a convenient parent because everything under `root` is reachable.
+`root` を使用する場合、その値は決してリクエストデータから取得してはいけません。アプリケーションの起動時に、ルートにハードコーディングするか、環境変数などの設定から読み込むかして、定数として一度だけ設定してください。 `root` の配下にあるものはすべて到達可能になるため、`root` には都合のよい親ディレクトリではなく、ファイルが置かれている特定のディレクトリを設定してください。
 
-### Don't accept user-provided paths
+### ユーザーが指定したパスを受け付けない
 
-While `root` guards against path traversal attacks, it does not guard against one user requesting a file that doesn't belong to them. A route that passes a user-controlled path directly to `res.download()` or `res.sendFile()` allows a user to guess the path of any file inside `root`. To guard against this attack, have a request name a record via an identifier instead of a file location. Your code is then responsible for resolving the identifier into a file path, as well as checking if the user is allowed to access it. This pattern also helps with path traversal. When your application no longer allows a request to specify a file path, there is no opportunity to sneak in a `../` path traversal.
+`root` はパストラバーサル攻撃を防ぎますが、あるユーザーが自分のものではないファイルを要求することは防ぎません。ユーザーが制御するパスを `res.download()` や `res.sendFile()` に直接渡すルートでは、ユーザーが `root` 内の任意のファイルのパスを推測できてしまいます。この攻撃を防ぐには、リクエストにはファイルの場所ではなく識別子でレコードを指定させます。そうすれば、識別子をファイルパスに解決し、そのユーザーにアクセスが許可されているかどうかを確認する責任はコードが負うことになります。このパターンはパストラバーサルの対策にもなります。アプリケーションがリクエストにファイルパスを指定させなくなれば、`../` によるパストラバーサルを紛れ込ませる余地はなくなります。
 
-The `root` option is still useful as a backstop in case a direct path ever makes it into the code. Express has no mechanism for this resolution step. It is the application's responsibility to implement access control.
+万一、直接指定されたパスがコードに入り込んだ場合に備えて、`root` オプションは引き続き最後の防衛線として役立ちます。 Express には、この解決ステップのための仕組みはありません。アクセス制御を実装するのはアプリケーションの責任です。
 
 ```cjs title="index.cjs"
 const INVOICES_DIR = path.join(__dirname, 'invoices');
@@ -93,21 +93,21 @@ app.get('/invoices/:id', async (req, res, next) => {
 });
 ```
 
-This is the file-path case of a general rule: Do not let raw request data become a path. See [Untrusted input](/security/untrusted-input) for more information on this general rule.
+これは、「生のリクエストデータをパスにしてはいけない」という一般的なルールの、ファイルパスにおける例です。この一般的なルールの詳細については、[信頼できない入力](/security/untrusted-input)を参照してください。
 
-## Limit uploads and store them outside any public directory
+## アップロードを制限し、公開ディレクトリの外に保存する
 
-Take special care with file uploads. Specifically, do not place user uploads into your public directory if you have one. That can allow an attacker to upload a file with contents they control, and then have the application serve the file from its own origin, to enable [Cross Site Scripting (XSS)](https://community.owasp.org/attacks/xss/) attacks or other attacks. Instead, store uploads in a directory that isn't covered by any `express.static` mount, and serve them back through a route of your own using the identifier lookup and `root` approach described above.
+ファイルのアップロードには特に注意してください。具体的には、公開ディレクトリがある場合、ユーザーのアップロードをそこに置かないでください。そうすると、攻撃者が内容を自由に制御できるファイルをアップロードし、アプリケーション自身のオリジンからそのファイルを配信させて、[クロスサイトスクリプティング（XSS）](https://community.owasp.org/attacks/xss/)攻撃やその他の攻撃を可能にしてしまうおそれがあります。代わりに、どの `express.static` のマウントの対象にもなっていないディレクトリにアップロードを保存し、上記で説明した識別子による検索と `root` を使う方法で、独自のルートを通じて配信してください。
 
-For files meant to be downloaded, use `res.download()` as in the example above; it sets `Content-Disposition: attachment`. A route using `res.sendFile()` can still serve uploaded HTML as active content from your application's origin, so storing files outside the public directory and checking access do not by themselves prevent XSS.
+ダウンロードさせることを意図したファイルには、上記の例のように、`Content-Disposition: attachment` を設定する `res.download()` を使用してください。 `res.sendFile()` を使用するルートでは、アップロードされた HTML がアプリケーションのオリジンからアクティブコンテンツとして配信される可能性が依然としてあるため、ファイルを公開ディレクトリの外に保存してアクセスを確認するだけでは XSS を防げません。
 
-The filename a client provides for an upload is user input just like any other. To avoid collisions and security vulnerabilities, don't use the user input as the name of the file on disk. For example, if two users each upload an `invoice.pdf`, then the second one overwrites the first. Also a client-provided name can contain path separators or `../` that a custom storage setup would write out to disk. Use [multer middleware](/resources/middleware/multer) to handle this for you. It gives each uploaded file a random name by default. The mistake to watch for is a custom `filename` function that passes `file.originalname` through unchanged.
+クライアントがアップロード時に指定するファイル名は、他のあらゆるものと同様にユーザー入力です。衝突やセキュリティ脆弱性を避けるため、ユーザー入力をディスク上のファイル名として使用しないでください。たとえば、2 人のユーザーがそれぞれ `invoice.pdf` をアップロードすると、2 つ目のファイルが 1 つ目を上書きしてしまいます。また、クライアントが指定した名前には、独自のストレージ設定がそのままディスクに書き出してしまうパス区切り文字や `../` が含まれている可能性があります。これを処理するには [multer ミドルウェア](/resources/middleware/multer)を使用してください。 multer はデフォルトで、アップロードされた各ファイルにランダムな名前を付けます。注意すべき誤りは、`file.originalname` をそのまま渡す独自の `filename` 関数です。
 
-Uploads should also have a limit on their size and on how many can be sent in a single request, otherwise a single client can fill up your disk, or your memory if that is where uploads are kept. With multer those are the `limits.fileSize` and `limits.files` options. For the limits on other kinds of request, see [Resource exhaustion](/security/resource-exhaustion).
+アップロードには、サイズと 1 回のリクエストで送信できる数にも制限を設けるべきです。そうしないと、1 つのクライアントがディスクを、またはアップロードをメモリーに保持している場合はメモリーを、使い果たしてしまう可能性があります。 multer では、それらは `limits.fileSize` オプションと `limits.files` オプションです。他の種類のリクエストに対する制限については、[リソース枯渇](/security/resource-exhaustion)を参照してください。
 
 ## 関連項目
 
-- [Serving static files](/starter/static-files)
-- [`serve-static` middleware](/resources/middleware/serve-static)
-- [`multer` middleware](/resources/middleware/multer)
-- [`express.static`](/api/express/#expressstatic), [`res.sendFile()`](/api/response#ressendfile), and [`res.download()`](/api/response#resdownload) in the API reference
+- [静的ファイルの配信](/starter/static-files)
+- [`serve-static` ミドルウェア](/resources/middleware/serve-static)
+- [`multer` ミドルウェア](/resources/middleware/multer)
+- API リファレンスの [`express.static`](/api/express/#expressstatic)、[`res.sendFile()`](/api/response#ressendfile)、[`res.download()`](/api/response#resdownload)

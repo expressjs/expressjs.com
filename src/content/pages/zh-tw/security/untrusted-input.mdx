@@ -1,20 +1,20 @@
 ---
 title: 不受信任的輸入
-description: Check request data before your application uses it, and limit what that data is allowed to decide.
+description: 在應用程式使用請求資料之前先加以檢查，並限制這些資料能決定的事情。
 draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
 
-Clients control request values, their types, and their keys. Express parses that request and presents it to your application. Your application must decide what the request means, whether the values are valid, and if they are even safe to process. **Never assume request data is innocent**, nor that Express prevents passing dangerous inputs into its APIs.
+用戶端可以控制請求的值、它們的型別以及它們的鍵。 Express 會剖析該請求並將它提供給您的應用程式。您的應用程式必須決定請求代表什麼意思、這些值是否有效，以及它們是否能安全地處理。**絕對不要假設請求資料是無害的**，也不要假設 Express 會防止危險的輸入被傳入其 API。
 
-Most applications require some kind of request data, but you should never trust it. You must decide what data is valid, what the data is allowed to decide, and then enforce those constraints when your application processes it.
+大多數應用程式都需要某種請求資料，但您永遠不應該信任它。您必須決定哪些資料是有效的、這些資料可以決定哪些事情，然後在應用程式處理資料時強制執行這些限制。
 
-## Validate the type and shape of all request values before use
+## 使用前驗證所有請求值的型別與結構
 
-Before using any request values, check that they have the type and shape your code expects. Express does not guarantee the shape or type of data that arrives on a request. This applies to `req.query`, `req.body`, `req.params`, cookies, and headers.
+在使用任何請求值之前，請先檢查它們是否具有程式碼預期的型別與結構。 Express 不保證請求中資料的結構或型別。這適用於 `req.query`、`req.body`、`req.params`、Cookie 與標頭。
 
-For example, consider this `/search` route. If the client sends a query string `?q=a&q=b` then `req.query.q` is an array `['a', 'b']`. The `.trim()` call throws a `TypeError: req.query.q.trim is not a function` and the request fails.
+例如，請看這個 `/search` 路由。如果用戶端傳送查詢字串 `?q=a&q=b`，`req.query.q` 就會是陣列 `['a', 'b']`。 `.trim()` 呼叫會擲回 `TypeError: req.query.q.trim is not a function`，請求因而失敗。
 
 ```js
 app.get('/search', (req, res) => {
@@ -23,9 +23,9 @@ app.get('/search', (req, res) => {
 });
 ```
 
-Bailing out with a request error is the best-case scenario for a failure like this.
+對於這類失敗來說，以請求錯誤中止已經是最好的情況。
 
-The real trouble can happen when an unexpected value or type passes through silently. Consider a route that expects an `id` to be present in the request body, but does not validate the shape or type of the value:
+真正的麻煩發生在意料之外的值或型別無聲無息地通過時。請看一個預期請求主體中有 `id`，卻沒有驗證該值結構或型別的路由：
 
 ```js
 app.post('/profile', async (req, res) => {
@@ -38,17 +38,17 @@ app.post('/profile', async (req, res) => {
 });
 ```
 
-The client can send a request with a body that contains an `id` field, but whose value is an object:
+用戶端可以傳送一個主體中包含 `id` 欄位、但其值為物件的請求：
 
 ```json
 { "id": { "$ne": null } }
 ```
 
-The route checks that the request contained a truthy `id` field. It then passes the object to your database driver, which could interpret the object as a query to return all users whose `id` does not equal `null` and return all users in your database (for example, MongoDB does this). Your code ensured that an `id` was present but did not validate that `id` was a string.
+這個路由會檢查請求是否包含值為 truthy 的 `id` 欄位。接著它會將該物件傳給您的資料庫驅動程式，而驅動程式可能將該物件解讀為查詢，找出 `id` 不等於 `null` 的所有使用者，進而回傳資料庫中的所有使用者（例如 MongoDB 就會這麼做）。您的程式碼確保了 `id` 存在，卻沒有驗證 `id` 是字串。
 
-That is why it is important to validate both the type and shape of the content of data received from requests.
+這就是為什麼同時驗證從請求收到之資料內容的型別與結構非常重要。
 
-Your application can perform validation in custom code, but consider using a dedicated validation library such as [zod](https://www.npmjs.com/package/zod), [Valibot](https://www.npmjs.com/package/valibot), or [Joi](https://www.npmjs.com/package/joi) to define and validate a schema for request data. These are third-party packages that the Express project does not maintain. The example below uses zod.
+您的應用程式可以用自訂程式碼進行驗證，但請考慮使用專門的驗證程式庫，例如 [zod](https://www.npmjs.com/package/zod)、[Valibot](https://www.npmjs.com/package/valibot) 或 [Joi](https://www.npmjs.com/package/joi)，來定義並驗證請求資料的結構描述。這些是第三方套件，並非由 Express 專案維護。以下範例使用 zod。
 
 ```js
 const { z } = require('zod');
@@ -76,32 +76,32 @@ app.post('/profile', async (req, res) => {
 });
 ```
 
-Reject requests with invalid data with a [400 error](https://developer.mozilla.org/docs/Web/HTTP/Reference/Status/400), telling the client to fix the mistake. Once the request data is validated the rest of the handler should use the validated data instead of the raw request data.
+請以 [400 錯誤](https://developer.mozilla.org/docs/Web/HTTP/Reference/Status/400)拒絕含有無效資料的請求，告知用戶端修正錯誤。請求資料通過驗證後，處理常式的其餘部分應該使用經過驗證的資料，而不是原始的請求資料。
 
-## Choose your `query parser` setting and `urlencoded` `extended` option on purpose
+## 刻意選擇您的 `query parser` 設定與 `urlencoded` 的 `extended` 選項
 
-Express has an application-level [`query parser` setting](/api/application/#application-settings) that affects query string parsing and an `extended` option for [`express.urlencoded()`](/api/express/#expressurlencoded) for parsing form bodies. Ensure you understand your settings for these query parser options. Each has a simple mode and an extended mode.
+Express 有一個影響查詢字串剖析的應用程式層級 [`query parser` 設定](/api/application/#application-settings)，而用來剖析表單主體的 [`express.urlencoded()`](/api/express/#expressurlencoded) 則有一個 `extended` 選項。請確保您了解這些查詢剖析器選項的設定。每個選項都有簡易模式與擴充模式。
 
-The query parser default settings changed from Express 4 to 5:
+查詢剖析器的預設設定在 Express 4 與 5 之間有所改變：
 
-- Express 5 defaults to the simple option for both.
-- Express 4 defaults to `extended`, which allows clients to send objects and nested structures.
+- Express 5 對兩者都預設使用簡易選項。
+- Express 4 預設使用 `extended`，允許用戶端傳送物件與巢狀結構。
 
-| Request               | Extended (Express 4 default) | Simple (Express 5 default) |
-| --------------------- | ---------------------------- | -------------------------- |
-| `?id=1`               | `'1'`                        | `'1'`                      |
-| `?id=1&id=2`          | `['1', '2']`                 | `['1', '2']`               |
-| `?id[]=1`             | `['1']`                      | `id` is `undefined`        |
-| `?id[$ne]=x`          | `{ $ne: 'x' }`               | `id` is `undefined`        |
-| form body `id[$ne]=x` | `{ $ne: 'x' }`               | `id` is `undefined`        |
+| 請求                 | 擴充（Express 4 預設） | 簡易（Express 5 預設） |
+| -------------------- | ---------------------- | ---------------------- |
+| `?id=1`              | `'1'`                  | `'1'`                  |
+| `?id=1&id=2`         | `['1', '2']`           | `['1', '2']`           |
+| `?id[]=1`            | `['1']`                | `id` 為 `undefined`    |
+| `?id[$ne]=x`         | `{ $ne: 'x' }`         | `id` 為 `undefined`    |
+| 表單主體 `id[$ne]=x` | `{ $ne: 'x' }`         | `id` 為 `undefined`    |
 
-With the Express 4 default of extended, `?id[$ne]=x` is parsed as an object, the same kind of value as in the [validation example above](#validate-the-type-and-shape-of-all-request-values-before-use).
+在 Express 4 預設的擴充模式下，`?id[$ne]=x` 會被剖析為物件，與[上述驗證範例](#使用前驗證所有請求值的型別與結構)中的值屬於同一類。
 
-Nested data only arrives when field names use bracket syntax, such as `user[name]`, so most applications don't need the capability to parse it. Using the simple parser setting makes their outputs more predictable. However, the extended option enables you to support more complex data structures.
+只有當欄位名稱使用方括號語法（例如 `user[name]`）時，才會收到巢狀資料，因此大多數應用程式都不需要剖析它的能力。使用簡易剖析器設定可以讓它們的輸出更容易預測。不過，擴充選項能讓您支援更複雜的資料結構。
 
-The point here is to fully understand your application's parser settings, and deviate from the default only if necessary. The simple option eliminates the need to parse nested objects, and ensures a smaller set of possible output types. It does not replace validation: A repeated key is an array in either mode, and JSON bodies can contain any type regardless of these settings.
+重點在於完整了解應用程式的剖析器設定，並且只在必要時才偏離預設值。簡易選項免除了剖析巢狀物件的需要，並確保可能的輸出型別範圍較小。它無法取代驗證：在任一模式下，重複的鍵都會成為陣列，而且無論這些設定為何，JSON 主體都可以包含任何型別。
 
-If you're on Express 4 still and your clients don't need nesting, consider opting into the Express 5 simple defaults:
+如果您仍在使用 Express 4，而且您的用戶端不需要巢狀結構，請考慮改用 Express 5 的簡易預設值：
 
 ```js
 // Express 4: opt in to the Express 5 defaults
@@ -109,28 +109,28 @@ app.set('query parser', 'simple');
 app.use(express.urlencoded({ extended: false }));
 ```
 
-Extended parsing also has limits on depth and parameter count. See [resource exhaustion](/security/resource-exhaustion).
+擴充剖析也有深度與參數數量的限制。請參閱[資源耗盡](/security/resource-exhaustion)。
 
-## Build file paths, redirect targets, and shell arguments only from values your code defined
+## 只用您的程式碼定義的值來建構檔案路徑、重新導向目標與 shell 引數
 
-Do not pass request-derived values directly to sensitive APIs, such as `res.redirect()`, `res.sendFile()`, `res.download()`, and _especially_ not Node's [`child_process`](https://nodejs.org/api/child_process.html) APIs. Doing so hands control over to the client.
+不要將衍生自請求的值直接傳給敏感的 API，例如 `res.redirect()`、`res.sendFile()`、`res.download()`，_尤&#x5176;_&#x4E0D;要傳給 Node 的 [`child_process`](https://nodejs.org/api/child_process.html) API。這麼做等於把控制權交給用戶端。
 
-For example, an application that doesn't check a redirect destination sourced from request data is open to an [open redirect](https://community.owasp.org/attacks/open_redirect) attack. `res.redirect()` sends the value you give it as the `Location` header and does not check where it points. It is _your_ responsibility to check the destination first.
+例如，如果應用程式不檢查來自請求資料的重新導向目的地，就容易遭受[開放式重新導向](https://community.owasp.org/attacks/open_redirect)攻擊。 `res.redirect()` 會將您提供的值當作 `Location` 標頭傳送，而不會檢查它指向何處。先檢查目的地&#x662F;_&#x60A8;_&#x7684;責任。
 
 ```js
 //... inside a login route handler
 res.redirect(req.query.next); // DANGEROUS!
 ```
 
-In this case, an attacker can send someone a link to your login page with their own site as the destination:
+在這種情況下，攻擊者可以傳給某人一個指向您登入頁面的連結，並以攻擊者自己的網站作為目的地：
 
 ```txt
 https://app.example.com/login?next=https://evil.example/login
 ```
 
-The link shows your domain, so the victim trusts it. After they log in, your application redirects them to the attacker's page, which can imitate yours and ask for their password again.
+這個連結顯示的是您的網域，因此受害者會信任它。他們登入後，您的應用程式會將他們重新導向到攻擊者的頁面，而該頁面可以模仿您的頁面，並再次要求他們輸入密碼。
 
-To protect against this kind of attack, define a list of allowed destinations from which requests must select.
+為了防範這類攻擊，請定義一份允許的目的地清單，讓請求只能從中選擇。
 
 ```js
 const AFTER_LOGIN = ['/dashboard', '/profile'];
@@ -140,23 +140,23 @@ const next = AFTER_LOGIN.includes(req.query.next) ? req.query.next : '/';
 res.redirect(next);
 ```
 
-Take an allowlist approach instead of a blocklist: List the allowed values and check if the input matches one of them before using it.
+請採用允許清單而非封鎖清單的做法：列出允許的值，並在使用輸入之前檢查它是否符合其中之一。
 
-The same applies to file paths: when a request value decides which file `res.sendFile()` or `res.download()` sends, [set `root` and allowlist the path](/security/serving-files#limit-file-paths-for-ressendfile-and-resdownload).
+檔案路徑也是如此：當請求值決定 `res.sendFile()` 或 `res.download()` 要傳送哪個檔案時，請[設定 `root` 並以允許清單限制路徑](/security/serving-files#限制-ressendfile-與-resdownload-的檔案路徑)。
 
-The same applies to the other response methods where a request value can make a decision, such as the view name passed to `res.render()`. See [Choose views, redirect targets, and headers in your code, not from the request](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request).
+其他可能由請求值做出決策的回應方法也是如此，例如傳給 `res.render()` 的檢視名稱。請參閱[在程式碼中選擇檢視、重新導向目標與標頭，而不是從請求中取得](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)。
 
 <Alert type="warning">
 
-Node's [`child_process`](https://nodejs.org/api/child_process.html) APIs are not part of Express, but they carry an extremely high risk of remote code execution (RCE) because they can let the client [run commands on your server](https://community.owasp.org/attacks/Command_Injection). Keep request data out of `exec()`, `execFile()`, and `spawn()` entirely. If a request must affect a command that is run on your server, let it only select among values your code defines.
+Node 的 [`child_process`](https://nodejs.org/api/child_process.html) API 並不屬於 Express，但它們帶有極高的遠端程式碼執行（RCE）風險，因為它們可能讓用戶端[在您的伺服器上執行命令](https://community.owasp.org/attacks/Command_Injection)。請完全不要讓請求資料進入 `exec()`、`execFile()` 與 `spawn()`。如果請求必須影響在伺服器上執行的命令，請只讓它從您的程式碼所定義的值中選擇。
 
 </Alert>
 
-## Copy request fields by name
+## 依名稱複製請求欄位
 
-Intentionally choose which fields from a client-supplied object that your code operates on or sends elsewhere. Do not mass copy client-supplied objects into your own objects.
+請刻意選擇程式碼要處理或傳送到其他地方的用戶端提供物件中的哪些欄位。不要將用戶端提供的物件整批複製到您自己的物件中。
 
-Consider a naive route that updates a user's record by spreading the JSON body the request supplied:
+請看一個天真的路由，它藉由展開請求所提供的 JSON 主體來更新使用者的紀錄：
 
 ```js
 app.post('/users/:id', async (req, res) => {
@@ -166,7 +166,7 @@ app.post('/users/:id', async (req, res) => {
 });
 ```
 
-A client can send fields the route wasn't expecting:
+用戶端可以傳送路由未預期的欄位：
 
 ```json
 {
@@ -177,9 +177,9 @@ A client can send fields the route wasn't expecting:
 }
 ```
 
-This route is dangerous because it lets the client decide what is sent to the database. The application should make that decision.
+這個路由很危險，因為它讓用戶端決定要將什麼傳送到資料庫。這個決策應該由應用程式來做。
 
-Instead, be explicit about the request properties that you pass elsewhere or copy into an object.
+請改為明確指定要傳到其他地方或複製到物件中的請求屬性。
 
 ```js
 app.post('/users/:id', async (req, res) => {
@@ -190,12 +190,12 @@ app.post('/users/:id', async (req, res) => {
 });
 ```
 
-Explicitly picking fields (as above) or having [route-level input validation](#validate-the-type-and-shape-of-all-request-values-before-use) that drops unknown fields are two different approaches with the same end result: Omit fields that the route doesn't expect before operating on them or passing them elsewhere. Either approach ensures that you, not the client, decide what those fields are.
+明確挑選欄位（如上所示），或是使用會捨棄未知欄位的[路由層級輸入驗證](#使用前驗證所有請求值的型別與結構)，是兩種不同但最終結果相同的做法：在處理欄位或將其傳到其他地方之前，先省略路由未預期的欄位。無論採用哪種做法，都能確保由您（而不是用戶端）決定有哪些欄位。
 
-Copying fields by name also protects against [prototype pollution](https://developer.mozilla.org/docs/Web/Security/Attacks/Prototype_pollution). A JSON body can contain a key named `__proto__`, and code that deep merges the body into another object can end up changing every object in your application. When you copy fields by name, a key you did not ask for is never read.
+依名稱複製欄位也能防範[原型汙染](https://developer.mozilla.org/docs/Web/Security/Attacks/Prototype_pollution)。 JSON 主體可以包含名為 `__proto__` 的鍵，而將主體深層合併到其他物件的程式碼，最後可能會改變應用程式中的每個物件。當您依名稱複製欄位時，您沒有要求的鍵永遠不會被讀取。
 
 ## 相關資源
 
-- [`req.body`](/api/request#reqbody), [`req.query`](/api/request#reqquery), and [`req.params`](/api/request#reqparams) in the API reference
-- [`express.json()`](/api/express/#expressjson) and [`express.urlencoded()`](/api/express/#expressurlencoded) in the API reference
-- [Moving to Express 5: `req.query`](/guide/migrating-5#reqquery)
+- API 參考文件中的 [`req.body`](/api/request#reqbody)、[`req.query`](/api/request#reqquery) 與 [`req.params`](/api/request#reqparams)
+- API 參考文件中的 [`express.json()`](/api/express/#expressjson) 與 [`express.urlencoded()`](/api/express/#expressurlencoded)
+- [遷移至 Express 5：`req.query`](/guide/migrating-5#reqquery)

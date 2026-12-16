@@ -43,10 +43,10 @@ Si crees que has descubierto una vulnerabilidad de seguridad en Express, consult
 
 ## Entrada no confiable
 
-- Is every value from `req.body`, `req.query`, `req.params`, headers, and cookies [validated before use](/security/untrusted-input#validate-the-type-and-shape-of-all-request-values-before-use)?
-- Have you chosen your [`query parser` setting and `urlencoded` `extended` option](/security/untrusted-input#choose-your-query-parser-setting-and-urlencoded-extended-option-on-purpose) on purpose?
-- Are file paths, redirect targets, and shell arguments [built only from allowlisted values](/security/untrusted-input#build-file-paths-redirect-targets-and-shell-arguments-only-from-values-your-code-defined)?
-- Do you [copy request fields by name](/security/untrusted-input#copy-request-fields-by-name) rather than merging `req.body` or `req.query` into your own objects?
+- ¿Cada valor de `req.body`, `req.query`, `req.params`, los encabezados y las cookies se [valida antes de usarse](/security/untrusted-input#valida-el-tipo-y-la-forma-de-todos-los-valores-de-la-solicitud-antes-de-usarlos)?
+- ¿Elegiste a propósito tu [configuración `query parser` y la opción `extended` de `urlencoded`](/security/untrusted-input#elige-a-propósito-la-configuración-query-parser-y-la-opción-extended-de-urlencoded)?
+- ¿Las rutas de archivo, los destinos de redirección y los argumentos de shell se [construyen solo a partir de valores permitidos](/security/untrusted-input#construye-rutas-de-archivo-destinos-de-redirección-y-argumentos-de-shell-solo-a-partir-de-valores-que-definió-tu-código)?
+- ¿[Copias los campos de la solicitud por nombre](/security/untrusted-input#copia-los-campos-de-la-solicitud-por-nombre) en lugar de fusionar `req.body` o `req.query` con tus propios objetos?
 
 ## Patrones de ruta y orden del middleware
 
@@ -63,9 +63,9 @@ Si crees que has descubierto una vulnerabilidad de seguridad en Express, consult
 
 ## Servir archivos
 
-- Does `express.static` [serve only files you intend to be public](/security/serving-files#serve-only-files-you-intend-to-be-public)?
-- When `res.sendFile()` or `res.download()` gets a path from request data, is [`root` set and the path allowlisted](/security/serving-files#limit-file-paths-for-ressendfile-and-resdownload)?
-- Are [uploads limited in size and count](/security/serving-files#limit-uploads-and-store-them-outside-any-public-directory) and stored outside any public directory?
+- ¿`express.static` [sirve solo los archivos que quieres que sean públicos](/security/serving-files#sirve-solo-los-archivos-que-quieres-que-sean-públicos)?
+- Cuando `res.sendFile()` o `res.download()` reciben una ruta a partir de datos de la solicitud, ¿[está establecido `root` y la ruta está en una lista de permitidos](/security/serving-files#limita-las-rutas-de-archivo-para-ressendfile-y-resdownload)?
+- ¿Las [subidas de archivos están limitadas en tamaño y cantidad](/security/serving-files#limita-las-subidas-de-archivos-y-guárdalas-fuera-de-cualquier-directorio-público) y se guardan fuera de cualquier directorio público?
 
 ## Proxies e identidad del cliente
 
