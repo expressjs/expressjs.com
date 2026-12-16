@@ -113,7 +113,7 @@ Extended parsing also has limits on depth and parameter count. See [resource exh
 
 ## Build file paths, redirect targets, and shell arguments only from values your code defined
 
-Do not pass request-derived values directly to sensitive APIs, such as `res.redirect`, `res.sendFile`, `res.download`, and _especially_ not Node's [`child_process`](https://nodejs.org/api/child_process.html) APIs. Doing so hands control over to the client.
+Do not pass request-derived values directly to sensitive APIs, such as `res.redirect()`, `res.sendFile()`, `res.download()`, and _especially_ not Node's [`child_process`](https://nodejs.org/api/child_process.html) APIs. Doing so hands control over to the client.
 
 For example, an application that doesn't check a redirect destination sourced from request data is open to an [open redirect](https://community.owasp.org/attacks/open_redirect) attack. `res.redirect()` sends the value you give it as the `Location` header and does not check where it points. It is _your_ responsibility to check the destination first.
 
@@ -142,13 +142,13 @@ res.redirect(next);
 
 Take an allowlist approach instead of a blocklist: List the allowed values and check if the input matches one of them before using it.
 
-The same applies to file paths: when a request value decides which file `res.sendFile` or `res.download` sends, [set `root` and allowlist the path](/security/serving-files#limit-file-paths-for-ressendfile-and-resdownload).
+The same applies to file paths: when a request value decides which file `res.sendFile()` or `res.download()` sends, [set `root` and allowlist the path](/security/serving-files#limit-file-paths-for-ressendfile-and-resdownload).
 
 The same applies to the other response methods where a request value can make a decision, such as the view name passed to `res.render()`. See [Choose views, redirect targets, and headers in your code, not from the request](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request).
 
 <Alert type="warning">
 
-Node's [`child_process`](https://nodejs.org/api/child_process.html) APIs are not part of Express, but they carry an extremely high risk of remote code execution (RCE) because they can let the client [run commands on your server](https://community.owasp.org/attacks/Command_Injection). Keep request data out of `exec`, `execFile`, and `spawn` entirely. If a request must affect a command that is run on your server, let it only select among values your code defines.
+Node's [`child_process`](https://nodejs.org/api/child_process.html) APIs are not part of Express, but they carry an extremely high risk of remote code execution (RCE) because they can let the client [run commands on your server](https://community.owasp.org/attacks/Command_Injection). Keep request data out of `exec()`, `execFile()`, and `spawn()` entirely. If a request must affect a command that is run on your server, let it only select among values your code defines.
 
 </Alert>
 
