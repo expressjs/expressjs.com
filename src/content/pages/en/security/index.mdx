@@ -50,9 +50,9 @@ If you believe you have discovered a security vulnerability in Express, please s
 
 ## Route patterns and middleware order
 
-- Are your route patterns free of [repetition that can be forced into catastrophic backtracking](/security/route-patterns)?
-- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns)?
-- Does anything in front of the application that filters by path [match Express's routing rules](/security/route-patterns)?
+- Do your routes [prefer simple string paths](/security/route-patterns#prefer-simple-route-patterns), and have you reviewed any `RegExp` paths?
+- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns#mount-authentication-and-authorization-middleware-before-every-route-it-protects)?
+- Do path-based checks, in your own middleware or in front of the application, [match the way Express matches routes](/security/route-patterns#let-the-router-match-paths-instead-of-comparing-path-strings-yourself)?
 
 ## Response sinks
 
