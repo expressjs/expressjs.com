@@ -14,9 +14,14 @@ Follow these three important guidelines when serving static files:
 
 It is common for an application to serve an entire directory without requiring any authorization, for example a `public` directory containing JavaScript, HTML, or CSS files for an application's frontend. That is the intended use of passing a folder to `express.static` middleware without needing a request handler to negotiate authentication or authorization. Then the application can simply request those files by filename and path within that public directory.
 
-```js
+```cjs title="index.cjs"
 // Serve everything under ./public, relative to this file, with no authorization in front.
 app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'ignore' }));
+```
+
+```mjs title="index.mjs"
+// Serve everything under ./public, relative to this file, with no authorization in front.
+app.use(express.static(path.join(import.meta.dirname, 'public'), { dotfiles: 'ignore' }));
 ```
 
 Be sure when serving files and directories without authorization that you only specify those meant to be public! For example, typically you don't want to serve files or directories prefixed with a period character, such as `.env` or `.git`, known as "dotfiles." Set `dotfiles: 'ignore'` explicitly so that `express.static` responds 404 for such files.
@@ -25,7 +30,7 @@ NOTE: On Express 4, the default without this setting hides only dotfiles themsel
 
 Middleware runs in registration order, so an `express.static` mount registered before your authorization middleware serves its files without it. [Route patterns and middleware order](/security/route-patterns) covers that ordering.
 
-## Limit file paths for `res.sendFile` and `res.download`
+## Limit file paths for `res.sendFile()` and `res.download()`
 
 The `res.sendFile()` or `res.download()` methods enable carefully-crafted user input to cause your application to send a file it should not serve for a particular request.
 
@@ -50,8 +55,27 @@ While `root` guards against path traversal attacks, it does not guard against on
 
 The `root` option is still useful as a backstop in case a direct path ever makes it into the code. Express has no mechanism for this resolution step. It is the application's responsibility to implement access control.
 
-```js
+```cjs title="index.cjs"
 const INVOICES_DIR = path.join(__dirname, 'invoices');
+
+app.get('/invoices/:id', async (req, res, next) => {
+  try {
+    // Your code decides which file this user may have.
+    const invoice = await db.findInvoice(req.params.id, req.user.id);
+    if (!invoice) return res.sendStatus(404);
+
+    // Scoping the file path to a root
+    res.download(invoice.filename, { root: INVOICES_DIR }, (err) => {
+      if (err) next(err);
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+```
+
+```mjs title="index.mjs"
+const INVOICES_DIR = path.join(import.meta.dirname, 'invoices');
 
 app.get('/invoices/:id', async (req, res, next) => {
   try {
@@ -86,4 +110,4 @@ Uploads should also have a limit on their size and on how many can be sent in a 
 - [Serving static files](/starter/static-files)
 - [`serve-static` middleware](/resources/middleware/serve-static)
 - [`multer` middleware](/resources/middleware/multer)
-- [`express.static`](/api/express/#expressstatic), [`res.sendFile`](/api/response#ressendfile), and [`res.download`](/api/response#resdownload) in the API reference
+- [`express.static`](/api/express/#expressstatic), [`res.sendFile()`](/api/response#ressendfile), and [`res.download()`](/api/response#resdownload) in the API reference
