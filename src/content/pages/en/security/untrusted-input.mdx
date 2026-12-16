@@ -122,7 +122,7 @@ For example, an application that doesn't check a redirect destination sourced fr
 res.redirect(req.query.next); // DANGEROUS!
 ```
 
-For example, an attacker can send someone a link to your login page with their own site as the destination:
+In this case, an attacker can send someone a link to your login page with their own site as the destination:
 
 ```txt
 https://app.example.com/login?next=https://evil.example/login
