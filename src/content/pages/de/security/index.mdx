@@ -43,9 +43,10 @@ Wenn Sie glauben, eine Sicherheitslücke in Express entdeckt zu haben, lesen Sie
 
 ## Nicht vertrauenswürdige Eingaben
 
-- Wird jeder Wert aus `req.body`, `req.query`, `req.params`, Headern und Cookies [vor der Verwendung validiert](/security/untrusted-input)?
-- Haben Sie Ihre [`query parser`-Einstellung und die `urlencoded`-Option `extended`](/security/untrusted-input) bewusst gewählt?
-- Werden Dateipfade, Weiterleitungsziele und Shell-Argumente [ausschließlich aus Werten einer Allowlist gebildet](/security/untrusted-input)?
+- Is every value from `req.body`, `req.query`, `req.params`, headers, and cookies [validated before use](/security/untrusted-input#validate-the-type-and-shape-of-all-request-values-before-use)?
+- Have you chosen your [`query parser` setting and `urlencoded` `extended` option](/security/untrusted-input#choose-your-query-parser-setting-and-urlencoded-extended-option-on-purpose) on purpose?
+- Are file paths, redirect targets, and shell arguments [built only from allowlisted values](/security/untrusted-input#build-file-paths-redirect-targets-and-shell-arguments-only-from-values-your-code-defined)?
+- Do you [copy request fields by name](/security/untrusted-input#copy-request-fields-by-name) rather than merging `req.body` or `req.query` into your own objects?
 
 ## Routenmuster und Middleware-Reihenfolge
 
@@ -62,9 +63,9 @@ Wenn Sie glauben, eine Sicherheitslücke in Express entdeckt zu haben, lesen Sie
 
 ## Dateien bereitstellen
 
-- Stellt `express.static` [nur Dateien bereit, die öffentlich sein sollen](/security/serving-files)?
-- Wenn `res.sendFile` oder `res.download` einen Pfad aus Anfragedaten erhält, ist dann [`root` gesetzt und der Pfad auf einer Allowlist](/security/serving-files)?
-- Sind [Uploads in Größe und Anzahl begrenzt](/security/serving-files) und werden sie außerhalb jedes statischen Verzeichnisses gespeichert?
+- Does `express.static` [serve only files you intend to be public](/security/serving-files#serve-only-files-you-intend-to-be-public)?
+- When `res.sendFile()` or `res.download()` gets a path from request data, is [`root` set and the path allowlisted](/security/serving-files#limit-file-paths-for-ressendfile-and-resdownload)?
+- Are [uploads limited in size and count](/security/serving-files#limit-uploads-and-store-them-outside-any-public-directory) and stored outside any public directory?
 
 ## Proxys und Client-Identität
 
