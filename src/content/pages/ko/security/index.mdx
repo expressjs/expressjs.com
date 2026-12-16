@@ -43,10 +43,10 @@ Express에서 보안 취약점을 발견했다고 생각되면 [보안 정책 �
 
 ## 신뢰할 수 없는 입력
 
-- Is every value from `req.body`, `req.query`, `req.params`, headers, and cookies [validated before use](/security/untrusted-input#validate-the-type-and-shape-of-all-request-values-before-use)?
-- Have you chosen your [`query parser` setting and `urlencoded` `extended` option](/security/untrusted-input#choose-your-query-parser-setting-and-urlencoded-extended-option-on-purpose) on purpose?
-- Are file paths, redirect targets, and shell arguments [built only from allowlisted values](/security/untrusted-input#build-file-paths-redirect-targets-and-shell-arguments-only-from-values-your-code-defined)?
-- Do you [copy request fields by name](/security/untrusted-input#copy-request-fields-by-name) rather than merging `req.body` or `req.query` into your own objects?
+- `req.body`, `req.query`, `req.params`, 헤더, 쿠키에서 오는 모든 값을 [사용하기 전에 검증](/security/untrusted-input#사용하기-전에-모든-요청-값의-타입과-형태-검증하기)합니까?
+- [`query parser` 설정과 `urlencoded`의 `extended` 옵션](/security/untrusted-input#query-parser-설정과-urlencoded의-extended-옵션을-의도적으로-선택하기)을 의도적으로 선택했습니까?
+- 파일 경로, 리디렉션 대상, 셸 인수를 [허용 목록에 있는 값으로만 만듭니까](/security/untrusted-input#파일-경로-리디렉션-대상-셸-인수는-코드에서-정의한-값으로만-만들기)?
+- `req.body`나 `req.query`를 여러분의 객체에 병합하는 대신 [요청 필드를 이름으로 복사](/security/untrusted-input#요청-필드를-이름으로-복사하기)합니까?
 
 ## 라우트 패턴과 미들웨어 순서
 
@@ -63,9 +63,9 @@ Express에서 보안 취약점을 발견했다고 생각되면 [보안 정책 �
 
 ## 파일 제공
 
-- Does `express.static` [serve only files you intend to be public](/security/serving-files#serve-only-files-you-intend-to-be-public)?
-- When `res.sendFile()` or `res.download()` gets a path from request data, is [`root` set and the path allowlisted](/security/serving-files#limit-file-paths-for-ressendfile-and-resdownload)?
-- Are [uploads limited in size and count](/security/serving-files#limit-uploads-and-store-them-outside-any-public-directory) and stored outside any public directory?
+- `express.static`이 [공개를 의도한 파일만 제공](/security/serving-files#공개할-파일만-제공하기)합니까?
+- `res.sendFile()`이나 `res.download()`가 요청 데이터에서 경로를 받을 때 [`root`가 설정되어 있고 경로가 허용 목록으로 제한](/security/serving-files#ressendfile과-resdownload의-파일-경로-제한하기)됩니까?
+- [업로드의 크기와 개수가 제한](/security/serving-files#업로드를-제한하고-모든-공개-디렉터리-밖에-저장하기)되어 있고, 업로드된 파일이 모든 공개 디렉터리 밖에 저장됩니까?
 
 ## 프록시와 클라이언트 식별
 

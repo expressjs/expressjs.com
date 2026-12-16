@@ -1,18 +1,18 @@
 ---
 title: 提供文件服务
-description: Keep `express.static` to files meant for everyone, let your code choose which file a request gets, and keep uploads out of both.
+description: 让 `express.static` 只提供面向所有人的文件，由你的代码决定请求获得哪个文件，并让上传的文件远离这两者。
 draft: true
 ---
 
-Follow these three important guidelines when serving static files:
+提供静态文件服务时，请遵循以下三条重要准则：
 
-- ALL files in the directory specified by `express.static` are meant to be public.
-- Limit the files that client requests can specify to serve at runtime.
-- Uploaded files are NOT placed in the public directory specified by `express.static`, where they can then be served to anyone.
+- `express.static` 所指定目录中的所有文件都应当是公开的。
+- 限制客户端请求在运行时可以指定提供的文件。
+- 上传的文件绝不能放在 `express.static` 所指定的公共目录中，否则它们就可能被提供给任何人。
 
-## Serve only files you intend to be public
+## 只提供你打算公开的文件
 
-It is common for an application to serve an entire directory without requiring any authorization, for example a `public` directory containing JavaScript, HTML, or CSS files for an application's frontend. That is the intended use of passing a folder to `express.static` middleware without needing a request handler to negotiate authentication or authorization. Then the application can simply request those files by filename and path within that public directory.
+应用通常会在不要求任何授权的情况下提供整个目录，例如一个包含应用前端所用 JavaScript、HTML 或 CSS 文件的 `public` 目录。这正是将文件夹传递给 `express.static` 中间件的预期用法，无需由请求处理程序来处理身份验证或授权。之后，应用就可以直接按文件名和该公共目录中的路径请求这些文件。
 
 ```cjs title="index.cjs"
 // Serve everything under ./public, relative to this file, with no authorization in front.
@@ -24,36 +24,36 @@ app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'ignore' }));
 app.use(express.static(path.join(import.meta.dirname, 'public'), { dotfiles: 'ignore' }));
 ```
 
-Be sure when serving files and directories without authorization that you only specify those meant to be public! For example, typically you don't want to serve files or directories prefixed with a period character, such as `.env` or `.git`, known as "dotfiles." Set `dotfiles: 'ignore'` explicitly so that `express.static` responds 404 for such files.
+在不经授权提供文件和目录时，请务必只指定那些本应公开的内容！比如，你通常不希望提供以句点字符开头的文件或目录（例如 `.env` 或 `.git`），这类文件被称为“点文件”（dotfiles）。请显式设置 `dotfiles: 'ignore'`，使 `express.static` 对这类文件返回 404。
 
-NOTE: On Express 4, the default without this setting hides only dotfiles themselves and still serves files within directories that begin with a period, such as `.git/config`. Setting `dotfiles: 'ignore'` explicitly hides both. On Express 5, the default hides both files that begin with a period and all the files in directories that begin with a period.
+注意：在 Express 4 中，如果不进行此设置，默认行为只会隐藏点文件本身，但仍会提供以句点开头的目录中的文件，例如 `.git/config`。显式设置 `dotfiles: 'ignore'` 会将两者都隐藏。在 Express 5 中，默认行为会同时隐藏以句点开头的文件以及以句点开头的目录中的所有文件。
 
-Middleware runs in registration order, so an `express.static` mount registered before your authorization middleware serves its files without it. [Route patterns and middleware order](/security/route-patterns) covers that ordering.
+中间件按注册顺序运行，因此在授权中间件之前注册的 `express.static` 挂载会在不经过授权的情况下提供其文件。[路由模式与中间件顺序](/security/route-patterns)介绍了这种顺序问题。
 
-## Limit file paths for `res.sendFile()` and `res.download()`
+## 限制 `res.sendFile()` 和 `res.download()` 的文件路径
 
-The `res.sendFile()` or `res.download()` methods enable carefully-crafted user input to cause your application to send a file it should not serve for a particular request.
+`res.sendFile()` 或 `res.download()` 方法可能让精心构造的用户输入导致你的应用针对某个请求发送本不应提供的文件。
 
-There are two potential vulnerabilities:
+存在两种潜在漏洞：
 
-- Requests using [path traversal](https://community.owasp.org/attacks/Path_Traversal) by including `../` in requested filenames to walk out of the expected directory where files are stored.
-- A user requesting another user's file by guessing the filename.
+- 请求在所请求的文件名中包含 `../`，利用[路径遍历](https://community.owasp.org/attacks/Path_Traversal)跳出存储文件的预期目录。
+- 用户通过猜测文件名来请求其他用户的文件。
 
-Apply two mitigations to address these issues: Scope file paths to a root directory, and make sure your code is responsible for selecting a file instead of directly passing through a user provided path.
+采用两种缓解措施来解决这些问题：将文件路径限定在某个根目录内，并确保由你的代码负责选择文件，而不是直接传递用户提供的路径。
 
-### Set the `root` option
+### 设置 `root` 选项
 
-Both `res.sendFile()` and `res.download()` accept a `root` option that specifies a path to a directory. Without the `root` option, `res.sendFile()` requires an absolute path, while `res.download()` also accepts a relative path and resolves it against `process.cwd()`. Neither method restricts access to a specific directory when `root` is omitted. A path constructed with request data can reach any file the process can read.
+`res.sendFile()` 和 `res.download()` 都接受一个 `root` 选项，用于指定某个目录的路径。如果没有 `root` 选项，`res.sendFile()` 要求使用绝对路径，而 `res.download()` 还接受相对路径，并相对于 `process.cwd()` 进行解析。省略 `root` 时，这两个方法都不会将访问限制在特定目录内。使用请求数据构造的路径可以访问进程能够读取的任何文件。
 
-With the `root` option, Express checks that the requested path stays within that directory. This guards against `../` path traversal, but does not isolate the filesystem: a symbolic link inside `root` can still point to a file outside it. Keep links to private files out of served directories.
+设置 `root` 选项后，Express 会检查所请求的路径是否位于该目录之内。这可以防范 `../` 路径遍历，但并不能隔离文件系统：`root` 内的符号链接仍然可以指向其外部的文件。不要在提供服务的目录中放置指向私有文件的链接。
 
-When using `root`, its value must NEVER come from request data. Set it once as a constant when the application starts, either by hard-coding it into the route or reading it from configuration such as an environment variable. Set `root` to the specific directory the file lives in rather than a convenient parent because everything under `root` is reachable.
+使用 `root` 时，它的值绝不能来自请求数据。请在应用启动时将其作为常量设置一次，可以直接硬编码在路由中，也可以从环境变量等配置中读取。请将 `root` 设置为文件所在的具体目录，而不是图方便设置为某个上级目录，因为 `root` 下的所有内容都可以被访问。
 
-### Don't accept user-provided paths
+### 不要接受用户提供的路径
 
-While `root` guards against path traversal attacks, it does not guard against one user requesting a file that doesn't belong to them. A route that passes a user-controlled path directly to `res.download()` or `res.sendFile()` allows a user to guess the path of any file inside `root`. To guard against this attack, have a request name a record via an identifier instead of a file location. Your code is then responsible for resolving the identifier into a file path, as well as checking if the user is allowed to access it. This pattern also helps with path traversal. When your application no longer allows a request to specify a file path, there is no opportunity to sneak in a `../` path traversal.
+虽然 `root` 可以防范路径遍历攻击，但无法防止某个用户请求不属于自己的文件。如果路由将用户可控的路径直接传递给 `res.download()` 或 `res.sendFile()`，用户就可以猜测 `root` 内任意文件的路径。为防范这种攻击，应让请求通过标识符而不是文件位置来指定记录。然后由你的代码负责将标识符解析为文件路径，并检查该用户是否有权访问它。这种模式对防范路径遍历也有帮助。当你的应用不再允许请求指定文件路径时，就没有机会混入 `../` 路径遍历。
 
-The `root` option is still useful as a backstop in case a direct path ever makes it into the code. Express has no mechanism for this resolution step. It is the application's responsibility to implement access control.
+`root` 选项仍可作为一道后备防线，以防直接路径某天进入代码。 Express 没有提供用于此解析步骤的机制。实现访问控制是应用的责任。
 
 ```cjs title="index.cjs"
 const INVOICES_DIR = path.join(__dirname, 'invoices');
@@ -93,21 +93,21 @@ app.get('/invoices/:id', async (req, res, next) => {
 });
 ```
 
-This is the file-path case of a general rule: Do not let raw request data become a path. See [Untrusted input](/security/untrusted-input) for more information on this general rule.
+这是一条通用规则在文件路径上的体现：不要让原始请求数据成为路径。有关这条通用规则的更多信息，请参阅[不可信输入](/security/untrusted-input)。
 
-## Limit uploads and store them outside any public directory
+## 限制上传并将其存储在任何公共目录之外
 
-Take special care with file uploads. Specifically, do not place user uploads into your public directory if you have one. That can allow an attacker to upload a file with contents they control, and then have the application serve the file from its own origin, to enable [Cross Site Scripting (XSS)](https://community.owasp.org/attacks/xss/) attacks or other attacks. Instead, store uploads in a directory that isn't covered by any `express.static` mount, and serve them back through a route of your own using the identifier lookup and `root` approach described above.
+处理文件上传时要格外小心。具体来说，如果你有公共目录，不要将用户上传的文件放入其中。这可能让攻击者上传内容由其控制的文件，然后让应用从自身的源（origin）提供该文件，从而实施[跨站脚本（XSS）](https://community.owasp.org/attacks/xss/)攻击或其他攻击。相反，应将上传的文件存储在任何 `express.static` 挂载都不覆盖的目录中，并通过你自己的路由，使用上文所述的标识符查找和 `root` 方法将其返回。
 
-For files meant to be downloaded, use `res.download()` as in the example above; it sets `Content-Disposition: attachment`. A route using `res.sendFile()` can still serve uploaded HTML as active content from your application's origin, so storing files outside the public directory and checking access do not by themselves prevent XSS.
+对于用于下载的文件，请像上面的示例那样使用 `res.download()`；它会设置 `Content-Disposition: attachment`。使用 `res.sendFile()` 的路由仍可能将上传的 HTML 作为活动内容从应用的源提供出去，因此仅仅将文件存储在公共目录之外并检查访问权限，本身并不能防止 XSS。
 
-The filename a client provides for an upload is user input just like any other. To avoid collisions and security vulnerabilities, don't use the user input as the name of the file on disk. For example, if two users each upload an `invoice.pdf`, then the second one overwrites the first. Also a client-provided name can contain path separators or `../` that a custom storage setup would write out to disk. Use [multer middleware](/resources/middleware/multer) to handle this for you. It gives each uploaded file a random name by default. The mistake to watch for is a custom `filename` function that passes `file.originalname` through unchanged.
+客户端为上传文件提供的文件名和其他任何输入一样，都是用户输入。为避免冲突和安全漏洞，不要将用户输入用作磁盘上的文件名。例如，如果两个用户各自上传了一个 `invoice.pdf`，第二个就会覆盖第一个。此外，客户端提供的名称可能包含路径分隔符或 `../`，而自定义存储配置会将其原样写入磁盘。使用 [multer 中间件](/resources/middleware/multer)可以替你处理这个问题。默认情况下，它会为每个上传的文件生成一个随机名称。需要警惕的错误是自定义的 `filename` 函数原封不动地传递 `file.originalname`。
 
-Uploads should also have a limit on their size and on how many can be sent in a single request, otherwise a single client can fill up your disk, or your memory if that is where uploads are kept. With multer those are the `limits.fileSize` and `limits.files` options. For the limits on other kinds of request, see [Resource exhaustion](/security/resource-exhaustion).
+上传还应限制文件大小以及单个请求中可发送的文件数量，否则单个客户端就可能占满你的磁盘，或者在上传内容保存在内存中时占满你的内存。在 multer 中，对应的是 `limits.fileSize` 和 `limits.files` 选项。有关其他类型请求的限制，请参阅[资源耗尽](/security/resource-exhaustion)。
 
 ## 相关内容
 
-- [Serving static files](/starter/static-files)
-- [`serve-static` middleware](/resources/middleware/serve-static)
-- [`multer` middleware](/resources/middleware/multer)
-- [`express.static`](/api/express/#expressstatic), [`res.sendFile()`](/api/response#ressendfile), and [`res.download()`](/api/response#resdownload) in the API reference
+- [提供静态文件服务](/starter/static-files)
+- [`serve-static` 中间件](/resources/middleware/serve-static)
+- [`multer` 中间件](/resources/middleware/multer)
+- API 参考中的 [`express.static`](/api/express/#expressstatic)、[`res.sendFile()`](/api/response#ressendfile) 和 [`res.download()`](/api/response#resdownload)

@@ -1,18 +1,18 @@
 ---
 title: Service de fichiers
-description: Keep `express.static` to files meant for everyone, let your code choose which file a request gets, and keep uploads out of both.
+description: Réservez `express.static` aux fichiers destinés à tout le monde, laissez votre code choisir le fichier que reçoit une requête, et tenez les fichiers téléversés à l'écart des deux.
 draft: true
 ---
 
-Follow these three important guidelines when serving static files:
+Suivez ces trois règles importantes lorsque vous servez des fichiers statiques :
 
-- ALL files in the directory specified by `express.static` are meant to be public.
-- Limit the files that client requests can specify to serve at runtime.
-- Uploaded files are NOT placed in the public directory specified by `express.static`, where they can then be served to anyone.
+- TOUS les fichiers du répertoire indiqué à `express.static` sont destinés à être publics.
+- Limitez les fichiers que les requêtes des clients peuvent désigner pour être servis à l'exécution.
+- Les fichiers téléversés ne sont PAS placés dans le répertoire public indiqué à `express.static`, où ils pourraient alors être servis à n'importe qui.
 
-## Serve only files you intend to be public
+## Ne servir que les fichiers destinés à être publics
 
-It is common for an application to serve an entire directory without requiring any authorization, for example a `public` directory containing JavaScript, HTML, or CSS files for an application's frontend. That is the intended use of passing a folder to `express.static` middleware without needing a request handler to negotiate authentication or authorization. Then the application can simply request those files by filename and path within that public directory.
+Il est courant qu'une application serve un répertoire entier sans exiger aucune autorisation, par exemple un répertoire `public` contenant les fichiers JavaScript, HTML ou CSS du frontend d'une application. C'est l'usage prévu lorsque l'on passe un dossier au middleware `express.static`, sans avoir besoin d'un gestionnaire de requête pour gérer l'authentification ou l'autorisation. L'application peut alors simplement demander ces fichiers par leur nom et leur chemin au sein de ce répertoire public.
 
 ```cjs title="index.cjs"
 // Serve everything under ./public, relative to this file, with no authorization in front.
@@ -24,36 +24,36 @@ app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'ignore' }));
 app.use(express.static(path.join(import.meta.dirname, 'public'), { dotfiles: 'ignore' }));
 ```
 
-Be sure when serving files and directories without authorization that you only specify those meant to be public! For example, typically you don't want to serve files or directories prefixed with a period character, such as `.env` or `.git`, known as "dotfiles." Set `dotfiles: 'ignore'` explicitly so that `express.static` responds 404 for such files.
+Lorsque vous servez des fichiers et des répertoires sans autorisation, veillez à n'indiquer que ceux qui sont destinés à être publics ! Par exemple, vous ne voulez généralement pas servir les fichiers ou répertoires dont le nom commence par un point, comme `.env` ou `.git`, appelés « dotfiles ». Définissez explicitement `dotfiles: 'ignore'` pour que `express.static` réponde 404 pour ces fichiers.
 
-NOTE: On Express 4, the default without this setting hides only dotfiles themselves and still serves files within directories that begin with a period, such as `.git/config`. Setting `dotfiles: 'ignore'` explicitly hides both. On Express 5, the default hides both files that begin with a period and all the files in directories that begin with a period.
+REMARQUE : dans Express 4, la valeur par défaut, sans ce paramètre, ne masque que les dotfiles eux-mêmes et sert encore les fichiers situés dans des répertoires dont le nom commence par un point, comme `.git/config`. Définir explicitement `dotfiles: 'ignore'` masque les deux. Dans Express 5, la valeur par défaut masque à la fois les fichiers dont le nom commence par un point et tous les fichiers situés dans des répertoires dont le nom commence par un point.
 
-Middleware runs in registration order, so an `express.static` mount registered before your authorization middleware serves its files without it. [Route patterns and middleware order](/security/route-patterns) covers that ordering.
+Les middlewares s'exécutent dans l'ordre de leur enregistrement : un montage `express.static` enregistré avant votre middleware d'autorisation sert donc ses fichiers sans passer par celui-ci. [Modèles de routes et ordre des middlewares](/security/route-patterns) traite de cet ordre.
 
-## Limit file paths for `res.sendFile()` and `res.download()`
+## Limiter les chemins de fichiers pour `res.sendFile()` et `res.download()`
 
-The `res.sendFile()` or `res.download()` methods enable carefully-crafted user input to cause your application to send a file it should not serve for a particular request.
+Avec les méthodes `res.sendFile()` ou `res.download()`, une entrée utilisateur soigneusement construite peut amener votre application à envoyer un fichier qu'elle ne devrait pas servir pour une requête donnée.
 
-There are two potential vulnerabilities:
+Il existe deux vulnérabilités potentielles :
 
-- Requests using [path traversal](https://community.owasp.org/attacks/Path_Traversal) by including `../` in requested filenames to walk out of the expected directory where files are stored.
-- A user requesting another user's file by guessing the filename.
+- Des requêtes qui utilisent la [traversée de répertoires](https://community.owasp.org/attacks/Path_Traversal) en incluant `../` dans les noms de fichiers demandés pour sortir du répertoire prévu où sont stockés les fichiers.
+- Un utilisateur qui demande le fichier d'un autre utilisateur en devinant son nom.
 
-Apply two mitigations to address these issues: Scope file paths to a root directory, and make sure your code is responsible for selecting a file instead of directly passing through a user provided path.
+Appliquez deux mesures d'atténuation pour remédier à ces problèmes : limitez les chemins de fichiers à un répertoire racine, et assurez-vous que c'est votre code qui sélectionne le fichier, au lieu de transmettre directement un chemin fourni par l'utilisateur.
 
-### Set the `root` option
+### Définir l'option `root`
 
-Both `res.sendFile()` and `res.download()` accept a `root` option that specifies a path to a directory. Without the `root` option, `res.sendFile()` requires an absolute path, while `res.download()` also accepts a relative path and resolves it against `process.cwd()`. Neither method restricts access to a specific directory when `root` is omitted. A path constructed with request data can reach any file the process can read.
+`res.sendFile()` et `res.download()` acceptent toutes deux une option `root` qui indique le chemin d'un répertoire. Sans l'option `root`, `res.sendFile()` exige un chemin absolu, tandis que `res.download()` accepte aussi un chemin relatif et le résout par rapport à `process.cwd()`. Aucune des deux méthodes ne restreint l'accès à un répertoire précis lorsque `root` est omis. Un chemin construit à partir des données de la requête peut atteindre n'importe quel fichier que le processus peut lire.
 
-With the `root` option, Express checks that the requested path stays within that directory. This guards against `../` path traversal, but does not isolate the filesystem: a symbolic link inside `root` can still point to a file outside it. Keep links to private files out of served directories.
+Avec l'option `root`, Express vérifie que le chemin demandé reste à l'intérieur de ce répertoire. Cela protège contre la traversée de répertoires via `../`, mais n'isole pas le système de fichiers : un lien symbolique situé dans `root` peut toujours pointer vers un fichier extérieur à celui-ci. Ne placez pas de liens vers des fichiers privés dans les répertoires servis.
 
-When using `root`, its value must NEVER come from request data. Set it once as a constant when the application starts, either by hard-coding it into the route or reading it from configuration such as an environment variable. Set `root` to the specific directory the file lives in rather than a convenient parent because everything under `root` is reachable.
+Lorsque vous utilisez `root`, sa valeur ne doit JAMAIS provenir des données de la requête. Définissez-la une seule fois, sous forme de constante, au démarrage de l'application, soit en l'inscrivant en dur dans la route, soit en la lisant depuis la configuration, par exemple une variable d'environnement. Définissez `root` sur le répertoire précis où se trouve le fichier plutôt que sur un répertoire parent commode, car tout ce qui se trouve sous `root` est accessible.
 
-### Don't accept user-provided paths
+### Ne pas accepter de chemins fournis par l'utilisateur
 
-While `root` guards against path traversal attacks, it does not guard against one user requesting a file that doesn't belong to them. A route that passes a user-controlled path directly to `res.download()` or `res.sendFile()` allows a user to guess the path of any file inside `root`. To guard against this attack, have a request name a record via an identifier instead of a file location. Your code is then responsible for resolving the identifier into a file path, as well as checking if the user is allowed to access it. This pattern also helps with path traversal. When your application no longer allows a request to specify a file path, there is no opportunity to sneak in a `../` path traversal.
+Si `root` protège contre les attaques par traversée de répertoires, il ne protège pas contre un utilisateur qui demande un fichier qui ne lui appartient pas. Une route qui transmet directement un chemin contrôlé par l'utilisateur à `res.download()` ou `res.sendFile()` permet à un utilisateur de deviner le chemin de n'importe quel fichier situé dans `root`. Pour vous protéger contre cette attaque, faites en sorte qu'une requête désigne un enregistrement au moyen d'un identifiant plutôt que d'un emplacement de fichier. Votre code est alors chargé de résoudre l'identifiant en chemin de fichier, ainsi que de vérifier si l'utilisateur est autorisé à y accéder. Ce modèle aide également contre la traversée de répertoires. Lorsque votre application ne permet plus à une requête d'indiquer un chemin de fichier, il n'y a plus aucune possibilité d'y glisser un `../`.
 
-The `root` option is still useful as a backstop in case a direct path ever makes it into the code. Express has no mechanism for this resolution step. It is the application's responsibility to implement access control.
+L'option `root` reste utile comme filet de sécurité au cas où un chemin direct se retrouverait un jour dans le code. Express ne dispose d'aucun mécanisme pour cette étape de résolution. C'est à l'application qu'il incombe de mettre en œuvre le contrôle d'accès.
 
 ```cjs title="index.cjs"
 const INVOICES_DIR = path.join(__dirname, 'invoices');
@@ -93,21 +93,21 @@ app.get('/invoices/:id', async (req, res, next) => {
 });
 ```
 
-This is the file-path case of a general rule: Do not let raw request data become a path. See [Untrusted input](/security/untrusted-input) for more information on this general rule.
+Il s'agit du cas des chemins de fichiers d'une règle générale : ne laissez pas des données brutes de la requête devenir un chemin. Consultez [Entrées non fiables](/security/untrusted-input) pour en savoir plus sur cette règle générale.
 
-## Limit uploads and store them outside any public directory
+## Limiter les téléversements et les stocker en dehors de tout répertoire public
 
-Take special care with file uploads. Specifically, do not place user uploads into your public directory if you have one. That can allow an attacker to upload a file with contents they control, and then have the application serve the file from its own origin, to enable [Cross Site Scripting (XSS)](https://community.owasp.org/attacks/xss/) attacks or other attacks. Instead, store uploads in a directory that isn't covered by any `express.static` mount, and serve them back through a route of your own using the identifier lookup and `root` approach described above.
+Soyez particulièrement attentif aux téléversements de fichiers. Plus précisément, ne placez pas les fichiers téléversés par les utilisateurs dans votre répertoire public, si vous en avez un. Cela peut permettre à un attaquant de téléverser un fichier dont il contrôle le contenu, puis d'amener l'application à servir ce fichier depuis sa propre origine, ce qui ouvre la voie à des attaques de [Cross Site Scripting (XSS)](https://community.owasp.org/attacks/xss/) ou à d'autres attaques. Stockez plutôt les fichiers téléversés dans un répertoire qui n'est couvert par aucun montage `express.static`, et renvoyez-les au moyen de votre propre route, en utilisant la recherche par identifiant et l'option `root` décrites ci-dessus.
 
-For files meant to be downloaded, use `res.download()` as in the example above; it sets `Content-Disposition: attachment`. A route using `res.sendFile()` can still serve uploaded HTML as active content from your application's origin, so storing files outside the public directory and checking access do not by themselves prevent XSS.
+Pour les fichiers destinés à être téléchargés, utilisez `res.download()` comme dans l'exemple ci-dessus ; cette méthode définit `Content-Disposition: attachment`. Une route qui utilise `res.sendFile()` peut toujours servir du HTML téléversé en tant que contenu actif depuis l'origine de votre application : stocker les fichiers en dehors du répertoire public et vérifier les accès ne suffit donc pas, à soi seul, à empêcher le XSS.
 
-The filename a client provides for an upload is user input just like any other. To avoid collisions and security vulnerabilities, don't use the user input as the name of the file on disk. For example, if two users each upload an `invoice.pdf`, then the second one overwrites the first. Also a client-provided name can contain path separators or `../` that a custom storage setup would write out to disk. Use [multer middleware](/resources/middleware/multer) to handle this for you. It gives each uploaded file a random name by default. The mistake to watch for is a custom `filename` function that passes `file.originalname` through unchanged.
+Le nom de fichier qu'un client fournit lors d'un téléversement est une entrée utilisateur comme une autre. Pour éviter les collisions et les vulnérabilités de sécurité, n'utilisez pas l'entrée utilisateur comme nom du fichier sur le disque. Par exemple, si deux utilisateurs téléversent chacun un fichier `invoice.pdf`, le second écrase le premier. De plus, un nom fourni par le client peut contenir des séparateurs de chemin ou `../` qu'une configuration de stockage personnalisée écrirait sur le disque. Utilisez le [middleware multer](/resources/middleware/multer) pour gérer cela à votre place. Il attribue par défaut un nom aléatoire à chaque fichier téléversé. L'erreur à surveiller est une fonction `filename` personnalisée qui transmet `file.originalname` sans le modifier.
 
-Uploads should also have a limit on their size and on how many can be sent in a single request, otherwise a single client can fill up your disk, or your memory if that is where uploads are kept. With multer those are the `limits.fileSize` and `limits.files` options. For the limits on other kinds of request, see [Resource exhaustion](/security/resource-exhaustion).
+Les téléversements doivent aussi être limités en taille et en nombre de fichiers envoyés dans une même requête, sinon un seul client peut remplir votre disque, ou votre mémoire si c'est là que les fichiers téléversés sont conservés. Avec multer, ce sont les options `limits.fileSize` et `limits.files`. Pour les limites applicables aux autres types de requêtes, consultez [Épuisement des ressources](/security/resource-exhaustion).
 
 ## Voir aussi
 
-- [Serving static files](/starter/static-files)
-- [`serve-static` middleware](/resources/middleware/serve-static)
-- [`multer` middleware](/resources/middleware/multer)
-- [`express.static`](/api/express/#expressstatic), [`res.sendFile()`](/api/response#ressendfile), and [`res.download()`](/api/response#resdownload) in the API reference
+- [Servir des fichiers statiques](/starter/static-files)
+- [Middleware `serve-static`](/resources/middleware/serve-static)
+- [Middleware `multer`](/resources/middleware/multer)
+- [`express.static`](/api/express/#expressstatic), [`res.sendFile()`](/api/response#ressendfile) et [`res.download()`](/api/response#resdownload) dans la référence de l'API

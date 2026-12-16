@@ -1,20 +1,20 @@
 ---
 title: Nicht vertrauenswürdige Eingaben
-description: Check request data before your application uses it, and limit what that data is allowed to decide.
+description: Prüfen Sie Anfragedaten, bevor Ihre Anwendung sie verwendet, und begrenzen Sie, worüber diese Daten entscheiden dürfen.
 draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
 
-Clients control request values, their types, and their keys. Express parses that request and presents it to your application. Your application must decide what the request means, whether the values are valid, and if they are even safe to process. **Never assume request data is innocent**, nor that Express prevents passing dangerous inputs into its APIs.
+Clients kontrollieren die Werte einer Anfrage, deren Typen und deren Schlüssel. Express parst diese Anfrage und stellt sie Ihrer Anwendung bereit. Ihre Anwendung muss entscheiden, was die Anfrage bedeutet, ob die Werte gültig sind und ob sie überhaupt sicher verarbeitet werden können. **Gehen Sie niemals davon aus, dass Anfragedaten harmlos sind**, und auch nicht, dass Express verhindert, dass gefährliche Eingaben an seine APIs übergeben werden.
 
-Most applications require some kind of request data, but you should never trust it. You must decide what data is valid, what the data is allowed to decide, and then enforce those constraints when your application processes it.
+Die meisten Anwendungen benötigen in irgendeiner Form Anfragedaten, aber Sie sollten ihnen niemals vertrauen. Sie müssen entscheiden, welche Daten gültig sind und worüber die Daten entscheiden dürfen, und diese Einschränkungen dann durchsetzen, wenn Ihre Anwendung die Daten verarbeitet.
 
-## Validate the type and shape of all request values before use
+## Typ und Struktur aller Anfragewerte vor der Verwendung validieren
 
-Before using any request values, check that they have the type and shape your code expects. Express does not guarantee the shape or type of data that arrives on a request. This applies to `req.query`, `req.body`, `req.params`, cookies, and headers.
+Prüfen Sie vor der Verwendung von Anfragewerten, ob sie den Typ und die Struktur haben, die Ihr Code erwartet. Express garantiert weder die Struktur noch den Typ der Daten, die mit einer Anfrage eintreffen. Das gilt für `req.query`, `req.body`, `req.params`, Cookies und Header.
 
-For example, consider this `/search` route. If the client sends a query string `?q=a&q=b` then `req.query.q` is an array `['a', 'b']`. The `.trim()` call throws a `TypeError: req.query.q.trim is not a function` and the request fails.
+Betrachten Sie zum Beispiel diese Route `/search`. Wenn der Client den Query-String `?q=a&q=b` sendet, ist `req.query.q` ein Array `['a', 'b']`. Der Aufruf von `.trim()` löst einen `TypeError: req.query.q.trim is not a function` aus, und die Anfrage schlägt fehl.
 
 ```js
 app.get('/search', (req, res) => {
@@ -23,9 +23,9 @@ app.get('/search', (req, res) => {
 });
 ```
 
-Bailing out with a request error is the best-case scenario for a failure like this.
+Ein Abbruch mit einem Anfragefehler ist bei einem solchen Fehler noch der günstigste Fall.
 
-The real trouble can happen when an unexpected value or type passes through silently. Consider a route that expects an `id` to be present in the request body, but does not validate the shape or type of the value:
+Richtig problematisch kann es werden, wenn ein unerwarteter Wert oder Typ unbemerkt durchgereicht wird. Betrachten Sie eine Route, die erwartet, dass im Request-Body eine `id` vorhanden ist, aber weder die Struktur noch den Typ des Werts validiert:
 
 ```js
 app.post('/profile', async (req, res) => {
@@ -38,17 +38,17 @@ app.post('/profile', async (req, res) => {
 });
 ```
 
-The client can send a request with a body that contains an `id` field, but whose value is an object:
+Der Client kann eine Anfrage mit einem Body senden, der ein Feld `id` enthält, dessen Wert jedoch ein Objekt ist:
 
 ```json
 { "id": { "$ne": null } }
 ```
 
-The route checks that the request contained a truthy `id` field. It then passes the object to your database driver, which could interpret the object as a query to return all users whose `id` does not equal `null` and return all users in your database (for example, MongoDB does this). Your code ensured that an `id` was present but did not validate that `id` was a string.
+Die Route prüft, ob die Anfrage ein truthy `id`-Feld enthielt. Anschließend übergibt sie das Objekt an Ihren Datenbanktreiber, der das Objekt als Abfrage nach allen Benutzern interpretieren könnte, deren `id` ungleich `null` ist, und so alle Benutzer in Ihrer Datenbank zurückgibt (MongoDB verhält sich beispielsweise so). Ihr Code hat sichergestellt, dass eine `id` vorhanden war, aber nicht validiert, dass `id` ein String war.
 
-That is why it is important to validate both the type and shape of the content of data received from requests.
+Deshalb ist es wichtig, sowohl den Typ als auch die Struktur der Daten zu validieren, die Sie mit Anfragen erhalten.
 
-Your application can perform validation in custom code, but consider using a dedicated validation library such as [zod](https://www.npmjs.com/package/zod), [Valibot](https://www.npmjs.com/package/valibot), or [Joi](https://www.npmjs.com/package/joi) to define and validate a schema for request data. These are third-party packages that the Express project does not maintain. The example below uses zod.
+Ihre Anwendung kann die Validierung in eigenem Code durchführen, aber ziehen Sie eine spezielle Validierungsbibliothek wie [zod](https://www.npmjs.com/package/zod), [Valibot](https://www.npmjs.com/package/valibot) oder [Joi](https://www.npmjs.com/package/joi) in Betracht, um ein Schema für Anfragedaten zu definieren und zu validieren. Dabei handelt es sich um Pakete von Drittanbietern, die nicht vom Express-Projekt gepflegt werden. Das folgende Beispiel verwendet zod.
 
 ```js
 const { z } = require('zod');
@@ -76,32 +76,32 @@ app.post('/profile', async (req, res) => {
 });
 ```
 
-Reject requests with invalid data with a [400 error](https://developer.mozilla.org/docs/Web/HTTP/Reference/Status/400), telling the client to fix the mistake. Once the request data is validated the rest of the handler should use the validated data instead of the raw request data.
+Lehnen Sie Anfragen mit ungültigen Daten mit einem [400-Fehler](https://developer.mozilla.org/docs/Web/HTTP/Reference/Status/400) ab, der dem Client mitteilt, dass er den Fehler beheben muss. Sobald die Anfragedaten validiert sind, sollte der restliche Handler die validierten Daten statt der rohen Anfragedaten verwenden.
 
-## Choose your `query parser` setting and `urlencoded` `extended` option on purpose
+## Einstellung `query parser` und Option `extended` von `urlencoded` bewusst wählen
 
-Express has an application-level [`query parser` setting](/api/application/#application-settings) that affects query string parsing and an `extended` option for [`express.urlencoded()`](/api/express/#expressurlencoded) for parsing form bodies. Ensure you understand your settings for these query parser options. Each has a simple mode and an extended mode.
+Express hat eine anwendungsweite [Einstellung `query parser`](/api/application/#application-settings), die das Parsen von Query-Strings beeinflusst, und eine Option `extended` für [`express.urlencoded()`](/api/express/#expressurlencoded) zum Parsen von Formular-Bodys. Stellen Sie sicher, dass Sie Ihre Einstellungen für diese Query-Parser-Optionen verstehen. Jede hat einen einfachen und einen erweiterten Modus.
 
-The query parser default settings changed from Express 4 to 5:
+Die Standardeinstellungen des Query-Parsers haben sich von Express 4 zu Express 5 geändert:
 
-- Express 5 defaults to the simple option for both.
-- Express 4 defaults to `extended`, which allows clients to send objects and nested structures.
+- Express 5 verwendet für beide standardmäßig die einfache Option.
+- Express 4 verwendet standardmäßig `extended`, wodurch Clients Objekte und verschachtelte Strukturen senden können.
 
-| Request               | Extended (Express 4 default) | Simple (Express 5 default) |
-| --------------------- | ---------------------------- | -------------------------- |
-| `?id=1`               | `'1'`                        | `'1'`                      |
-| `?id=1&id=2`          | `['1', '2']`                 | `['1', '2']`               |
-| `?id[]=1`             | `['1']`                      | `id` is `undefined`        |
-| `?id[$ne]=x`          | `{ $ne: 'x' }`               | `id` is `undefined`        |
-| form body `id[$ne]=x` | `{ $ne: 'x' }`               | `id` is `undefined`        |
+| Anfrage                   | Extended (Standard in Express 4) | Simple (Standard in Express 5) |
+| ------------------------- | -------------------------------- | ------------------------------ |
+| `?id=1`                   | `'1'`                            | `'1'`                          |
+| `?id=1&id=2`              | `['1', '2']`                     | `['1', '2']`                   |
+| `?id[]=1`                 | `['1']`                          | `id` ist `undefined`           |
+| `?id[$ne]=x`              | `{ $ne: 'x' }`                   | `id` ist `undefined`           |
+| Formular-Body `id[$ne]=x` | `{ $ne: 'x' }`                   | `id` ist `undefined`           |
 
-With the Express 4 default of extended, `?id[$ne]=x` is parsed as an object, the same kind of value as in the [validation example above](#validate-the-type-and-shape-of-all-request-values-before-use).
+Mit dem Express-4-Standard extended wird `?id[$ne]=x` als Objekt geparst, also als dieselbe Art von Wert wie im [Validierungsbeispiel oben](#typ-und-struktur-aller-anfragewerte-vor-der-verwendung-validieren).
 
-Nested data only arrives when field names use bracket syntax, such as `user[name]`, so most applications don't need the capability to parse it. Using the simple parser setting makes their outputs more predictable. However, the extended option enables you to support more complex data structures.
+Verschachtelte Daten kommen nur an, wenn Feldnamen die Klammersyntax verwenden, etwa `user[name]`, daher brauchen die meisten Anwendungen diese Fähigkeit zum Parsen nicht. Mit der einfachen Parser-Einstellung werden die Ergebnisse vorhersehbarer. Die Option extended ermöglicht es Ihnen jedoch, komplexere Datenstrukturen zu unterstützen.
 
-The point here is to fully understand your application's parser settings, and deviate from the default only if necessary. The simple option eliminates the need to parse nested objects, and ensures a smaller set of possible output types. It does not replace validation: A repeated key is an array in either mode, and JSON bodies can contain any type regardless of these settings.
+Entscheidend ist, die Parser-Einstellungen Ihrer Anwendung vollständig zu verstehen und nur bei Bedarf vom Standard abzuweichen. Die einfache Option macht das Parsen verschachtelter Objekte überflüssig und sorgt für eine kleinere Menge möglicher Ausgabetypen. Sie ersetzt keine Validierung: Ein wiederholter Schlüssel ergibt in beiden Modi ein Array, und JSON-Bodys können unabhängig von diesen Einstellungen jeden Typ enthalten.
 
-If you're on Express 4 still and your clients don't need nesting, consider opting into the Express 5 simple defaults:
+Wenn Sie noch Express 4 verwenden und Ihre Clients keine Verschachtelung benötigen, sollten Sie die einfachen Standardeinstellungen von Express 5 übernehmen:
 
 ```js
 // Express 4: opt in to the Express 5 defaults
@@ -109,28 +109,28 @@ app.set('query parser', 'simple');
 app.use(express.urlencoded({ extended: false }));
 ```
 
-Extended parsing also has limits on depth and parameter count. See [resource exhaustion](/security/resource-exhaustion).
+Erweitertes Parsen hat außerdem Limits für die Tiefe und die Anzahl der Parameter. Siehe [Ressourcenerschöpfung](/security/resource-exhaustion).
 
-## Build file paths, redirect targets, and shell arguments only from values your code defined
+## Dateipfade, Weiterleitungsziele und Shell-Argumente nur aus Werten erstellen, die Ihr Code definiert hat
 
-Do not pass request-derived values directly to sensitive APIs, such as `res.redirect()`, `res.sendFile()`, `res.download()`, and _especially_ not Node's [`child_process`](https://nodejs.org/api/child_process.html) APIs. Doing so hands control over to the client.
+Übergeben Sie aus Anfragen abgeleitete Werte nicht direkt an sensible APIs wie `res.redirect()`, `res.sendFile()`, `res.download()` und _schon gar nicht_ an die [`child_process`](https://nodejs.org/api/child_process.html)-APIs von Node. Damit geben Sie die Kontrolle an den Client ab.
 
-For example, an application that doesn't check a redirect destination sourced from request data is open to an [open redirect](https://community.owasp.org/attacks/open_redirect) attack. `res.redirect()` sends the value you give it as the `Location` header and does not check where it points. It is _your_ responsibility to check the destination first.
+Eine Anwendung, die ein aus Anfragedaten stammendes Weiterleitungsziel nicht prüft, ist zum Beispiel anfällig für einen [Open-Redirect](https://community.owasp.org/attacks/open_redirect)-Angriff. `res.redirect()` sendet den übergebenen Wert als `Location`-Header und prüft nicht, wohin er verweist. Es liegt in _Ihrer_ Verantwortung, das Ziel vorher zu prüfen.
 
 ```js
 //... inside a login route handler
 res.redirect(req.query.next); // DANGEROUS!
 ```
 
-In this case, an attacker can send someone a link to your login page with their own site as the destination:
+In diesem Fall kann ein Angreifer jemandem einen Link zu Ihrer Login-Seite senden, mit seiner eigenen Website als Ziel:
 
 ```txt
 https://app.example.com/login?next=https://evil.example/login
 ```
 
-The link shows your domain, so the victim trusts it. After they log in, your application redirects them to the attacker's page, which can imitate yours and ask for their password again.
+Der Link zeigt Ihre Domain, daher vertraut das Opfer ihm. Nach der Anmeldung leitet Ihre Anwendung das Opfer auf die Seite des Angreifers weiter, die Ihre Seite imitieren und erneut nach dem Passwort fragen kann.
 
-To protect against this kind of attack, define a list of allowed destinations from which requests must select.
+Um sich gegen diese Art von Angriff zu schützen, definieren Sie eine Liste zulässiger Ziele, aus denen Anfragen auswählen müssen.
 
 ```js
 const AFTER_LOGIN = ['/dashboard', '/profile'];
@@ -140,23 +140,23 @@ const next = AFTER_LOGIN.includes(req.query.next) ? req.query.next : '/';
 res.redirect(next);
 ```
 
-Take an allowlist approach instead of a blocklist: List the allowed values and check if the input matches one of them before using it.
+Verwenden Sie eine Allowlist statt einer Blocklist: Listen Sie die zulässigen Werte auf und prüfen Sie vor der Verwendung, ob die Eingabe einem davon entspricht.
 
-The same applies to file paths: when a request value decides which file `res.sendFile()` or `res.download()` sends, [set `root` and allowlist the path](/security/serving-files#limit-file-paths-for-ressendfile-and-resdownload).
+Dasselbe gilt für Dateipfade: Wenn ein Anfragewert entscheidet, welche Datei `res.sendFile()` oder `res.download()` sendet, [setzen Sie `root` und gleichen Sie den Pfad mit einer Allowlist ab](/security/serving-files#dateipfade-für-ressendfile-und-resdownload-begrenzen).
 
-The same applies to the other response methods where a request value can make a decision, such as the view name passed to `res.render()`. See [Choose views, redirect targets, and headers in your code, not from the request](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request).
+Dasselbe gilt für die anderen Response-Methoden, bei denen ein Anfragewert eine Entscheidung treffen kann, etwa für den an `res.render()` übergebenen View-Namen. Siehe [Views, Weiterleitungsziele und Header im Code wählen, nicht anhand der Anfrage](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request).
 
 <Alert type="warning">
 
-Node's [`child_process`](https://nodejs.org/api/child_process.html) APIs are not part of Express, but they carry an extremely high risk of remote code execution (RCE) because they can let the client [run commands on your server](https://community.owasp.org/attacks/Command_Injection). Keep request data out of `exec()`, `execFile()`, and `spawn()` entirely. If a request must affect a command that is run on your server, let it only select among values your code defines.
+Die [`child_process`](https://nodejs.org/api/child_process.html)-APIs von Node sind nicht Teil von Express, bergen aber ein extrem hohes Risiko für Remote Code Execution (RCE), weil sie es dem Client ermöglichen können, [Befehle auf Ihrem Server auszuführen](https://community.owasp.org/attacks/Command_Injection). Halten Sie Anfragedaten vollständig aus `exec()`, `execFile()` und `spawn()` heraus. Wenn eine Anfrage einen Befehl beeinflussen muss, der auf Ihrem Server ausgeführt wird, lassen Sie sie nur zwischen Werten auswählen, die Ihr Code definiert.
 
 </Alert>
 
-## Copy request fields by name
+## Anfragefelder nach Namen kopieren
 
-Intentionally choose which fields from a client-supplied object that your code operates on or sends elsewhere. Do not mass copy client-supplied objects into your own objects.
+Wählen Sie bewusst aus, mit welchen Feldern eines vom Client gelieferten Objekts Ihr Code arbeitet oder welche er weitergibt. Kopieren Sie vom Client gelieferte Objekte nicht pauschal in Ihre eigenen Objekte.
 
-Consider a naive route that updates a user's record by spreading the JSON body the request supplied:
+Betrachten Sie eine naive Route, die den Datensatz eines Benutzers aktualisiert, indem sie den von der Anfrage gelieferten JSON-Body per Spread-Syntax übernimmt:
 
 ```js
 app.post('/users/:id', async (req, res) => {
@@ -166,7 +166,7 @@ app.post('/users/:id', async (req, res) => {
 });
 ```
 
-A client can send fields the route wasn't expecting:
+Ein Client kann Felder senden, die die Route nicht erwartet hat:
 
 ```json
 {
@@ -177,9 +177,9 @@ A client can send fields the route wasn't expecting:
 }
 ```
 
-This route is dangerous because it lets the client decide what is sent to the database. The application should make that decision.
+Diese Route ist gefährlich, weil sie den Client entscheiden lässt, was an die Datenbank gesendet wird. Diese Entscheidung sollte die Anwendung treffen.
 
-Instead, be explicit about the request properties that you pass elsewhere or copy into an object.
+Geben Sie stattdessen explizit an, welche Request-Eigenschaften Sie weitergeben oder in ein Objekt kopieren.
 
 ```js
 app.post('/users/:id', async (req, res) => {
@@ -190,12 +190,12 @@ app.post('/users/:id', async (req, res) => {
 });
 ```
 
-Explicitly picking fields (as above) or having [route-level input validation](#validate-the-type-and-shape-of-all-request-values-before-use) that drops unknown fields are two different approaches with the same end result: Omit fields that the route doesn't expect before operating on them or passing them elsewhere. Either approach ensures that you, not the client, decide what those fields are.
+Felder explizit auszuwählen (wie oben) oder eine [Eingabevalidierung auf Routenebene](#typ-und-struktur-aller-anfragewerte-vor-der-verwendung-validieren) zu verwenden, die unbekannte Felder verwirft, sind zwei unterschiedliche Ansätze mit demselben Ergebnis: Felder, die die Route nicht erwartet, werden weggelassen, bevor mit ihnen gearbeitet wird oder sie weitergegeben werden. Beide Ansätze stellen sicher, dass Sie und nicht der Client entscheiden, um welche Felder es sich handelt.
 
-Copying fields by name also protects against [prototype pollution](https://developer.mozilla.org/docs/Web/Security/Attacks/Prototype_pollution). A JSON body can contain a key named `__proto__`, and code that deep merges the body into another object can end up changing every object in your application. When you copy fields by name, a key you did not ask for is never read.
+Das Kopieren von Feldern nach Namen schützt außerdem vor [Prototype Pollution](https://developer.mozilla.org/docs/Web/Security/Attacks/Prototype_pollution). Ein JSON-Body kann einen Schlüssel namens `__proto__` enthalten, und Code, der den Body per Deep Merge in ein anderes Objekt übernimmt, kann am Ende jedes Objekt in Ihrer Anwendung verändern. Wenn Sie Felder nach Namen kopieren, wird ein Schlüssel, den Sie nicht angefordert haben, nie gelesen.
 
 ## Verwandte Themen
 
-- [`req.body`](/api/request#reqbody), [`req.query`](/api/request#reqquery), and [`req.params`](/api/request#reqparams) in the API reference
-- [`express.json()`](/api/express/#expressjson) and [`express.urlencoded()`](/api/express/#expressurlencoded) in the API reference
-- [Moving to Express 5: `req.query`](/guide/migrating-5#reqquery)
+- [`req.body`](/api/request#reqbody), [`req.query`](/api/request#reqquery) und [`req.params`](/api/request#reqparams) in der API-Referenz
+- [`express.json()`](/api/express/#expressjson) und [`express.urlencoded()`](/api/express/#expressurlencoded) in der API-Referenz
+- [Umstieg auf Express 5: `req.query`](/guide/migrating-5#reqquery)
