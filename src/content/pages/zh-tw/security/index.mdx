@@ -43,9 +43,10 @@ Express 專案透過持續的安全性審查、弱點回報與修正，為其自
 
 ## 不受信任的輸入
 
-- 來自 `req.body`、`req.query`、`req.params`、標頭與 Cookie 的每個值，是否都[在使用前經過驗證](/security/untrusted-input)？
-- 您是否刻意選擇了 [`query parser` 設定與 `urlencoded` 的 `extended` 選項](/security/untrusted-input)？
-- 檔案路徑、重新導向目標與 shell 引數是否[只用允許清單中的值建構](/security/untrusted-input)？
+- Is every value from `req.body`, `req.query`, `req.params`, headers, and cookies [validated before use](/security/untrusted-input#validate-the-type-and-shape-of-all-request-values-before-use)?
+- Have you chosen your [`query parser` setting and `urlencoded` `extended` option](/security/untrusted-input#choose-your-query-parser-setting-and-urlencoded-extended-option-on-purpose) on purpose?
+- Are file paths, redirect targets, and shell arguments [built only from allowlisted values](/security/untrusted-input#build-file-paths-redirect-targets-and-shell-arguments-only-from-values-your-code-defined)?
+- Do you [copy request fields by name](/security/untrusted-input#copy-request-fields-by-name) rather than merging `req.body` or `req.query` into your own objects?
 
 ## 路由模式與中介軟體順序
 
@@ -62,9 +63,9 @@ Express 專案透過持續的安全性審查、弱點回報與修正，為其自
 
 ## 提供檔案
 
-- `express.static` 是否[只提供您打算公開的檔案](/security/serving-files)？
-- 當 `res.sendFile` 或 `res.download` 從請求資料取得路徑時，是否已[設定 `root` 並以允許清單限制路徑](/security/serving-files)？
-- [上傳檔案的大小與數量是否有限制](/security/serving-files)，並且存放在任何靜態目錄之外？
+- Does `express.static` [serve only files you intend to be public](/security/serving-files#serve-only-files-you-intend-to-be-public)?
+- When `res.sendFile()` or `res.download()` gets a path from request data, is [`root` set and the path allowlisted](/security/serving-files#limit-file-paths-for-ressendfile-and-resdownload)?
+- Are [uploads limited in size and count](/security/serving-files#limit-uploads-and-store-them-outside-any-public-directory) and stored outside any public directory?
 
 ## 代理伺服器與用戶端身分
 
