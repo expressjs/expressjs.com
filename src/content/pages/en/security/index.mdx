@@ -56,10 +56,10 @@ If you believe you have discovered a security vulnerability in Express, please s
 
 ## Response sinks
 
-- Do `res.redirect`, `res.render`, `res.links`, `res.set`, and `res.jsonp` [only receive sanitized values](/security/response-sinks)?
-- Does your template engine [escape HTML by default](/security/response-sinks)?
-- Do you [set `Content-Type` explicitly](/security/response-sinks) when sending user-derived data?
-- Are [security response headers](/security/response-sinks) set, and is `X-Powered-By` removed?
+- Do `res.redirect`, `res.render`, `res.links`, and `res.set` [only receive values that your code chose](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)?
+- Does your template engine [escape HTML by default](/security/response-sinks#use-the-escaping-syntax-of-your-template-engine)?
+- Do you [set `Content-Type` explicitly](/security/response-sinks#set-the-content-type-when-you-send-a-string-that-contains-a-request-value) when sending user-derived data?
+- Are [security response headers](/security/response-sinks#set-security-headers-with-helmet) set, and is `X-Powered-By` removed?
 
 ## Serving files
 
