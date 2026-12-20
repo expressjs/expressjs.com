@@ -107,6 +107,7 @@ LIST_END
   CONTENT=$(echo "$CONTENT" | sed '/^\[\!\[.*\]\[.*\]\]\[.*\]$/d')
   CONTENT=$(echo "$CONTENT" | sed '/^\[.*\]:.*img\.shields\.io/d')
   CONTENT=$(echo "$CONTENT" | sed '/^\[.*\]:.*badgen\.net/d')
+  CONTENT=$(echo "$CONTENT" | sed -E 's/^\[!\[★\]\[[^]]+-image\][[:blank:]]+/[/')
   CONTENT=$(echo "$CONTENT" | sed '/^\[.*\]:.*coveralls\.io/d')
   CONTENT=$(echo "$CONTENT" | sed '/^\[.*\]:.*github\.com\/.*\/actions/d')
   CONTENT=$(echo "$CONTENT" | sed '/^\[.*\]:.*securityscorecards\.dev/d')
