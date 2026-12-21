@@ -12,11 +12,11 @@ Each section below is a case where Express behaves differently from what develop
 
 In short:
 
-- Route matching is not free, so prefer simple route patterns.
-- Register access checks before the routes they protect, preferably in a dedicated router that starts with the check.
+- Route matching is not free, so use simple route patterns.
+- Register access checks before the routes they protect, ideally in a dedicated router that starts with the check.
 - Never decide access by comparing path strings yourself.
 
-## Prefer simple route patterns
+## Use simple route patterns
 
 Use simple route patterns when possible. "Simple" means:
 
@@ -45,7 +45,7 @@ Second, stick to one parameter per path segment. Two parameters in one segment i
 
 ```js
 app.get('/flights/:from/:to', handler); // one parameter per segment
-app.get('/flights/:from-:to', handler); // two parameters in one segment: prefer the form above
+app.get('/flights/:from-:to', handler); // two parameters in one segment: use the form above
 ```
 
 Finally, keep your Express version current. The library defends against bad string patterns and is regularly updated to address new issues as they are discovered. When you stay on the latest version of Express your application receives those updates.

@@ -49,7 +49,7 @@ If you believe you have discovered a security vulnerability in Express, please s
 
 ## Route patterns and middleware order
 
-- Do your routes [prefer simple string paths](/security/route-patterns#prefer-simple-route-patterns), and have you reviewed any `RegExp` paths?
+- Do your routes [use simple string paths](/security/route-patterns#use-simple-route-patterns), and have you reviewed any `RegExp` paths?
 - Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns#mount-authentication-and-authorization-middleware-before-every-route-it-protects)?
 - Do path-based checks, in your own middleware or in front of the application, [match the way Express matches routes](/security/route-patterns#let-the-router-match-paths-instead-of-comparing-path-strings-yourself)?
 
