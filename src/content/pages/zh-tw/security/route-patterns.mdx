@@ -1,35 +1,35 @@
 ---
 title: 路由模式與中介軟體順序
-description: Keep route patterns simple, register access checks before the routes they protect, and let the router do the path matching.
+description: 讓路由模式保持簡單，在受保護的路由之前註冊存取檢查，並讓路由器負責比對路徑。
 draft: true
 ---
 
-[Routing](/guide/routing) is where Express decides what code runs for a request. Specifically, it matches the request path to the routes and middleware you register, _in the order you register them_. That last part is important, as explained below.
+[路由](/guide/routing)是 Express 決定要為請求執行哪段程式碼的地方。具體來說，它會將請求路徑與您註冊的路由和中介軟體進行比對，而且&#x662F;_&#x4F9D;照您註冊的順序_。最後這一點非常重要，如下所述。
 
-Express has no way to know which of your routes are private, nor which patterns are expensive to match.
+Express 無從得知您的哪些路由是私人的，也不知道哪些模式的比對成本很高。
 
-Each section below is a case where Express behaves differently from what developers may assume, based on common questions or bug reports the project has seen over the years.
+以下每一節都是 Express 的行為與開發人員可能的預期不同的情況，這些情況來自專案多年來遇到的常見問題或錯誤回報。
 
-In short:
+簡而言之：
 
-- Route matching is not free, so use simple route patterns.
-- Register access checks before the routes they protect, ideally in a dedicated router that starts with the check.
-- Never decide access by comparing path strings yourself.
+- 路由比對並非沒有成本，因此請使用簡單的路由模式。
+- 在受保護的路由之前註冊存取檢查，最好是放在以該檢查開頭的專用路由器中。
+- 絕對不要自行比較路徑字串來決定存取權限。
 
-## Use simple route patterns
+## 使用簡單的路由模式
 
-Use simple route patterns when possible. "Simple" means:
+請盡可能使用簡單的路由模式。「簡單」的意思是：
 
-- Use a string as the path instead of a custom regular expression.
-- Use no more than one variable part, such as a named route parameter, per path segment, the part of the URL between two forward slashes (`/`).
+- 使用字串作為路徑，而不是自訂的正規表示式。
+- 每個路徑區段（URL 中兩個正斜線 `/` 之間的部分）最多只使用一個可變部分，例如具名路由參數。
 
-Route paths are compiled into regular expressions and run against requested URLs. The danger is that complicated expressions can take a very long time to process carefully crafted attacker URLs, which blocks other requests from being processed. This kind of attack is called a [Regular Expression Denial of Service](https://community.owasp.org/attacks/Regular_expression_Denial_of_Service_-_ReDoS) (ReDoS).
+路由路徑會被編譯成正規表示式，並用來比對所請求的 URL。危險之處在於，複雜的正規表示式在處理攻擊者精心構造的 URL 時，可能需要非常長的時間，進而阻擋其他請求的處理。這類攻擊稱為[正規表示式阻斷服務](https://community.owasp.org/attacks/Regular_expression_Denial_of_Service_-_ReDoS)（ReDoS）。
 
-Express matches routes using the [path-to-regexp](https://github.com/pillarjs/path-to-regexp) library. A lot of work has gone into making that library resilient to ReDoS attacks. Since version 8, which Express 5 uses, it rejects regular expression syntax in path strings to guard against ReDoS and catastrophic backtracking. Issues in this area have been found and fixed in the versions used by both Express 4 and Express 5, for example [CVE-2024-45296](https://www.cve.org/CVERecord?id=CVE-2024-45296) and [CVE-2026-4926](https://www.cve.org/CVERecord?id=CVE-2026-4926).
+Express 使用 [path-to-regexp](https://github.com/pillarjs/path-to-regexp) 程式庫來比對路由。為了讓該程式庫能抵禦 ReDoS 攻擊，已經投入了大量心力。從 Express 5 所使用的第 8 版開始，它會拒絕路徑字串中的正規表示式語法，以防範 ReDoS 與災難性回溯。 Express 4 與 Express 5 所使用的版本中，都曾發現並修正這方面的問題，例如 [CVE-2024-45296](https://www.cve.org/CVERecord?id=CVE-2024-45296) 與 [CVE-2026-4926](https://www.cve.org/CVERecord?id=CVE-2026-4926)。
 
-Sometimes your application's design calls for complex path matching. While complex paths aren't necessarily a bug or dangerous, simple paths are a best practice. Complex patterns can lead to matching problems, so they deserve extra attention.
+有時候，應用程式的設計需要複雜的路徑比對。雖然複雜的路徑不一定是錯誤或危險的，但簡單的路徑才是最佳做法。複雜的模式可能導致比對問題，因此值得特別留意。
 
-First, ensure that you are using string paths and not custom regular expression objects for your routes. When you use a custom regular expression, make sure you understand its complexity.
+首先，請確保您的路由使用的是字串路徑，而不是自訂的正規表示式物件。當您使用自訂的正規表示式時，請確定您了解它的複雜度。
 
 ```js
 // A RegExp route.
@@ -39,22 +39,22 @@ app.get(/^\/files\/([\w-]+\/?)+$/, handler);
 app.get('/files/*path', handler);
 ```
 
-The regular expression in the first route looks reasonable, but a request for `/files/` followed by 30 letters and a `!` takes several seconds to reject, and the app can't serve any other request in that time. In contrast, the string path shown in the second route rejects or matches the same kind of request immediately.
+第一個路由中的正規表示式看似合理，但對 `/files/` 後接 30 個字母和一個 `!` 的請求，需要好幾秒才能拒絕，而在這段時間內，應用程式無法處理任何其他請求。相較之下，第二個路由中的字串路徑能立即拒絕或比對同類型的請求。
 
-Second, stick to one parameter per path segment. Two parameters in one segment is the shape that needed the earlier fixes. The same goes for wildcards and optional groups: use one, not several in a row.
+其次，每個路徑區段只使用一個參數。同一個區段中有兩個參數，正是先前那些修正所針對的形式。萬用字元與選用群組也是如此：只使用一個，不要連續使用多個。
 
 ```js
 app.get('/flights/:from/:to', handler); // one parameter per segment
 app.get('/flights/:from-:to', handler); // two parameters in one segment: use the form above
 ```
 
-Finally, keep your Express version current. The library defends against bad string patterns and is regularly updated to address new issues as they are discovered. When you stay on the latest version of Express your application receives those updates.
+最後，請讓您的 Express 版本保持最新。該程式庫能防範不良的字串模式，並會定期更新以處理新發現的問題。當您持續使用最新版本的 Express 時，您的應用程式就能獲得這些更新。
 
-## Mount authentication and authorization middleware before every route it protects
+## 在每個受保護的路由之前掛載驗證與授權中介軟體
 
-Middleware ordering matters in Express. Register access checks before the routes they protect.
+在 Express 中，中介軟體的順序很重要。請在受保護的路由之前註冊存取檢查。
 
-Consider this flawed code that attempts to protect routes under `/admin` with middleware that checks that the user is an admin.
+請看這段有缺陷的程式碼，它試圖以檢查使用者是否為管理員的中介軟體，來保護 `/admin` 底下的路由。
 
 ```js
 // 1. Registered first. Requests for /admin/early match here and get a response
@@ -67,13 +67,13 @@ app.use('/admin', requireAdmin);
 app.get('/admin/late', (req, res) => res.send('report'));
 ```
 
-Express tries routes and middleware in the order they were registered until one sends a response. So, in the example above, an unauthenticated request for `/admin/early` receives the report, because that route answers before the request reaches the check for `/admin`. Express cannot warn you about this, because it does not know you intended to protect `/admin/early` with the `requireAdmin` middleware.
+Express 會依註冊順序嘗試路由與中介軟體，直到其中一個傳送回應為止。因此，在上面的範例中，未經驗證的 `/admin/early` 請求會收到報告，因為該路由在請求抵達 `/admin` 的檢查之前就已經回應了。 Express 無法就此警告您，因為它不知道您打算以 `requireAdmin` 中介軟體保護 `/admin/early`。
 
-There are a few ways to avoid registering a route ahead of its check. You can add the check to each route, as in `app.get('/admin/early', requireAdmin, handler)`, or move `app.use('/admin', requireAdmin)` above every `/admin` route. Both work, but both rely on everyone remembering. A route added later without the check, or above that line, is unprotected.
+有幾種方法可以避免在檢查之前註冊路由。您可以將檢查加入每個路由，例如 `app.get('/admin/early', requireAdmin, handler)`，或是將 `app.use('/admin', requireAdmin)` 移到所有 `/admin` 路由之上。這兩種方法都可行，但都仰賴每個人記得這麼做。之後新增卻沒有檢查的路由，或是新增在那一行之上的路由，都不受保護。
 
-A more robust option is to group all the routes you want protected by the same middleware into their own router in a single file, whose first line is `router.use(check)`. This way the check and the routes live together instead of scattered across the application, and routes added later are registered after the check.
+更穩健的做法是，將所有要以同一個中介軟體保護的路由，集中到單一檔案中專屬的路由器裡，並讓它的第一行是 `router.use(check)`。如此一來，檢查與路由會放在一起，而不是分散在整個應用程式中，之後新增的路由也會註冊在檢查之後。
 
-For example, the following code uses a `Router` object named `admin`:
+例如，下列程式碼使用一個名為 `admin` 的 `Router` 物件：
 
 ```js
 // routes/admin.js
@@ -92,11 +92,11 @@ module.exports = admin;
 app.use('/admin', require('./routes/admin'));
 ```
 
-Keep every `/admin` route in that router. A route registered directly on the app under `/admin` before the router is mounted never enters the router and skips the check.
+請將所有 `/admin` 路由都放在該路由器中。在掛載路由器之前直接在應用程式上註冊於 `/admin` 底下的路由，永遠不會進入該路由器，因而會略過檢查。
 
-## Let the router match paths instead of comparing path strings yourself
+## 讓路由器比對路徑，而不是自行比較路徑字串
 
-Let the router match paths instead of comparing strings yourself. It seems easy to have middleware check the current path and make routing or response decisions, such as blocking requests to a certain path. But the problem is that such a check must match Express's routing rules, otherwise the middleware can still let requests fall through.
+請讓路由器比對路徑，而不是自行比較字串。讓中介軟體檢查目前的路徑並做出路由或回應決策（例如封鎖對特定路徑的請求）看似簡單。但問題在於，這類檢查必須符合 Express 的路由規則，否則中介軟體仍可能讓請求漏網而過。
 
 ```js
 app.use((req, res, next) => {
@@ -109,11 +109,11 @@ app.use((req, res, next) => {
 app.get('/admin', (req, res) => res.send('report'));
 ```
 
-This check is case-sensitive, whereas Express's default routing mode is _not_ case-sensitive. So a request to `/ADMIN` passes the check, still arrives at the `app.get('/admin')` route, and someone who is not an admin receives the report.
+這項檢查區分大小寫，而 Express 預設的路由模&#x5F0F;_&#x4E0D;_&#x5340;分大小寫。因此，對 `/ADMIN` 的請求會通過檢查，仍然抵達 `app.get('/admin')` 路由，於是非管理員的人也會收到報告。
 
-Case is only one way such a check drifts from the router. `startsWith('/admin')` also blocks unrelated paths such as `/administrator`. A check that compares with `===` misses `/admin/`, which the default non-strict routing still sends to `/admin`. Inside a router or middleware mounted at a path, `req.url` and `req.path` no longer include the mount path, so in a router mounted at `/api` a check for `/api/admin` never matches.
+大小寫只是這類檢查與路由器不一致的其中一種情況。 `startsWith('/admin')` 也會封鎖不相關的路徑，例如 `/administrator`。以 `===` 進行比較的檢查會漏掉 `/admin/`，而預設的非嚴格路由仍會將它送到 `/admin`。在掛載於某個路徑的路由器或中介軟體內，`req.url` 與 `req.path` 不再包含掛載路徑，因此在掛載於 `/api` 的路由器中，對 `/api/admin` 的檢查永遠不會比對成功。
 
-Resist the urge to "fix" that by normalizing the URL to lowercase before running the check. Your code would then be emulating Express's routing rules. It can get them wrong, and if those rules change, through a setting or a new version, nothing tells you that your code is out of date. [Mounting the middleware at a path](#mount-authentication-and-authorization-middleware-before-every-route-it-protects) lets Express apply its own rules.
+請克制住在執行檢查前將 URL 正規化為小寫來「修正」這個問題的衝動。這樣一來，您的程式碼就會變成在模擬 Express 的路由規則。它可能會弄錯這些規則，而且如果這些規則因為某項設定或新版本而改變，也不會有任何東西告訴您程式碼已經過時。[將中介軟體掛載在某個路徑上](#在每個受保護的路由之前掛載驗證與授權中介軟體)，就能讓 Express 套用它自己的規則。
 
 ```js
 app.use('/admin', requireAdmin);
@@ -121,11 +121,11 @@ app.use('/admin', requireAdmin);
 app.get('/admin', (req, res) => res.send('report'));
 ```
 
-A similar issue exists for things like proxy or firewall rules: If you're trying to protect routes by using path filtering outside of Express's routing layer, you must match [the behavior of Express's routing engine](/api/application/#application-settings) or you can leave gaps that are subject to exploitation.
+代理伺服器或防火牆規則之類的東西也有類似的問題：如果您試圖在 Express 路由層之外使用路徑篩選來保護路由，就必須符合 [Express 路由引擎的行為](/api/application/#application-settings)，否則可能留下可被利用的漏洞。
 
 ## 相關資源
 
-- [Routing](/guide/routing)
-- [Using middleware](/guide/using-middleware)
-- [`app.use()`](/api/application/#appuse) and [`router.use()`](/api/router/#routeruse) in the API reference
-- [`case sensitive routing` and `strict routing`](/api/application/#application-settings) in the API reference
+- [路由](/guide/routing)
+- [使用中介軟體](/guide/using-middleware)
+- API 參考文件中的 [`app.use()`](/api/application/#appuse) 與 [`router.use()`](/api/router/#routeruse)
+- API 參考文件中的 [`case sensitive routing` 與 `strict routing`](/api/application/#application-settings)

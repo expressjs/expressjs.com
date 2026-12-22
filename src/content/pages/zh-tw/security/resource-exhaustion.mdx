@@ -1,47 +1,47 @@
 ---
 title: 資源耗盡
-description: Keep the default body size limits and server timeouts, and add rate limiting to login and other expensive endpoints.
+description: 保留預設的主體大小限制與伺服器逾時，並為登入及其他成本高昂的端點加入速率限制。
 draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
 
-Every client request uses some of your server's memory, time, and connections, which have finite limits. Clients determine how many requests to send, their size, and how quickly to send them. Specify limits on request body size, request rates, and timeouts to avoid resource exhaustion overall and to prevent one client from using more than its share of server resources.
+每個用戶端請求都會用掉伺服器的部分記憶體、時間與連線，而這些資源都有上限。要傳送多少請求、請求有多大，以及傳送得多快，都是由用戶端決定。請為請求主體大小、請求速率與逾時設定限制，以全面避免資源耗盡，並防止單一用戶端使用超出其應有份額的伺服器資源。
 
-Express and Node.js set default limits on request size and request time, but neither limits the number of requests. This page explains the defaults, how to change them without removing their protection, and covers the one limit that you need to add yourself.
+Express 與 Node.js 對請求大小與請求時間設有預設限制，但兩者都不限制請求數量。本頁說明這些預設值、如何在不移除其保護的情況下變更它們，並介紹您需要自行加入的那一項限制。
 
-## Raise the body size `limit` only on the routes that need it
+## 只在需要的路由上提高主體大小 `limit`
 
-Keep the default body size limit and raise it only on the routes that need larger bodies.
+請保留預設的主體大小限制，並只在需要較大主體的路由上提高它。
 
-Express's built-in body parsers are:
+Express 的內建主體剖析器有：
 
 - `express.json()`
 - `express.urlencoded()`
 - `express.text()`
 - `express.raw()`
 
-By default, each accepts a body up to 100 KB and rejects a larger body with a `413 Payload Too Large` error. Use the `limit` option to specify a different value. The limit applies to the size of the body after decompression, so the app also rejects a compressed body that expands above the specified limit.
+預設情況下，每個剖析器都接受最大 100 KB 的主體，並以 `413 Payload Too Large` 錯誤拒絕更大的主體。請使用 `limit` 選項指定不同的值。此限制適用於解壓縮後的主體大小，因此應用程式也會拒絕解壓縮後超過指定限制的壓縮主體。
 
-The limit matters because a body parser holds the complete body in memory before your handler runs.
+這項限制之所以重要，是因為主體剖析器會在您的處理常式執行之前，將完整的主體保留在記憶體中。
 
-`express.urlencoded()` has two more defaults:
+`express.urlencoded()` 還有兩個預設值：
 
-- `parameterLimit`: Maximum number of parameters allowed in the URL-encoded data. **Default: 1,000**.
-- `depth`: With `extended: true`, the maximum depth of nested keys that are parsed. **Default: 32**.
+- `parameterLimit`：URL 編碼資料中允許的參數數量上限。**預設值：1,000**。
+- `depth`：使用 `extended: true` 時，剖析巢狀鍵的最大深度。**預設值：32**。
 
-The defaults work well for most forms and JSON APIs.
+這些預設值適用於大多數表單與 JSON API。
 
-But avoid the common mistake of raising the limit for the whole application to fit one route. For example, suppose an endpoint for data import needs a larger body. Doing something like this would raise the limit for the whole application:
+但請避免為了配合單一路由而提高整個應用程式限制的常見錯誤。例如，假設某個資料匯入端點需要較大的主體。像這樣做會提高整個應用程式的限制：
 
 ```js
 // Every route now accepts a 50 MB body.
 app.use(express.json({ limit: '50mb' }));
 ```
 
-With this configuration, a client can send up to 50 MB to any route, including routes that expect a few short fields.
+在這種設定下，用戶端可以向任何路由傳送最多 50 MB 的資料，包括只預期幾個簡短欄位的路由。
 
-Instead, set the larger limit on only the route that needs it. Apply it before you set the limit for the rest of the routes, because Express applies the limit from the first parser to run.
+請改為只在需要的路由上設定較大的限制。請在為其餘路由設定限制之前套用它，因為 Express 會採用第一個執行的剖析器的限制。
 
 ```js
 // Registered before the application-wide parser, so the 5 MB limit applies to /import.
@@ -51,28 +51,28 @@ app.post('/import', express.json({ limit: '5mb' }), importHandler);
 app.use(express.json());
 ```
 
-If `app.use(express.json())` comes first, it rejects a large request to `/import` before the route's own parser runs.
+如果 `app.use(express.json())` 在前面，它會在路由自己的剖析器執行之前，就拒絕對 `/import` 的大型請求。
 
-These limits apply to request bodies. Query strings do not need a setting of their own, because Node.js limits the request URL and headers together through its [`maxHeaderSize`](https://nodejs.org/api/http.html#httpmaxheadersize) setting, which defaults to 16 KiB.
+這些限制適用於請求主體。查詢字串不需要自己的設定，因為 Node.js 會透過其 [`maxHeaderSize`](https://nodejs.org/api/http.html#httpmaxheadersize) 設定一併限制請求 URL 與標頭，其預設值為 16 KiB。
 
-File uploads use separate middleware that has its own limits. See [Limit uploads and store them outside any public directory](/security/serving-files#limit-uploads-and-store-them-outside-any-public-directory).
+檔案上傳使用另外的中介軟體，該中介軟體有自己的限制。請參閱[限制上傳檔案，並將其存放在任何公開目錄之外](/security/serving-files#限制上傳檔案並將其存放在任何公開目錄之外)。
 
-## Add rate limiting to login and other expensive endpoints
+## 為登入及其他成本高昂的端點加入速率限制
 
-Add rate limiting to endpoints that:
+請為下列端點加入速率限制：
 
-- Check a secret, such as login and password reset. Without a limit, a client can guess passwords as fast as your server responds.
-- Do expensive work, including computation, memory use, and anything with a limit behind it, such as calls to a third-party API or connections from a database pool. A request that is cheap for the client to send can be costly for your server to answer.
+- 會檢查機密資訊的端點，例如登入與密碼重設。如果沒有限制，用戶端猜測密碼的速度就能和您的伺服器回應的速度一樣快。
+- 會執行成本高昂之工作的端點，包括運算、記憶體使用，以及任何背後有限制的操作，例如呼叫第三方 API 或使用資料庫連線池中的連線。對用戶端而言傳送成本低廉的請求，對您的伺服器而言回應成本可能很高。
 
 <Alert type="alert">
 
-Unlike the _size_ of a request, Express does not have a default limit on the _number of requests_ that a client sends, so you must set that limit yourself.
+與請求&#x7684;_&#x5927;&#x5C0F;_&#x4E0D;同，Express 對用戶端傳送&#x7684;_&#x8ACB;求數&#x91CF;_&#x6C92;有預設限制，因此您必須自行設定該限制。
 
 </Alert>
 
-A login endpoint meets both of these criteria. Password hashing is slow by design, so every attempt costs your server real work, even when the password is wrong.
+登入端點同時符合這兩項條件。密碼雜湊在設計上就很慢，因此每次嘗試都會讓您的伺服器付出實際的工作量，即使密碼錯誤也一樣。
 
-Rate limiting is available as middleware. This example uses the third-party package [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit) to limit clients to five login attempts every 15 minutes:
+速率限制可以透過中介軟體取得。此範例使用第三方套件 [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit)，將用戶端限制為每 15 分鐘最多嘗試登入五次：
 
 ```js
 const { rateLimit } = require('express-rate-limit');
@@ -85,26 +85,26 @@ const loginLimiter = rateLimit({
 app.post('/login', loginLimiter, loginHandler);
 ```
 
-In this example, a sixth request from the same client within 15 minutes receives a `429 Too Many Requests`. Other routes are not affected.
+在此範例中，同一個用戶端在 15 分鐘內的第六個請求會收到 `429 Too Many Requests`。其他路由不受影響。
 
-If your application is behind a proxy, rate limiting by IP address depends on your `trust proxy` setting. With the wrong setting, either all clients share one counter or a client avoids the limit entirely. See [Set `trust proxy` to match your deployment](/security/proxies#set-trust-proxy-to-match-your-deployment).
+如果您的應用程式位於代理伺服器後方，依 IP 位址進行的速率限制取決於您的 `trust proxy` 設定。設定錯誤時，要不是所有用戶端共用同一個計數器，就是某個用戶端能完全規避限制。請參閱[將 `trust proxy` 設定為符合您的部署環境](/security/proxies#將-trust-proxy-設定為符合您的部署環境)。
 
-Rate limiting does not have to live in Express. A reverse proxy, load balancer, or API gateway in front of your application can apply it too.
+速率限制不一定要放在 Express 中。位於應用程式前方的反向代理伺服器、負載平衡器或 API 閘道也可以套用速率限制。
 
-## Keep the default server timeouts
+## 保留預設的伺服器逾時
 
-Node.js `http.Server` has default timeouts for request headers and the complete request body. Keep the defaults unless your application needs different values.
+Node.js 的 `http.Server` 對請求標頭與完整的請求主體設有預設逾時。除非您的應用程式需要不同的值，否則請保留這些預設值。
 
-A client can tie up a connection by taking a long time to send a request. Node.js guards against slow requests with timeouts on its HTTP server. Since Node.js 18 these are the defaults:
+用戶端可以藉由花很長的時間傳送請求來佔住連線。 Node.js 以其 HTTP 伺服器上的逾時來防範緩慢的請求。自 Node.js 18 起，預設值如下：
 
-| Setting                                                                   | Default    | Limits time for a client to send... |
-| ------------------------------------------------------------------------- | ---------- | ----------------------------------- |
-| [`headersTimeout`](https://nodejs.org/api/http.html#serverheaderstimeout) | 60 seconds | Complete request headers            |
-| [`requestTimeout`](https://nodejs.org/api/http.html#serverrequesttimeout) | 5 minutes  | The complete request, body included |
+| 設定                                                                      | 預設值 | 限制用戶端傳送下列內容的時間... |
+| ------------------------------------------------------------------------- | ------ | ------------------------------- |
+| [`headersTimeout`](https://nodejs.org/api/http.html#serverheaderstimeout) | 60 秒  | 完整的請求標頭                  |
+| [`requestTimeout`](https://nodejs.org/api/http.html#serverrequesttimeout) | 5 分鐘 | 完整的請求（包含主體）          |
 
-These defaults already disconnect a client that sends a request too slowly, so there is nothing that you have to set.
+這些預設值已經會中斷傳送請求過慢的用戶端連線，因此您不需要設定任何東西。
 
-To use different values, set them on the server that `app.listen()` returns:
+若要使用不同的值，請在 `app.listen()` 回傳的伺服器上設定：
 
 ```js
 const server = app.listen(3000);
@@ -112,23 +112,23 @@ const server = app.listen(3000);
 server.requestTimeout = 60_000; // 1 minute to send the complete request
 ```
 
-Choose values that fit the requests your application expects. An application that accepts large uploads over slow connections needs a longer `requestTimeout` than an API that accepts small JSON bodies.
+請選擇符合應用程式預期請求的值。透過慢速連線接受大型上傳的應用程式，需要比接受小型 JSON 主體的 API 更長的 `requestTimeout`。
 
 <Alert type="warning">
 
-Do not set these timeout values to `0`, because that turns off the timeout altogether!
+不要將這些逾時值設定為 `0`，因為這會完全關閉逾時！
 
 </Alert>
 
-A reverse proxy or load balancer in front of your application has its own timeouts for slow clients. Check those as well.
+位於應用程式前方的反向代理伺服器或負載平衡器，對緩慢的用戶端也有自己的逾時設定。請一併檢查這些設定。
 
-### Handlers that never respond
+### 永遠不回應的處理常式
 
-No default timeout covers the time that a handler takes to respond. A handler that waits on a database query or an outbound request can keep the connection open until the client gives up, so set timeouts on the calls that your handlers make.
+沒有任何預設逾時涵蓋處理常式回應所花的時間。等待資料庫查詢或對外請求的處理常式，可能會讓連線一直保持開啟，直到用戶端放棄為止，因此請為處理常式發出的呼叫設定逾時。
 
 ## 相關資源
 
 - API 參考文件中的 [`express.json()`](/api/express/#expressjson) 與 [`express.urlencoded()`](/api/express/#expressurlencoded)
-- [Proxies and client identity](/security/proxies)
-- [Use simple route patterns](/security/route-patterns#use-simple-route-patterns), for slow regular expressions in route paths
-- [Production best practices: security](/advanced/best-practice-security)
+- [代理伺服器與用戶端身分](/security/proxies)
+- [使用簡單的路由模式](/security/route-patterns#使用簡單的路由模式)，關於路由路徑中緩慢的正規表示式
+- [正式環境最佳做法：安全性](/advanced/best-practice-security)

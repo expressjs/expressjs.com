@@ -1,47 +1,47 @@
 ---
 title: 리소스 고갈
-description: Keep the default body size limits and server timeouts, and add rate limiting to login and other expensive endpoints.
+description: 기본 본문 크기 제한과 서버 타임아웃을 유지하고, 로그인 및 기타 비용이 많이 드는 엔드포인트에 속도 제한을 추가하십시오.
 draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
 
-Every client request uses some of your server's memory, time, and connections, which have finite limits. Clients determine how many requests to send, their size, and how quickly to send them. Specify limits on request body size, request rates, and timeouts to avoid resource exhaustion overall and to prevent one client from using more than its share of server resources.
+모든 클라이언트 요청은 서버의 메모리, 시간, 연결을 일부 사용하며, 이러한 리소스에는 한계가 있습니다. 얼마나 많은 요청을 보낼지, 요청의 크기는 얼마일지, 얼마나 빠르게 보낼지는 클라이언트가 결정합니다. 전반적인 리소스 고갈을 피하고 클라이언트 하나가 자신의 몫보다 많은 서버 리소스를 사용하지 못하도록, 요청 본문 크기, 요청 속도, 타임아웃에 제한을 지정하십시오.
 
-Express and Node.js set default limits on request size and request time, but neither limits the number of requests. This page explains the defaults, how to change them without removing their protection, and covers the one limit that you need to add yourself.
+Express와 Node.js는 요청 크기와 요청 시간에 기본 제한을 설정하지만, 둘 다 요청 개수는 제한하지 않습니다. 이 페이지에서는 기본값과 그 보호 기능을 없애지 않으면서 기본값을 변경하는 방법을 설명하고, 여러분이 직접 추가해야 하는 한 가지 제한을 다룹니다.
 
-## Raise the body size `limit` only on the routes that need it
+## 본문 크기 `limit`는 필요한 라우트에서만 늘리기
 
-Keep the default body size limit and raise it only on the routes that need larger bodies.
+기본 본문 크기 제한을 유지하고, 더 큰 본문이 필요한 라우트에서만 제한을 늘리십시오.
 
-Express's built-in body parsers are:
+Express의 내장 본문 파서는 다음과 같습니다.
 
 - `express.json()`
 - `express.urlencoded()`
 - `express.text()`
 - `express.raw()`
 
-By default, each accepts a body up to 100 KB and rejects a larger body with a `413 Payload Too Large` error. Use the `limit` option to specify a different value. The limit applies to the size of the body after decompression, so the app also rejects a compressed body that expands above the specified limit.
+기본적으로 각 파서는 최대 100 KB의 본문을 허용하며, 더 큰 본문은 `413 Payload Too Large` 오류로 거부합니다. 다른 값을 지정하려면 `limit` 옵션을 사용하십시오. 이 제한은 압축 해제 후의 본문 크기에 적용되므로, 압축된 본문이 풀리면서 지정된 제한을 넘어서는 경우에도 앱이 이를 거부합니다.
 
-The limit matters because a body parser holds the complete body in memory before your handler runs.
+본문 파서는 핸들러가 실행되기 전에 본문 전체를 메모리에 보관하므로 이 제한이 중요합니다.
 
-`express.urlencoded()` has two more defaults:
+`express.urlencoded()`에는 기본값이 두 가지 더 있습니다.
 
-- `parameterLimit`: Maximum number of parameters allowed in the URL-encoded data. **Default: 1,000**.
-- `depth`: With `extended: true`, the maximum depth of nested keys that are parsed. **Default: 32**.
+- `parameterLimit`: URL 인코딩된 데이터에서 허용되는 매개변수의 최대 개수입니다. **기본값: 1,000**.
+- `depth`: `extended: true`일 때 파싱되는 중첩 키의 최대 깊이입니다. **기본값: 32**.
 
-The defaults work well for most forms and JSON APIs.
+기본값은 대부분의 폼과 JSON API에 잘 맞습니다.
 
-But avoid the common mistake of raising the limit for the whole application to fit one route. For example, suppose an endpoint for data import needs a larger body. Doing something like this would raise the limit for the whole application:
+하지만 라우트 하나에 맞추기 위해 애플리케이션 전체의 제한을 늘리는 흔한 실수는 피하십시오. 예를 들어 데이터 가져오기(import) 엔드포인트에 더 큰 본문이 필요하다고 가정해 보십시오. 다음과 같이 하면 애플리케이션 전체의 제한이 늘어납니다.
 
 ```js
 // Every route now accepts a 50 MB body.
 app.use(express.json({ limit: '50mb' }));
 ```
 
-With this configuration, a client can send up to 50 MB to any route, including routes that expect a few short fields.
+이 구성에서는 짧은 필드 몇 개만 예상하는 라우트를 포함하여 모든 라우트에 클라이언트가 최대 50 MB를 보낼 수 있습니다.
 
-Instead, set the larger limit on only the route that needs it. Apply it before you set the limit for the rest of the routes, because Express applies the limit from the first parser to run.
+대신 더 큰 제한은 그것이 필요한 라우트에만 설정하십시오. Express는 처음 실행되는 파서의 제한을 적용하므로, 나머지 라우트의 제한을 설정하기 전에 이를 적용하십시오.
 
 ```js
 // Registered before the application-wide parser, so the 5 MB limit applies to /import.
@@ -51,28 +51,28 @@ app.post('/import', express.json({ limit: '5mb' }), importHandler);
 app.use(express.json());
 ```
 
-If `app.use(express.json())` comes first, it rejects a large request to `/import` before the route's own parser runs.
+`app.use(express.json())`가 먼저 오면, 라우트 자체의 파서가 실행되기 전에 `/import`에 대한 큰 요청을 거부합니다.
 
-These limits apply to request bodies. Query strings do not need a setting of their own, because Node.js limits the request URL and headers together through its [`maxHeaderSize`](https://nodejs.org/api/http.html#httpmaxheadersize) setting, which defaults to 16 KiB.
+이러한 제한은 요청 본문에 적용됩니다. 쿼리 문자열에는 별도의 설정이 필요하지 않습니다. Node.js가 기본값이 16 KiB인 [`maxHeaderSize`](https://nodejs.org/api/http.html#httpmaxheadersize) 설정을 통해 요청 URL과 헤더를 함께 제한하기 때문입니다.
 
-File uploads use separate middleware that has its own limits. See [Limit uploads and store them outside any public directory](/security/serving-files#limit-uploads-and-store-them-outside-any-public-directory).
+파일 업로드는 자체 제한이 있는 별도의 미들웨어를 사용합니다. [업로드 제한 및 공개 디렉터리 외부 저장](/security/serving-files#업로드-제한-및-공개-디렉터리-외부-저장)을 참고하십시오.
 
-## Add rate limiting to login and other expensive endpoints
+## 로그인 및 기타 비용이 많이 드는 엔드포인트에 속도 제한 추가하기
 
-Add rate limiting to endpoints that:
+다음과 같은 엔드포인트에 속도 제한(rate limiting)을 추가하십시오.
 
-- Check a secret, such as login and password reset. Without a limit, a client can guess passwords as fast as your server responds.
-- Do expensive work, including computation, memory use, and anything with a limit behind it, such as calls to a third-party API or connections from a database pool. A request that is cheap for the client to send can be costly for your server to answer.
+- 로그인이나 비밀번호 재설정처럼 비밀 정보를 검사하는 엔드포인트. 제한이 없으면 클라이언트는 서버가 응답하는 속도만큼 빠르게 비밀번호를 추측할 수 있습니다.
+- 연산, 메모리 사용, 그리고 서드파티 API 호출이나 데이터베이스 풀의 연결처럼 뒤에 제한이 걸려 있는 모든 작업을 포함하여 비용이 많이 드는 작업을 수행하는 엔드포인트. 클라이언트가 보내기에는 저렴한 요청이 서버가 응답하기에는 비용이 클 수 있습니다.
 
 <Alert type="alert">
 
-Unlike the _size_ of a request, Express does not have a default limit on the _number of requests_ that a client sends, so you must set that limit yourself.
+요청의 _크기_ 와 달리, Express에는 클라이언트가 보내는 _요청 개수_ 에 대한 기본 제한이 없으므로 이 제한은 직접 설정해야 합니다.
 
 </Alert>
 
-A login endpoint meets both of these criteria. Password hashing is slow by design, so every attempt costs your server real work, even when the password is wrong.
+로그인 엔드포인트는 이 두 기준을 모두 충족합니다. 비밀번호 해싱은 의도적으로 느리게 설계되어 있으므로, 비밀번호가 틀린 경우에도 모든 시도가 서버에 실제 작업 비용을 발생시킵니다.
 
-Rate limiting is available as middleware. This example uses the third-party package [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit) to limit clients to five login attempts every 15 minutes:
+속도 제한은 미들웨어로 사용할 수 있습니다. 다음 예시는 서드파티 패키지인 [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit)을 사용하여 클라이언트의 로그인 시도를 15분마다 5회로 제한합니다.
 
 ```js
 const { rateLimit } = require('express-rate-limit');
@@ -85,26 +85,26 @@ const loginLimiter = rateLimit({
 app.post('/login', loginLimiter, loginHandler);
 ```
 
-In this example, a sixth request from the same client within 15 minutes receives a `429 Too Many Requests`. Other routes are not affected.
+이 예시에서는 같은 클라이언트가 15분 안에 보낸 여섯 번째 요청이 `429 Too Many Requests`를 받습니다. 다른 라우트는 영향을 받지 않습니다.
 
-If your application is behind a proxy, rate limiting by IP address depends on your `trust proxy` setting. With the wrong setting, either all clients share one counter or a client avoids the limit entirely. See [Set `trust proxy` to match your deployment](/security/proxies#set-trust-proxy-to-match-your-deployment).
+애플리케이션이 프록시 뒤에 있다면, IP 주소 기반 속도 제한은 `trust proxy` 설정에 따라 달라집니다. 설정이 잘못되면 모든 클라이언트가 하나의 카운터를 공유하거나, 클라이언트가 제한을 완전히 피해 갈 수 있습니다. [배포 환경에 맞게 `trust proxy` 설정하기](/security/proxies#배포-환경에-맞게-trust-proxy-설정하기)를 참고하십시오.
 
-Rate limiting does not have to live in Express. A reverse proxy, load balancer, or API gateway in front of your application can apply it too.
+속도 제한이 반드시 Express 안에 있어야 하는 것은 아닙니다. 애플리케이션 앞에 있는 리버스 프록시, 로드 밸런서, API 게이트웨이에서도 적용할 수 있습니다.
 
-## Keep the default server timeouts
+## 기본 서버 타임아웃 유지하기
 
-Node.js `http.Server` has default timeouts for request headers and the complete request body. Keep the defaults unless your application needs different values.
+Node.js `http.Server`에는 요청 헤더와 요청 본문 전체에 대한 기본 타임아웃이 있습니다. 애플리케이션에 다른 값이 필요하지 않다면 기본값을 유지하십시오.
 
-A client can tie up a connection by taking a long time to send a request. Node.js guards against slow requests with timeouts on its HTTP server. Since Node.js 18 these are the defaults:
+클라이언트는 요청을 오랜 시간에 걸쳐 보내는 방식으로 연결을 점유할 수 있습니다. Node.js는 HTTP 서버의 타임아웃으로 느린 요청을 방어합니다. Node.js 18부터 기본값은 다음과 같습니다.
 
-| Setting                                                                   | Default    | Limits time for a client to send... |
-| ------------------------------------------------------------------------- | ---------- | ----------------------------------- |
-| [`headersTimeout`](https://nodejs.org/api/http.html#serverheaderstimeout) | 60 seconds | Complete request headers            |
-| [`requestTimeout`](https://nodejs.org/api/http.html#serverrequesttimeout) | 5 minutes  | The complete request, body included |
+| 설정                                                                      | 기본값 | 클라이언트가 다음을 보내는 시간을 제한... |
+| ------------------------------------------------------------------------- | ------ | ----------------------------------------- |
+| [`headersTimeout`](https://nodejs.org/api/http.html#serverheaderstimeout) | 60초   | 요청 헤더 전체                            |
+| [`requestTimeout`](https://nodejs.org/api/http.html#serverrequesttimeout) | 5분    | 본문을 포함한 요청 전체                   |
 
-These defaults already disconnect a client that sends a request too slowly, so there is nothing that you have to set.
+이 기본값은 요청을 너무 느리게 보내는 클라이언트의 연결을 이미 끊으므로, 따로 설정해야 할 것은 없습니다.
 
-To use different values, set them on the server that `app.listen()` returns:
+다른 값을 사용하려면 `app.listen()`이 반환하는 서버에 설정하십시오.
 
 ```js
 const server = app.listen(3000);
@@ -112,23 +112,23 @@ const server = app.listen(3000);
 server.requestTimeout = 60_000; // 1 minute to send the complete request
 ```
 
-Choose values that fit the requests your application expects. An application that accepts large uploads over slow connections needs a longer `requestTimeout` than an API that accepts small JSON bodies.
+애플리케이션이 예상하는 요청에 맞는 값을 선택하십시오. 느린 연결로 큰 업로드를 받는 애플리케이션에는 작은 JSON 본문을 받는 API보다 더 긴 `requestTimeout`이 필요합니다.
 
 <Alert type="warning">
 
-Do not set these timeout values to `0`, because that turns off the timeout altogether!
+이 타임아웃 값을 `0`으로 설정하지 마십시오. 그러면 타임아웃이 완전히 꺼집니다!
 
 </Alert>
 
-A reverse proxy or load balancer in front of your application has its own timeouts for slow clients. Check those as well.
+애플리케이션 앞에 있는 리버스 프록시나 로드 밸런서에도 느린 클라이언트에 대한 자체 타임아웃이 있습니다. 그것도 함께 확인하십시오.
 
-### Handlers that never respond
+### 응답하지 않는 핸들러
 
-No default timeout covers the time that a handler takes to respond. A handler that waits on a database query or an outbound request can keep the connection open until the client gives up, so set timeouts on the calls that your handlers make.
+핸들러가 응답하는 데 걸리는 시간에 적용되는 기본 타임아웃은 없습니다. 데이터베이스 쿼리나 외부로 나가는 요청을 기다리는 핸들러는 클라이언트가 포기할 때까지 연결을 열어 둘 수 있으므로, 핸들러가 수행하는 호출에 타임아웃을 설정하십시오.
 
 ## 관련 문서
 
 - API 레퍼런스의 [`express.json()`](/api/express/#expressjson)과 [`express.urlencoded()`](/api/express/#expressurlencoded)
-- [Proxies and client identity](/security/proxies)
-- [Use simple route patterns](/security/route-patterns#use-simple-route-patterns), for slow regular expressions in route paths
-- [Production best practices: security](/advanced/best-practice-security)
+- [프록시와 클라이언트 식별](/security/proxies)
+- 라우트 경로의 느린 정규 표현식에 대해서는 [단순한 라우트 패턴 사용하기](/security/route-patterns#단순한-라우트-패턴-사용하기)
+- [프로덕션 권장 사항: 보안](/advanced/best-practice-security)

@@ -144,7 +144,7 @@ res.redirect(next);
 
 파일 경로에도 같은 원칙이 적용됩니다: 요청 값이 `res.sendFile()`이나 `res.download()`가 전송할 파일을 결정하는 경우, [`root`를 설정하고 경로를 허용 목록으로 제한하십시오](/security/serving-files#ressendfile과-resdownload의-파일-경로-제한하기).
 
-`res.render()`에 전달하는 뷰 이름처럼 요청 값이 결정을 내릴 수 있는 다른 응답 메서드에도 같은 원칙이 적용됩니다. [요청이 아닌 코드에서 뷰, 리디렉션 대상, 헤더 선택하기](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)를 참고하십시오.
+`res.render()`에 전달하는 뷰 이름처럼 요청 값이 결정을 내릴 수 있는 다른 응답 메서드에도 같은 원칙이 적용됩니다. [요청이 아닌 코드에서 뷰, 리디렉션 대상, 헤더 선택하기](/security/response-sinks#요청이-아닌-코드에서-뷰-리디렉션-대상-헤더-선택하기)를 참고하십시오.
 
 <Alert type="warning">
 

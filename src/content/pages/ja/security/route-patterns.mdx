@@ -1,35 +1,35 @@
 ---
 title: ルートパターンとミドルウェアの順序
-description: Keep route patterns simple, register access checks before the routes they protect, and let the router do the path matching.
+description: ルートパターンはシンプルに保ち、アクセスチェックは保護対象のルートより前に登録し、パスの照合はルーターに任せます。
 draft: true
 ---
 
-[Routing](/guide/routing) is where Express decides what code runs for a request. Specifically, it matches the request path to the routes and middleware you register, _in the order you register them_. That last part is important, as explained below.
+[ルーティング](/guide/routing)は、リクエストに対してどのコードを実行するかを Express が決定する場所です。具体的には、リクエストのパスを、登録したルートとミドルウェアに対して _登録した順に_ 照合します。後述するように、この最後の点が重要です。
 
-Express has no way to know which of your routes are private, nor which patterns are expensive to match.
+Express には、どのルートが非公開なのか、どのパターンの照合にコストがかかるのかを知る手段がありません。
 
-Each section below is a case where Express behaves differently from what developers may assume, based on common questions or bug reports the project has seen over the years.
+以下の各セクションでは、プロジェクトが長年にわたって受けてきたよくある質問やバグ報告に基づき、開発者が想定しがちな動作と Express の実際の動作が異なるケースを取り上げます。
 
-In short:
+要点は次のとおりです。
 
-- Route matching is not free, so use simple route patterns.
-- Register access checks before the routes they protect, ideally in a dedicated router that starts with the check.
-- Never decide access by comparing path strings yourself.
+- ルートの照合にはコストがかかるため、シンプルなルートパターンを使用します。
+- アクセスチェックは保護対象のルートより前に登録します。理想的には、そのチェックから始まる専用のルーターに登録します。
+- パス文字列を自分で比較してアクセスを判断してはいけません。
 
-## Use simple route patterns
+## シンプルなルートパターンを使用する
 
-Use simple route patterns when possible. "Simple" means:
+可能な限りシンプルなルートパターンを使用してください。ここでいう「シンプル」とは、次のことを意味します。
 
-- Use a string as the path instead of a custom regular expression.
-- Use no more than one variable part, such as a named route parameter, per path segment, the part of the URL between two forward slashes (`/`).
+- 独自の正規表現ではなく、文字列をパスとして使用する。
+- 可変部分（名前付きルートパラメーターなど）は、パスセグメント（URL のうち 2 つのスラッシュ（`/`）に挟まれた部分）ごとに 1 つまでにする。
 
-Route paths are compiled into regular expressions and run against requested URLs. The danger is that complicated expressions can take a very long time to process carefully crafted attacker URLs, which blocks other requests from being processed. This kind of attack is called a [Regular Expression Denial of Service](https://community.owasp.org/attacks/Regular_expression_Denial_of_Service_-_ReDoS) (ReDoS).
+ルートパスは正規表現にコンパイルされ、要求された URL に対して実行されます。危険なのは、複雑な正規表現では、攻撃者が巧妙に細工した URL の処理に非常に長い時間がかかり、その間ほかのリクエストの処理がブロックされてしまうことです。この種の攻撃は、[正規表現によるサービス拒否](https://community.owasp.org/attacks/Regular_expression_Denial_of_Service_-_ReDoS)（ReDoS）と呼ばれます。
 
-Express matches routes using the [path-to-regexp](https://github.com/pillarjs/path-to-regexp) library. A lot of work has gone into making that library resilient to ReDoS attacks. Since version 8, which Express 5 uses, it rejects regular expression syntax in path strings to guard against ReDoS and catastrophic backtracking. Issues in this area have been found and fixed in the versions used by both Express 4 and Express 5, for example [CVE-2024-45296](https://www.cve.org/CVERecord?id=CVE-2024-45296) and [CVE-2026-4926](https://www.cve.org/CVERecord?id=CVE-2026-4926).
+Express は [path-to-regexp](https://github.com/pillarjs/path-to-regexp) ライブラリを使用してルートを照合します。このライブラリを ReDoS 攻撃に強くするために、多くの取り組みが行われてきました。 Express 5 が使用しているバージョン 8 以降では、ReDoS や壊滅的なバックトラッキングを防ぐため、パス文字列内の正規表現構文を拒否します。この分野の問題は、Express 4 と Express 5 の両方が使用するバージョンで発見され、修正されてきました。たとえば [CVE-2024-45296](https://www.cve.org/CVERecord?id=CVE-2024-45296) や [CVE-2026-4926](https://www.cve.org/CVERecord?id=CVE-2026-4926) です。
 
-Sometimes your application's design calls for complex path matching. While complex paths aren't necessarily a bug or dangerous, simple paths are a best practice. Complex patterns can lead to matching problems, so they deserve extra attention.
+アプリケーションの設計上、複雑なパスの照合が必要になることもあります。複雑なパスが必ずしもバグや危険につながるわけではありませんが、シンプルなパスがベストプラクティスです。複雑なパターンは照合の問題を引き起こす可能性があるため、特に注意を払う必要があります。
 
-First, ensure that you are using string paths and not custom regular expression objects for your routes. When you use a custom regular expression, make sure you understand its complexity.
+まず、ルートには独自の正規表現オブジェクトではなく、文字列のパスを使用していることを確認してください。独自の正規表現を使用する場合は、その複雑さを理解しておいてください。
 
 ```js
 // A RegExp route.
@@ -39,22 +39,22 @@ app.get(/^\/files\/([\w-]+\/?)+$/, handler);
 app.get('/files/*path', handler);
 ```
 
-The regular expression in the first route looks reasonable, but a request for `/files/` followed by 30 letters and a `!` takes several seconds to reject, and the app can't serve any other request in that time. In contrast, the string path shown in the second route rejects or matches the same kind of request immediately.
+1 つ目のルートの正規表現は妥当に見えますが、`/files/` の後に 30 文字の英字と `!` が続くリクエストを拒否するのに数秒かかり、その間アプリケーションはほかのリクエストを一切処理できません。これに対し、2 つ目のルートの文字列パスは、同じ種類のリクエストを即座に拒否または照合します。
 
-Second, stick to one parameter per path segment. Two parameters in one segment is the shape that needed the earlier fixes. The same goes for wildcards and optional groups: use one, not several in a row.
+次に、パラメーターはパスセグメントごとに 1 つにとどめてください。 1 つのセグメントに 2 つのパラメーターを置く形こそ、先ほどの修正が必要になった形です。ワイルドカードや省略可能なグループも同様で、複数を連続させずに 1 つだけ使用してください。
 
 ```js
 app.get('/flights/:from/:to', handler); // one parameter per segment
 app.get('/flights/:from-:to', handler); // two parameters in one segment: use the form above
 ```
 
-Finally, keep your Express version current. The library defends against bad string patterns and is regularly updated to address new issues as they are discovered. When you stay on the latest version of Express your application receives those updates.
+最後に、Express のバージョンを最新に保ってください。このライブラリは不正な文字列パターンから防御しており、新たな問題が発見されるたびに定期的に更新されています。 Express を最新バージョンに保てば、アプリケーションはそれらの更新を受け取れます。
 
-## Mount authentication and authorization middleware before every route it protects
+## 認証・認可ミドルウェアは保護対象のすべてのルートより前にマウントする
 
-Middleware ordering matters in Express. Register access checks before the routes they protect.
+Express ではミドルウェアの順序が重要です。アクセスチェックは、保護対象のルートより前に登録してください。
 
-Consider this flawed code that attempts to protect routes under `/admin` with middleware that checks that the user is an admin.
+次の欠陥のあるコードを考えてみましょう。このコードは、ユーザーが管理者であることを確認するミドルウェアで `/admin` 配下のルートを保護しようとしています。
 
 ```js
 // 1. Registered first. Requests for /admin/early match here and get a response
@@ -67,13 +67,13 @@ app.use('/admin', requireAdmin);
 app.get('/admin/late', (req, res) => res.send('report'));
 ```
 
-Express tries routes and middleware in the order they were registered until one sends a response. So, in the example above, an unauthenticated request for `/admin/early` receives the report, because that route answers before the request reaches the check for `/admin`. Express cannot warn you about this, because it does not know you intended to protect `/admin/early` with the `requireAdmin` middleware.
+Express は、いずれかがレスポンスを送信するまで、登録された順にルートとミドルウェアを試します。そのため上の例では、`/admin/early` への未認証のリクエストがレポートを受け取ってしまいます。リクエストが `/admin` のチェックに到達する前に、そのルートが応答するからです。 Express は、`/admin/early` を `requireAdmin` ミドルウェアで保護するつもりだったことを知らないため、これについて警告できません。
 
-There are a few ways to avoid registering a route ahead of its check. You can add the check to each route, as in `app.get('/admin/early', requireAdmin, handler)`, or move `app.use('/admin', requireAdmin)` above every `/admin` route. Both work, but both rely on everyone remembering. A route added later without the check, or above that line, is unprotected.
+ルートをそのチェックより前に登録してしまうことを避ける方法はいくつかあります。 `app.get('/admin/early', requireAdmin, handler)` のように各ルートにチェックを追加することも、`app.use('/admin', requireAdmin)` をすべての `/admin` ルートより上に移動することもできます。どちらも機能しますが、どちらも全員が覚えていることに依存しています。後からチェックなしで追加されたルートや、その行より上に追加されたルートは保護されません。
 
-A more robust option is to group all the routes you want protected by the same middleware into their own router in a single file, whose first line is `router.use(check)`. This way the check and the routes live together instead of scattered across the application, and routes added later are registered after the check.
+より堅牢な方法は、同じミドルウェアで保護したいすべてのルートを、1 つのファイルにまとめた専用のルーターに集め、その最初の行を `router.use(check)` にすることです。こうすれば、チェックとルートがアプリケーション全体に散らばらずに 1 か所にまとまり、後から追加されたルートもチェックの後に登録されます。
 
-For example, the following code uses a `Router` object named `admin`:
+たとえば、次のコードは `admin` という名前の `Router` オブジェクトを使用しています。
 
 ```js
 // routes/admin.js
@@ -92,11 +92,11 @@ module.exports = admin;
 app.use('/admin', require('./routes/admin'));
 ```
 
-Keep every `/admin` route in that router. A route registered directly on the app under `/admin` before the router is mounted never enters the router and skips the check.
+すべての `/admin` ルートをそのルーターに置いてください。ルーターをマウントする前に `/admin` 配下でアプリケーションに直接登録されたルートは、ルーターに入ることがなく、チェックを迂回します。
 
-## Let the router match paths instead of comparing path strings yourself
+## パス文字列を自分で比較せず、パスの照合はルーターに任せる
 
-Let the router match paths instead of comparing strings yourself. It seems easy to have middleware check the current path and make routing or response decisions, such as blocking requests to a certain path. But the problem is that such a check must match Express's routing rules, otherwise the middleware can still let requests fall through.
+文字列を自分で比較するのではなく、パスの照合はルーターに任せてください。ミドルウェアで現在のパスを確認し、特定のパスへのリクエストをブロックするといったルーティングやレスポンスの判断を行うのは簡単に思えます。しかし問題は、そのようなチェックが Express のルーティングルールと一致していなければならないことです。一致していないと、ミドルウェアはリクエストを素通りさせてしまう可能性があります。
 
 ```js
 app.use((req, res, next) => {
@@ -109,11 +109,11 @@ app.use((req, res, next) => {
 app.get('/admin', (req, res) => res.send('report'));
 ```
 
-This check is case-sensitive, whereas Express's default routing mode is _not_ case-sensitive. So a request to `/ADMIN` passes the check, still arrives at the `app.get('/admin')` route, and someone who is not an admin receives the report.
+このチェックは大文字と小文字を区別しますが、Express のデフォルトのルーティングモードは大文字と小文字を _区別しません_。そのため、`/ADMIN` へのリクエストはチェックを通過し、それでも `app.get('/admin')` ルートに到達して、管理者ではないユーザーがレポートを受け取ってしまいます。
 
-Case is only one way such a check drifts from the router. `startsWith('/admin')` also blocks unrelated paths such as `/administrator`. A check that compares with `===` misses `/admin/`, which the default non-strict routing still sends to `/admin`. Inside a router or middleware mounted at a path, `req.url` and `req.path` no longer include the mount path, so in a router mounted at `/api` a check for `/api/admin` never matches.
+大文字と小文字は、このようなチェックがルーターとずれる原因の 1 つにすぎません。 `startsWith('/admin')` は、`/administrator` のような無関係なパスもブロックします。 `===` で比較するチェックは `/admin/` を見逃しますが、デフォルトの非 strict なルーティングでは `/admin/` も `/admin` に送られます。パスにマウントされたルーターやミドルウェアの内部では、`req.url` と `req.path` にマウントパスが含まれなくなるため、`/api` にマウントされたルーター内で `/api/admin` をチェックしても決して一致しません。
 
-Resist the urge to "fix" that by normalizing the URL to lowercase before running the check. Your code would then be emulating Express's routing rules. It can get them wrong, and if those rules change, through a setting or a new version, nothing tells you that your code is out of date. [Mounting the middleware at a path](#mount-authentication-and-authorization-middleware-before-every-route-it-protects) lets Express apply its own rules.
+チェックを実行する前に URL を小文字に正規化して、これを「修正」したくなる衝動は抑えてください。そうすると、コードが Express のルーティングルールを模倣することになります。コードがルールを誤って解釈する可能性がありますし、設定や新しいバージョンによってルールが変わっても、コードが古くなったことを知らせてくれるものは何もありません。[ミドルウェアをパスにマウントすれば](#認証認可ミドルウェアは保護対象のすべてのルートより前にマウントする)、Express が自身のルールを適用します。
 
 ```js
 app.use('/admin', requireAdmin);
@@ -121,11 +121,11 @@ app.use('/admin', requireAdmin);
 app.get('/admin', (req, res) => res.send('report'));
 ```
 
-A similar issue exists for things like proxy or firewall rules: If you're trying to protect routes by using path filtering outside of Express's routing layer, you must match [the behavior of Express's routing engine](/api/application/#application-settings) or you can leave gaps that are subject to exploitation.
+プロキシやファイアウォールのルールなどにも、同様の問題があります。 Express のルーティング層の外側でパスのフィルタリングを使ってルートを保護しようとする場合は、[Express のルーティングエンジンの動作](/api/application/#application-settings)と一致させなければなりません。そうしないと、悪用されうる隙間が生じる可能性があります。
 
 ## 関連項目
 
-- [Routing](/guide/routing)
-- [Using middleware](/guide/using-middleware)
-- [`app.use()`](/api/application/#appuse) and [`router.use()`](/api/router/#routeruse) in the API reference
-- [`case sensitive routing` and `strict routing`](/api/application/#application-settings) in the API reference
+- [ルーティング](/guide/routing)
+- [ミドルウェアの使用](/guide/using-middleware)
+- API リファレンスの [`app.use()`](/api/application/#appuse) と [`router.use()`](/api/router/#routeruse)
+- API リファレンスの [`case sensitive routing` と `strict routing`](/api/application/#application-settings)

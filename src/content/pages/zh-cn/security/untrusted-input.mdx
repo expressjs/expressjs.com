@@ -144,7 +144,7 @@ res.redirect(next);
 
 文件路径也是如此：当请求值决定 `res.sendFile()` 或 `res.download()` 发送哪个文件时，请[设置 `root` 并对路径使用允许列表](/security/serving-files#限制-ressendfile-和-resdownload-的文件路径)。
 
-其他可以由请求值做出决定的响应方法也是如此，例如传递给 `res.render()` 的视图名称。请参阅[在代码中而不是根据请求来选择视图、重定向目标和响应头](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)。
+其他可以由请求值做出决定的响应方法也是如此，例如传递给 `res.render()` 的视图名称。请参阅[在代码中而不是根据请求来选择视图、重定向目标和响应头](/security/response-sinks#在代码中选择视图重定向目标和响应头而不是根据请求来选择)。
 
 <Alert type="warning">
 

@@ -144,7 +144,7 @@ res.redirect(next);
 
 ファイルパスにも同じことが当てはまり、リクエストの値によって `res.sendFile()` や `res.download()` が送信するファイルが決まる場合は、[`root` を設定し、パスを許可リストで制限してください](/security/serving-files#ressendfile-と-resdownload-のファイルパスを制限する)。
 
-`res.render()` に渡すビュー名など、リクエストの値が判断を左右しうる他のレスポンスメソッドにも同じことが当てはまります。[ビュー、リダイレクト先、ヘッダーはリクエストからではなくコードで選択する](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)を参照してください。
+`res.render()` に渡すビュー名など、リクエストの値が判断を左右しうる他のレスポンスメソッドにも同じことが当てはまります。[ビュー、リダイレクト先、ヘッダーはリクエストからではなくコードで選択する](/security/response-sinks#ビューリダイレクト先ヘッダーはリクエストからではなくコードで選択する)を参照してください。
 
 <Alert type="warning">
 

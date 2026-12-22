@@ -1,53 +1,53 @@
 ---
 title: 回應輸出點
-description: Choose views, redirect targets, and headers in your code, escape values in templates, set the Content-Type for strings, and add security headers.
+description: 在程式碼中選擇檢視、重新導向目標與標頭，在範本中跳脫值，為字串設定 Content-Type，並加入安全性標頭。
 draft: true
 ---
 
-A source is where data from a client enters your application, and a sink is where your application writes that data out. The [untrusted input](/security/untrusted-input) page covers the sources: `req.query`, `req.body`, and `req.params`. This page covers the sinks on the response, which are the methods that write a value into a header or a body that the browser acts on.
+來源（source）是用戶端資料進入應用程式的地方，而輸出點（sink）則是應用程式將這些資料寫出的地方。[不受信任的輸入](/security/untrusted-input)頁面涵蓋了來源：`req.query`、`req.body` 與 `req.params`。本頁涵蓋回應上的輸出點，也就是將值寫入瀏覽器會據以行動之標頭或主體的方法。
 
-Express writes what you pass to these methods and does not know which values came from a client. A request value reaches a sink in one of two ways. It can make a decision for the response, such as which view to render or where to redirect. It can also be content, such as a name that appears on a page. This page covers decisions first, then content, then the headers that tell the browser to limit the harm of a mistake.
+Express 會寫出您傳給這些方法的內容，而且不知道哪些值來自用戶端。請求值會以兩種方式之一抵達輸出點。它可以為回應做出決策，例如要轉譯哪個檢視，或要重新導向到哪裡。它也可以是內容，例如顯示在頁面上的名稱。本頁先說明決策，再說明內容，最後說明告訴瀏覽器要限制錯誤所造成之危害的標頭。
 
-## Choose views, redirect targets, and headers in your code, not from the request
+## 在程式碼中選擇檢視、重新導向目標與標頭，而不是從請求中取得
 
-Do not let a request value decide which view renders, where a redirect goes, or which headers a response carries. Let the request select among values that your code defined.
+不要讓請求值決定要轉譯哪個檢視、重新導向要前往哪裡，或回應要攜帶哪些標頭。請讓請求從您的程式碼所定義的值中選擇。
 
-Express and Node.js already handle part of this. The table below lists the response methods where a request value can make a decision. For each method, it shows what happens to the value that you pass and what is left for you to do.
+Express 與 Node.js 已經處理了其中一部分。下表列出請求值可以做出決策的回應方法。對於每個方法，表中會說明您傳入的值會發生什麼事，以及還有哪些事要由您來做。
 
-Apart from `res.jsonp()`, the fix is the same in every case: Check the request value against a list that your code defines, and use the value only when it matches. [Build file paths, redirect targets, and shell arguments only from values your code defined](/security/untrusted-input#build-file-paths-redirect-targets-and-shell-arguments-only-from-values-your-code-defined) shows that pattern with a redirect.
+除了 `res.jsonp()` 之外，每種情況的修正方式都相同：將請求值與您的程式碼所定義的清單進行比對，只有在符合時才使用該值。[只用您的程式碼定義的值來建構檔案路徑、重新導向目標與 shell 引數](/security/untrusted-input#只用您的程式碼定義的值來建構檔案路徑重新導向目標與-shell-引數)以重新導向示範了這個模式。
 
-| Method                             | What Express or Node.js does                                                                          | What is left to you                                                                                                                                               |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `res.render()` view name           | Looks up the view by the name that you pass                                                           | Use a fixed name, or a fixed list of names, for the view to render. A view name from a request can render any view in your views directory, and files outside it. |
-| `res.render()` locals              | Passes the object to your template engine, which can read settings from its keys                      | Build the locals object in your code, one field at a time. Do not pass `req.query` or `req.body` as the locals.                                                   |
-| `res.redirect()`, `res.location()` | Encodes the URL, so a value cannot add a header to the response                                       | Check the destination against a list of destinations that you allow. Express does not check it, so a request value can send the user to another site.             |
-| `res.links()`                      | Writes the URL and the `rel` name into the `Link` header as given                                     | Build the URL and the `rel` name in your code. A crafted value can add links and parameters to the header.                                                        |
-| `res.set()`                        | Node.js throws an error for a header value that contains a line break, so a value cannot add a header | Choose the header name and the `Content-Type` in your code. Do not let a request choose them.                                                                     |
-| `res.jsonp()`                      | Removes unsafe characters from the callback name                                                      | Nothing.                                                                                                                                                          |
+| 方法                               | Express 或 Node.js 的處理                                    | 留給您處理的事                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `res.render()` 檢視名稱            | 依您傳入的名稱查詢檢視                                       | 使用固定的名稱或固定的名稱清單作為要轉譯的檢視。來自請求的檢視名稱可以轉譯 views 目錄中的任何檢視，以及其外部的檔案。 |
+| `res.render()` locals              | 將物件傳給範本引擎，而範本引擎可能會從其鍵讀取設定           | 在程式碼中逐一欄位建構 locals 物件。不要將 `req.query` 或 `req.body` 當作 locals 傳入。                               |
+| `res.redirect()`、`res.location()` | 對 URL 進行編碼，因此值無法為回應加入標頭                    | 將目的地與您允許的目的地清單進行比對。 Express 不會檢查它，因此請求值可以將使用者導向其他網站。                       |
+| `res.links()`                      | 將 URL 與 `rel` 名稱依原樣寫入 `Link` 標頭                   | 在程式碼中建構 URL 與 `rel` 名稱。精心構造的值可以為標頭加入連結與參數。                                              |
+| `res.set()`                        | 標頭值包含換行字元時，Node.js 會擲回錯誤，因此值無法加入標頭 | 在程式碼中選擇標頭名稱與 `Content-Type`。不要讓請求選擇它們。                                                         |
+| `res.jsonp()`                      | 移除回呼名稱中的不安全字元                                   | 無。                                                                                                                  |
 
-For the locals that you pass to `res.render()`, the list is the field names. See [Copy request fields by name](/security/untrusted-input#copy-request-fields-by-name) and the warning under [`res.render()`](/api/response#resrender) in the API reference.
+對於您傳給 `res.render()` 的 locals，這份清單就是欄位名稱。請參閱[依名稱複製請求欄位](/security/untrusted-input#依名稱複製請求欄位)，以及 API 參考文件中 [`res.render()`](/api/response#resrender) 底下的警告。
 
-## Use your template engine's escaping syntax
+## 使用範本引擎的跳脫語法
 
-Use the escaped output syntax for every value in a template. Express does not escape HTML. Instead, `res.render()` passes the view and its values to the template engine, and the engine does the escaping.
+範本中的每個值都請使用會跳脫的輸出語法。 Express 不會跳脫 HTML。 `res.render()` 會將檢視及其值傳給範本引擎，由引擎負責跳脫。
 
-Each of these engines escapes by default and has a second syntax that writes a value as raw HTML:
+下列每個引擎預設都會跳脫，並另有一種將值以原始 HTML 寫出的語法：
 
-| Engine                                                        | Escaped              | Raw                   |
+| 引擎                                                          | 跳脫                 | 原始                  |
 | ------------------------------------------------------------- | -------------------- | --------------------- |
 | [EJS](https://ejs.co/)                                        | `\<%= name %>`       | `\<%- name %>`        |
-| [Pug](https://pugjs.org/language/interpolation.html)          | `#{name}`, `p= name` | `!{name}`, `p!= name` |
+| [Pug](https://pugjs.org/language/interpolation.html)          | `#{name}`、`p= name` | `!{name}`、`p!= name` |
 | [Handlebars](https://handlebarsjs.com/guide/expressions.html) | `{{name}}`           | `{{{name}}}`          |
 
-For example, with the escaped syntax, a value of `<script>alert(1)</script>` appears on the page as text. With the raw syntax, the browser runs the script, which is a [cross-site scripting (XSS)](https://community.owasp.org/attacks/xss/) attack.
+例如，使用跳脫語法時，`<script>alert(1)</script>` 這個值會以文字形式顯示在頁面上。使用原始語法時，瀏覽器會執行該指令碼，這就是[跨網站指令碼攻擊（XSS）](https://community.owasp.org/attacks/xss/)。
 
-Search your views for the raw syntax, and check that each use writes HTML that your application produced and never a value from a request. If you use a different engine, check its documentation for the escaped and raw forms.
+請在檢視中搜尋原始語法，並確認每一處使用寫出的都是您的應用程式所產生的 HTML，而絕不是來自請求的值。如果您使用的是其他引擎，請查閱其文件以了解跳脫與原始的形式。
 
-Escaping makes a value safe as text in an HTML page. It does not make a value safe inside a `\<script>` block or as the URL in an `href` attribute, because those places have their own rules. See the [OWASP cross-site scripting prevention cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html).
+跳脫能讓值在 HTML 頁面中作為文字時是安全的。但它無法讓值在 `\<script>` 區塊內，或作為 `href` 屬性中的 URL 時變得安全，因為這些地方有各自的規則。請參閱 [OWASP 跨網站指令碼攻擊防範備忘單](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)。
 
-## Set the `Content-Type` when you send a string that contains a request value
+## 傳送包含請求值的字串時設定 `Content-Type`
 
-When you pass a string that contains a request value to `res.send()`, set the `Content-Type` first. If no type is set, Express sends a string as `text/html`, so the browser treats the response as a web page even when you meant it as a plain message:
+當您將包含請求值的字串傳給 `res.send()` 時，請先設定 `Content-Type`。如果沒有設定類型，Express 會以 `text/html` 傳送字串，因此即使您原本只打算傳送一般訊息，瀏覽器也會將回應視為網頁：
 
 ```js
 app.get('/users/:id', (req, res) => {
@@ -56,7 +56,7 @@ app.get('/users/:id', (req, res) => {
 });
 ```
 
-`res.send()` keeps a `Content-Type` that is already set, so set the type to plain text before you send the string. Alternatively, send the value with `res.json()`, which sets the type to JSON. The browser does not treat either response as a web page:
+`res.send()` 會保留已經設定的 `Content-Type`，因此請在傳送字串之前將類型設定為純文字。或者，使用 `res.json()` 傳送該值，它會將類型設定為 JSON。瀏覽器不會將這兩種回應視為網頁：
 
 ```js
 // Sent as text/plain.
@@ -66,13 +66,13 @@ res.status(404).type('text/plain').send(`User ${req.params.id} not found`);
 res.status(404).json({ error: `User ${req.params.id} not found` });
 ```
 
-If the response is meant to be HTML, [render a template](#use-your-template-engines-escaping-syntax) so that the engine escapes the value.
+如果回應本來就應該是 HTML，請[轉譯範本](#使用範本引擎的跳脫語法)，讓引擎跳脫該值。
 
-## Set security headers with Helmet
+## 使用 Helmet 設定安全性標頭
 
-Set [security headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers#security) on your responses that tell the browser to restrict what a page can do, so a mistake such as an unescaped value in a template does less harm.
+請在回應上設定[安全性標頭](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers#security)，告訴瀏覽器限制頁面能做的事，如此一來，範本中未跳脫的值之類的錯誤所造成的危害就會較小。
 
-By default, Express _does not_ set security headers. Use [Helmet](https://helmet.js.org/), a third-party package, to set a group of them with one line:
+預設情況下，Express _不&#x6703;_&#x8A2D;定安全性標頭。請使用第三方套件 [Helmet](https://helmet.js.org/)，以一行程式碼設定一組安全性標頭：
 
 ```js
 const helmet = require('helmet');
@@ -80,19 +80,19 @@ const helmet = require('helmet');
 app.use(helmet());
 ```
 
-Two of the security headers are related to the above topics:
+其中兩個安全性標頭與上述主題有關：
 
-- `X-Content-Type-Options: nosniff` tells the browser to use the [`Content-Type` that you set](#set-the-content-type-when-you-send-a-string-that-contains-a-request-value) and not to guess a different one.
-- `Content-Security-Policy` limits which scripts a page can run, so the browser can refuse a script injected through an [unescaped value in a template](#use-your-template-engines-escaping-syntax).
+- `X-Content-Type-Options: nosniff` 告訴瀏覽器使用[您設定的 `Content-Type`](#傳送包含請求值的字串時設定-content-type)，而不要猜測其他類型。
+- `Content-Security-Policy` 限制頁面可以執行哪些指令碼，因此瀏覽器可以拒絕透過[範本中未跳脫的值](#使用範本引擎的跳脫語法)注入的指令碼。
 
-The default policy in Helmet allows scripts from your own origin only and blocks inline scripts. If your pages use inline scripts or load scripts from other sites, configure the policy to allow them.
+Helmet 的預設政策只允許來自您自己來源的指令碼，並封鎖內嵌指令碼。如果您的頁面使用內嵌指令碼，或從其他網站載入指令碼，請設定該政策以允許它們。
 
-By default, Express sends an `X-Powered-By: Express` header, which shows anyone who looks that your site uses Express. It's a best practice to remove this header, although removing it is not a protection in itself. Helmet removes the header. If you aren't using Helmet, remove it by using `app.disable('x-powered-by')`.
+預設情況下，Express 會傳送 `X-Powered-By: Express` 標頭，讓任何查看的人都知道您的網站使用 Express。最佳做法是移除這個標頭，不過移除它本身並不構成防護。 Helmet 會移除該標頭。如果您沒有使用 Helmet，請使用 `app.disable('x-powered-by')` 將它移除。
 
-For the full list of headers that Helmet sets, see [Production best practices: security](/advanced/best-practice-security#use-helmet).
+如需 Helmet 所設定標頭的完整清單，請參閱[正式環境最佳做法：安全性](/advanced/best-practice-security#use-helmet)。
 
 ## 相關資源
 
-- [`res.render()`](/api/response#resrender), [`res.links()`](/api/response#reslinks), [`res.set()`](/api/response#resset), and [`res.type()`](/api/response#restype) in the API reference
-- [Using template engines](/guide/using-template-engines)
-- [Production best practices: security](/advanced/best-practice-security)
+- API 參考文件中的 [`res.render()`](/api/response#resrender)、[`res.links()`](/api/response#reslinks)、[`res.set()`](/api/response#resset) 與 [`res.type()`](/api/response#restype)
+- [使用範本引擎](/guide/using-template-engines)
+- [正式環境最佳做法：安全性](/advanced/best-practice-security)

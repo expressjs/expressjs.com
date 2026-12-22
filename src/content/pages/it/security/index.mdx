@@ -50,16 +50,16 @@ Se ritieni di aver scoperto una vulnerabilità di sicurezza in Express, consulta
 
 ## Pattern di route e ordine dei middleware
 
-- Do your routes [use simple string paths](/security/route-patterns#use-simple-route-patterns), and have you reviewed any `RegExp` paths?
-- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns#mount-authentication-and-authorization-middleware-before-every-route-it-protects)?
-- Do path-based checks, in your own middleware or in front of the application, [match the way Express matches routes](/security/route-patterns#let-the-router-match-paths-instead-of-comparing-path-strings-yourself)?
+- Le tue route [usano semplici stringhe come percorsi](/security/route-patterns#usa-pattern-di-route-semplici), e hai verificato gli eventuali percorsi `RegExp`?
+- I middleware di autenticazione e autorizzazione sono [montati prima di ogni route che proteggono](/security/route-patterns#monta-i-middleware-di-autenticazione-e-autorizzazione-prima-di-ogni-route-che-proteggono)?
+- I controlli basati sul percorso, nei tuoi middleware o davanti all'applicazione, [confrontano i percorsi nello stesso modo in cui Express confronta le route](/security/route-patterns#lascia-che-sia-il-router-a-confrontare-i-percorsi-invece-di-confrontare-tu-stesso-le-stringhe-dei-percorsi)?
 
 ## Sink di risposta
 
-- Do `res.redirect`, `res.render`, `res.links`, and `res.set` [only receive values that your code chose](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)?
-- Does your template engine [escape HTML by default](/security/response-sinks#use-your-template-engines-escaping-syntax)?
-- Do you [set `Content-Type` explicitly](/security/response-sinks#set-the-content-type-when-you-send-a-string-that-contains-a-request-value) when sending user-derived data?
-- Are [security response headers](/security/response-sinks#set-security-headers-with-helmet) set, and is `X-Powered-By` removed?
+- `res.redirect`, `res.render`, `res.links` e `res.set` [ricevono solo valori scelti dal tuo codice](/security/response-sinks#scegli-view-destinazioni-di-redirect-e-header-nel-tuo-codice-non-dalla-richiesta)?
+- Il tuo template engine [esegue l'escape dell'HTML per impostazione predefinita](/security/response-sinks#usa-la-sintassi-di-escape-del-tuo-template-engine)?
+- [Imposti esplicitamente il `Content-Type`](/security/response-sinks#imposta-il-content-type-quando-invii-una-stringa-che-contiene-un-valore-della-richiesta) quando invii dati derivati dall'utente?
+- Gli [header di sicurezza nelle risposte](/security/response-sinks#imposta-gli-header-di-sicurezza-con-helmet) sono impostati, e `X-Powered-By` è stato rimosso?
 
 ## Servire file
 
@@ -80,9 +80,9 @@ Se ritieni di aver scoperto una vulnerabilità di sicurezza in Express, consulta
 
 ## Esaurimento delle risorse
 
-- Is a larger body parser `limit` set [only on the routes that need it](/security/resource-exhaustion#raise-the-body-size-limit-only-on-the-routes-that-need-it)?
-- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion#add-rate-limiting-to-login-and-other-expensive-endpoints)?
-- Are the [default server timeouts still in place](/security/resource-exhaustion#keep-the-default-server-timeouts), and do your handlers always respond?
+- Un `limit` più grande del body parser è impostato [solo nelle route che ne hanno bisogno](/security/resource-exhaustion#aumenta-il-limit-sulla-dimensione-del-body-solo-nelle-route-che-ne-hanno-bisogno)?
+- C'è un [rate limiting sul login e sugli altri endpoint costosi](/security/resource-exhaustion#aggiungi-il-rate-limiting-al-login-e-agli-altri-endpoint-costosi)?
+- I [timeout predefiniti del server sono ancora attivi](/security/resource-exhaustion#mantieni-i-timeout-predefiniti-del-server), e i tuoi handler rispondono sempre?
 
 ## Sessioni, cookie, CSRF e CORS
 

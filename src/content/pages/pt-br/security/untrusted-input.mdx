@@ -144,7 +144,7 @@ Adote uma abordagem de allowlist em vez de uma blocklist: liste os valores permi
 
 O mesmo se aplica a caminhos de arquivo: quando um valor da solicitação decide qual arquivo `res.sendFile()` ou `res.download()` envia, [defina `root` e restrinja o caminho a uma allowlist](/security/serving-files#limite-os-caminhos-de-arquivo-para-ressendfile-e-resdownload).
 
-O mesmo se aplica aos outros métodos de resposta em que um valor da solicitação pode tomar uma decisão, como o nome da view passado para `res.render()`. Consulte [Escolha views, destinos de redirecionamento e cabeçalhos no seu código, não a partir da solicitação](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request).
+O mesmo se aplica aos outros métodos de resposta em que um valor da solicitação pode tomar uma decisão, como o nome da view passado para `res.render()`. Consulte [Escolha views, destinos de redirecionamento e cabeçalhos no seu código, não a partir da solicitação](/security/response-sinks#escolha-as-views-os-destinos-de-redirecionamento-e-os-cabeçalhos-no-seu-código-não-a-partir-da-solicitação).
 
 <Alert type="warning">
 
