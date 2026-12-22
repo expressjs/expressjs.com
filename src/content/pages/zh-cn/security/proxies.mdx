@@ -1,7 +1,6 @@
 ---
 title: 代理与客户端身份
 description: trust proxy 如何决定 req.ip、req.hostname 和 req.protocol 报告的值，以及当它与你的部署不匹配时会出现什么问题。
-draft: true
 ---
 
 当你将 Express 应用部署在代理后面时，默认情况下，你的应用在 `req.ip` 中看到的不再是发送请求的客户端的 IP 地址。此外，你的应用看到的 `req.hostname` 或 `req.protocol` 的值也可能与客户端实际使用的不同。如果你的应用依赖这些字段来做决策，例如基于 IP 的速率限制、将 IP 地址写入访问日志，或者决定是否设置带有 `Secure` 标记的会话 Cookie，这就会成为问题。

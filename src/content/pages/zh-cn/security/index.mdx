@@ -1,7 +1,6 @@
 ---
 title: 安全检查清单
 description: 一份列出 Express 交由你自行决定的安全事项的检查清单，每一项都有专门的页面介绍。
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -86,12 +85,8 @@ Express 项目通过持续的安全审查、漏洞报告和修复，对其自身
 
 ## 会话、Cookie、CSRF 与 CORS
 
-- Cookie 是否设置了 [`Secure`、`HttpOnly` 和 `SameSite`](/security/sessions)？
-- [Cookie 签名密钥](/security/sessions)是否从环境中加载，而不是写在源代码中？
-- 生产环境中的[会话存储](/security/sessions)是否使用了 `MemoryStore` 以外的方案？
-- 使用 Cookie 进行身份验证且会更改状态的路由是否具备[跨站请求伪造（CSRF）防护](/security/csrf)？
-- 跨源资源共享（CORS）是否使用了[明确的来源允许列表](/security/cors)？
-
-## 日志记录
-
-- 请求日志是否[能安全应对用户可控的值](/security/logging)，并且不包含机密信息？
+- Cookie 是否设置了 [`Secure`、`HttpOnly` 和 `SameSite`](/resources/middleware/session#cookie)？
+- [Cookie 签名密钥](/resources/middleware/session#secret)是否从环境中加载，而不是写在源代码中？
+- 生产环境中的[会话存储](/resources/middleware/session#store)是否使用了 `MemoryStore` 以外的方案？
+- 使用 Cookie 进行身份验证且会更改状态的路由是否具备跨站请求伪造（CSRF）防护？
+- 跨源资源共享（CORS）是否使用了[明确的来源允许列表](/resources/middleware/cors#configuration-options)？

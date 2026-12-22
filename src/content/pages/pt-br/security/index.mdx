@@ -1,7 +1,6 @@
 ---
 title: Checklist de segurança
 description: Uma checklist das decisões de segurança que o Express deixa para você, com uma página sobre cada uma.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -86,12 +85,8 @@ Se você acredita ter descoberto uma vulnerabilidade de segurança no Express, c
 
 ## Sessões, cookies, CSRF e CORS
 
-- Os cookies são definidos com [`Secure`, `HttpOnly` e `SameSite`](/security/sessions)?
-- O [segredo de assinatura dos cookies](/security/sessions) é carregado do ambiente, e não do código-fonte?
-- O [session store](/security/sessions) em produção é algo diferente de `MemoryStore`?
-- As rotas autenticadas por cookie que alteram estado têm [proteção contra falsificação de solicitação entre sites (CSRF)](/security/csrf)?
-- O compartilhamento de recursos entre origens (CORS) usa uma [allowlist explícita de origens](/security/cors)?
-
-## Registro de logs
-
-- Os logs de solicitações estão [protegidos contra valores controlados pelo usuário](/security/logging) e livres de segredos?
+- Os cookies são definidos com [`Secure`, `HttpOnly` e `SameSite`](/resources/middleware/session#cookie)?
+- O [segredo de assinatura dos cookies](/resources/middleware/session#secret) é carregado do ambiente, e não do código-fonte?
+- O [session store](/resources/middleware/session#store) em produção é algo diferente de `MemoryStore`?
+- As rotas autenticadas por cookie que alteram estado têm proteção contra falsificação de solicitação entre sites (CSRF)?
+- O compartilhamento de recursos entre origens (CORS) usa uma [allowlist explícita de origens](/resources/middleware/cors#configuration-options)?

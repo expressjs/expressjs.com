@@ -1,7 +1,6 @@
 ---
 title: 安全性檢查清單
 description: 列出 Express 交由您自行決定的各項安全性決策，每一項都有專屬頁面說明。
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -86,12 +85,8 @@ Express 專案透過持續的安全性審查、弱點回報與修正，為其自
 
 ## 工作階段、Cookie、CSRF 與 CORS
 
-- Cookie 是否設定了 [`Secure`、`HttpOnly` 與 `SameSite`](/security/sessions)？
-- [Cookie 簽署密鑰](/security/sessions)是否從環境變數載入，而不是寫在原始碼中？
-- 正式環境中的[工作階段儲存區](/security/sessions)是否不是 `MemoryStore`？
-- 會變更狀態且以 Cookie 驗證的路由，是否有[跨網站請求偽造（CSRF）防護](/security/csrf)？
-- 跨來源資源共用（CORS）是否使用[明確的來源允許清單](/security/cors)？
-
-## 日誌記錄
-
-- 請求日誌是否[能安全處理使用者控制的值](/security/logging)，而且不含機密資訊？
+- Cookie 是否設定了 [`Secure`、`HttpOnly` 與 `SameSite`](/resources/middleware/session#cookie)？
+- [Cookie 簽署密鑰](/resources/middleware/session#secret)是否從環境變數載入，而不是寫在原始碼中？
+- 正式環境中的[工作階段儲存區](/resources/middleware/session#store)是否不是 `MemoryStore`？
+- 會變更狀態且以 Cookie 驗證的路由，是否有跨網站請求偽造（CSRF）防護？
+- 跨來源資源共用（CORS）是否使用[明確的來源允許清單](/resources/middleware/cors#configuration-options)？

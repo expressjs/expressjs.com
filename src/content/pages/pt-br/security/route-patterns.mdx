@@ -1,7 +1,6 @@
 ---
 title: Padrões de rota e ordem dos middlewares
 description: Mantenha os padrões de rota simples, registre as verificações de acesso antes das rotas que elas protegem e deixe o router fazer a correspondência de caminhos.
-draft: true
 ---
 
 O [roteamento](/guide/routing) é onde o Express decide qual código é executado para uma solicitação. Especificamente, ele faz a correspondência do caminho da solicitação com as rotas e os middlewares que você registra, _na ordem em que você os registra_. Essa última parte é importante, como explicado abaixo.

@@ -1,7 +1,6 @@
 ---
 title: セキュリティチェックリスト
 description: Express が開発者に委ねているセキュリティ上の判断をまとめたチェックリストです。各項目について解説ページがあります。
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -86,12 +85,8 @@ Express のセキュリティ脆弱性を発見したと思われる場合は、
 
 ## セッション、Cookie、CSRF、CORS
 
-- Cookie は [`Secure`、`HttpOnly`、`SameSite`](/security/sessions) を指定して設定されていますか？
-- [Cookie の署名用シークレット](/security/sessions)は、ソースコードではなく環境から読み込まれていますか？
-- 本番環境の[セッションストア](/security/sessions)には、`MemoryStore` 以外のものを使用していますか？
-- Cookie で認証され、状態を変更するルートには、[クロスサイトリクエストフォージェリ（CSRF）対策](/security/csrf)がありますか？
-- クロスオリジンリソース共有（CORS）では、[明示的なオリジンの許可リスト](/security/cors)を使用していますか？
-
-## ログ
-
-- リクエストログは、[ユーザーが制御する値に対して安全](/security/logging)で、シークレットを含まないようになっていますか？
+- Cookie は [`Secure`、`HttpOnly`、`SameSite`](/resources/middleware/session#cookie) を指定して設定されていますか？
+- [Cookie の署名用シークレット](/resources/middleware/session#secret)は、ソースコードではなく環境から読み込まれていますか？
+- 本番環境の[セッションストア](/resources/middleware/session#store)には、`MemoryStore` 以外のものを使用していますか？
+- Cookie で認証され、状態を変更するルートには、クロスサイトリクエストフォージェリ（CSRF）対策がありますか？
+- クロスオリジンリソース共有（CORS）では、[明示的なオリジンの許可リスト](/resources/middleware/cors#configuration-options)を使用していますか？

@@ -1,7 +1,6 @@
 ---
 title: 프록시와 클라이언트 식별
 description: trust proxy가 req.ip, req.hostname, req.protocol의 값을 어떻게 결정하는지, 그리고 이 설정이 배포 환경과 맞지 않을 때 어떤 문제가 생기는지 설명합니다.
-draft: true
 ---
 
 Express 앱을 프록시 뒤에 배포하면, 기본적으로 애플리케이션은 더 이상 `req.ip`에서 요청을 보낸 클라이언트의 IP 주소를 볼 수 없습니다. 또한 애플리케이션이 보는 `req.hostname`이나 `req.protocol` 값이 클라이언트가 사용한 값과 다를 수 있습니다. 애플리케이션이 IP 기반 속도 제한, 액세스 로그에 IP 주소 기록, `Secure`로 표시된 세션 쿠키의 설정 여부 같은 결정을 내릴 때 이러한 필드에 의존한다면 문제가 됩니다.

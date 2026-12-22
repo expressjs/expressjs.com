@@ -1,7 +1,6 @@
 ---
 title: 资源耗尽
 description: 保留默认的请求体大小限制和服务器超时，并为登录及其他代价高昂的端点添加速率限制。
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -131,4 +130,3 @@ server.requestTimeout = 60_000; // 1 minute to send the complete request
 - API 参考中的 [`express.json()`](/api/express/#expressjson) 和 [`express.urlencoded()`](/api/express/#expressurlencoded)
 - [代理与客户端身份](/security/proxies)
 - [使用简单的路由模式](/security/route-patterns#使用简单的路由模式)，了解路由路径中的慢速正则表达式
-- [生产环境最佳实践：安全](/advanced/best-practice-security)

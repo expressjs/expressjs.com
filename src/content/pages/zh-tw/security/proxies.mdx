@@ -1,7 +1,6 @@
 ---
 title: 代理伺服器與用戶端身分
 description: trust proxy 如何決定 req.ip、req.hostname 與 req.protocol 回報的內容，以及當它與您的部署環境不符時會出什麼問題。
-draft: true
 ---
 
 當您將 Express 應用程式部署在代理伺服器後方時，預設情況下，您的應用程式在 `req.ip` 中看到的將不再是傳送請求之用戶端的 IP 位址。此外，您的應用程式看到的 `req.hostname` 或 `req.protocol` 值，也可能與用戶端實際使用的不同。如果您的應用程式依賴這些欄位來做決策，例如依 IP 進行速率限制、將 IP 位址寫入存取日誌，或決定是否設定標記為 `Secure` 的工作階段 Cookie，就會產生問題。

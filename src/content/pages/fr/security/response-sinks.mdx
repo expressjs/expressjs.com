@@ -1,7 +1,6 @@
 ---
 title: Points de sortie des réponses
 description: Choisissez les vues, les cibles de redirection et les en-têtes dans votre code, échappez les valeurs dans les templates, définissez le Content-Type des chaînes et ajoutez des en-têtes de sécurité.
-draft: true
 ---
 
 Une source est l'endroit où les données d'un client entrent dans votre application, et un point de sortie (sink) est l'endroit où votre application écrit ces données. La page [Entrées non fiables](/security/untrusted-input) traite des sources : `req.query`, `req.body` et `req.params`. Cette page traite des points de sortie de la réponse, c'est-à-dire des méthodes qui écrivent une valeur dans un en-tête ou dans un corps que le navigateur interprète.
@@ -89,10 +88,9 @@ La politique par défaut de Helmet n'autorise que les scripts provenant de votre
 
 Par défaut, Express envoie un en-tête `X-Powered-By: Express`, qui révèle à quiconque y prête attention que votre site utilise Express. La bonne pratique consiste à supprimer cet en-tête, même si sa suppression ne constitue pas une protection en soi. Helmet supprime cet en-tête. Si vous n'utilisez pas Helmet, supprimez-le avec `app.disable('x-powered-by')`.
 
-Pour la liste complète des en-têtes que définit Helmet, consultez [Bonnes pratiques en production : sécurité](/advanced/best-practice-security#use-helmet).
+Pour la liste complète des en-têtes que définit Helmet, consultez la [documentation de Helmet](https://helmet.js.org/).
 
 ## Voir aussi
 
 - [`res.render()`](/api/response#resrender), [`res.links()`](/api/response#reslinks), [`res.set()`](/api/response#resset) et [`res.type()`](/api/response#restype) dans la référence de l'API
 - [Utilisation des moteurs de templates](/guide/using-template-engines)
-- [Bonnes pratiques en production : sécurité](/advanced/best-practice-security)

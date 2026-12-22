@@ -1,7 +1,6 @@
 ---
 title: リソース枯渇
 description: ボディサイズとサーバーのタイムアウトはデフォルトの制限を維持し、ログインやその他の負荷の高いエンドポイントにはレート制限を追加します。
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -131,4 +130,3 @@ server.requestTimeout = 60_000; // 1 minute to send the complete request
 - API リファレンスの [`express.json()`](/api/express/#expressjson) と [`express.urlencoded()`](/api/express/#expressurlencoded)
 - [プロキシとクライアントの識別](/security/proxies)
 - ルートパス内の低速な正規表現については、[シンプルなルートパターンを使用する](/security/route-patterns#シンプルなルートパターンを使用する)
-- [本番環境のベストプラクティス: セキュリティ](/advanced/best-practice-security)

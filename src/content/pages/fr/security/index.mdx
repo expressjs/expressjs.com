@@ -1,7 +1,6 @@
 ---
 title: Liste de contrôle de sécurité
 description: Une liste de contrôle des décisions de sécurité qu'Express vous laisse prendre, avec une page consacrée à chacune.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -86,12 +85,8 @@ Si vous pensez avoir découvert une vulnérabilité de sécurité dans Express, 
 
 ## Sessions, cookies, CSRF et CORS
 
-- Les cookies sont-ils définis avec [`Secure`, `HttpOnly` et `SameSite`](/security/sessions) ?
-- Le [secret de signature des cookies](/security/sessions) est-il chargé depuis l'environnement plutôt que depuis le code source ?
-- Le [magasin de sessions](/security/sessions) est-il autre chose que `MemoryStore` en production ?
-- Les routes authentifiées par cookie qui modifient l'état disposent-elles d'une [protection contre la falsification de requête intersite (CSRF)](/security/csrf) ?
-- Le partage des ressources entre origines multiples (CORS) utilise-t-il une [liste d'autorisation explicite des origines](/security/cors) ?
-
-## Journalisation
-
-- Les journaux de requêtes sont-ils [protégés contre les valeurs contrôlées par l'utilisateur](/security/logging) et exempts de secrets ?
+- Les cookies sont-ils définis avec [`Secure`, `HttpOnly` et `SameSite`](/resources/middleware/session#cookie) ?
+- Le [secret de signature des cookies](/resources/middleware/session#secret) est-il chargé depuis l'environnement plutôt que depuis le code source ?
+- Le [magasin de sessions](/resources/middleware/session#store) est-il autre chose que `MemoryStore` en production ?
+- Les routes authentifiées par cookie qui modifient l'état disposent-elles d'une protection contre la falsification de requête intersite (CSRF) ?
+- Le partage des ressources entre origines multiples (CORS) utilise-t-il une [liste d'autorisation explicite des origines](/resources/middleware/cors#configuration-options) ?

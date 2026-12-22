@@ -1,7 +1,6 @@
 ---
 title: レスポンスシンク
 description: ビュー、リダイレクト先、ヘッダーはコードで選択し、テンプレートでは値をエスケープし、文字列には Content-Type を設定し、セキュリティヘッダーを追加します。
-draft: true
 ---
 
 ソースとはクライアントからのデータがアプリケーションに入ってくる場所であり、シンクとはアプリケーションがそのデータを書き出す場所です。[信頼できない入力](/security/untrusted-input)のページでは、`req.query`、`req.body`、`req.params` といったソースを扱っています。このページでは、レスポンス側のシンク、つまりブラウザーが解釈するヘッダーやボディに値を書き込むメソッドを扱います。
@@ -89,10 +88,9 @@ Helmet のデフォルトのポリシーは、自身のオリジンからのス�
 
 デフォルトでは、Express は `X-Powered-By: Express` ヘッダーを送信するため、見ようとする人には誰にでも、サイトが Express を使用していることがわかってしまいます。このヘッダーを削除すること自体は保護にはなりませんが、削除するのがベストプラクティスです。 Helmet はこのヘッダーを削除します。 Helmet を使用していない場合は、`app.disable('x-powered-by')` を使用して削除してください。
 
-Helmet が設定するヘッダーの完全な一覧については、[本番環境のベストプラクティス: セキュリティ](/advanced/best-practice-security#use-helmet)を参照してください。
+Helmet が設定するヘッダーの完全な一覧については、[Helmet のドキュメント](https://helmet.js.org/)を参照してください。
 
 ## 関連項目
 
 - API リファレンスの [`res.render()`](/api/response#resrender)、[`res.links()`](/api/response#reslinks)、[`res.set()`](/api/response#resset)、[`res.type()`](/api/response#restype)
 - [テンプレートエンジンの使用](/guide/using-template-engines)
-- [本番環境のベストプラクティス: セキュリティ](/advanced/best-practice-security)

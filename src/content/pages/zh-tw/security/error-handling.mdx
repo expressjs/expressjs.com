@@ -1,7 +1,6 @@
 ---
 title: 錯誤處理
 description: 自行決定請求失敗時用戶端會看到什麼，而不是交由預設處理常式替您決定。
-draft: true
 ---
 
 當請求失敗時，您的應用程式必須回應用戶端。預設情況下，如果您尚未撰寫自訂的錯誤處理常式，Express 的錯誤處理常式會以完整的堆疊追蹤回應；除非設定了 `NODE_ENV=production`，此時它只會傳送該錯誤狀態碼的標準訊息，例如 `Internal Server Error`。
