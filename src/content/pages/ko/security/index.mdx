@@ -43,46 +43,46 @@ Express에서 보안 취약점을 발견했다고 생각되면 [보안 정책 �
 
 ## 신뢰할 수 없는 입력
 
-- `req.body`, `req.query`, `req.params`, 헤더, 쿠키에서 오는 모든 값을 [사용하기 전에 검증](/security/untrusted-input#validate-the-type-and-shape-of-all-request-values-before-use)합니까?
-- [`query parser` 설정과 `urlencoded`의 `extended` 옵션](/security/untrusted-input#choose-your-query-parser-setting-and-urlencoded-extended-option-on-purpose)을 의도에 맞게 선택했습니까?
-- 파일 경로, 리디렉션 대상, 셸 인수를 [허용 목록에 있는 값으로만 만듭니까](/security/untrusted-input#build-file-paths-redirect-targets-and-shell-arguments-only-from-values-your-code-defined)?
-- `req.body`나 `req.query`를 여러분의 객체에 병합하는 대신 [요청 필드를 이름으로 복사](/security/untrusted-input#copy-request-fields-by-name)합니까?
+- `req.body`, `req.query`, `req.params`, 헤더, 쿠키에서 오는 모든 값을 [사용하기 전에 검증](/security/untrusted-input#사용하기-전에-모든-요청-값의-타입과-형태-검증하기)합니까?
+- [`query parser` 설정과 `urlencoded`의 `extended` 옵션](/security/untrusted-input#query-parser-설정과-urlencoded의-extended-옵션을-의도적으로-선택하기)을 의도에 맞게 선택했습니까?
+- 파일 경로, 리디렉션 대상, 셸 인수를 [허용 목록에 있는 값으로만 만듭니까](/security/untrusted-input#파일-경로-리디렉션-대상-셸-인수는-코드에서-정의한-값으로만-만들기)?
+- `req.body`나 `req.query`를 여러분의 객체에 병합하는 대신 [요청 필드를 이름으로 복사](/security/untrusted-input#요청-필드를-이름으로-복사하기)합니까?
 
 ## 라우트 패턴과 미들웨어 순서
 
-- Do your routes [use simple string paths](/security/route-patterns#use-simple-route-patterns), and have you reviewed any `RegExp` paths?
-- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns#mount-authentication-and-authorization-middleware-before-every-route-it-protects)?
-- Do path-based checks, in your own middleware or in front of the application, [match the way Express matches routes](/security/route-patterns#let-the-router-match-paths-instead-of-comparing-path-strings-yourself)?
+- 라우트가 [단순한 문자열 경로를 사용](/security/route-patterns#단순한-라우트-패턴-사용하기)하며, `RegExp` 경로가 있다면 모두 검토했습니까?
+- 인증 및 인가 미들웨어가 [보호하려는 모든 라우트보다 먼저 마운트](/security/route-patterns#보호하려는-모든-라우트보다-먼저-인증-및-인가-미들웨어-마운트하기)되어 있습니까?
+- 직접 작성한 미들웨어나 애플리케이션 앞단에서 수행하는 경로 기반 검사가 [Express의 라우트 매칭 방식과 일치](/security/route-patterns#경로-문자열을-직접-비교하는-대신-라우터가-경로를-매칭하게-하기)합니까?
 
 ## 응답 싱크
 
-- Do `res.redirect`, `res.render`, `res.links`, and `res.set` [only receive values that your code chose](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)?
-- Does your template engine [escape HTML by default](/security/response-sinks#use-your-template-engines-escaping-syntax)?
-- Do you [set `Content-Type` explicitly](/security/response-sinks#set-the-content-type-when-you-send-a-string-that-contains-a-request-value) when sending user-derived data?
-- Are [security response headers](/security/response-sinks#set-security-headers-with-helmet) set, and is `X-Powered-By` removed?
+- `res.redirect`, `res.render`, `res.links`, `res.set`이 [코드가 선택한 값만 받습니까](/security/response-sinks#요청이-아닌-코드에서-뷰-리디렉션-대상-헤더-선택하기)?
+- 템플릿 엔진이 [기본적으로 HTML을 이스케이프](/security/response-sinks#템플릿-엔진의-이스케이프-구문-사용하기)합니까?
+- 사용자에게서 유래한 데이터를 보낼 때 [`Content-Type`을 명시적으로 설정](/security/response-sinks#요청-값이-포함된-문자열을-보낼-때-content-type-설정하기)합니까?
+- [보안 응답 헤더](/security/response-sinks#helmet으로-보안-헤더-설정하기)가 설정되어 있고, `X-Powered-By`가 제거되어 있습니까?
 
 ## 파일 제공
 
-- `express.static`이 [공개를 의도한 파일만 제공](/security/serving-files#serve-only-files-you-intend-to-be-public)합니까?
-- `res.sendFile()`이나 `res.download()`가 요청 데이터에서 경로를 받을 때 [`root`가 설정되어 있고 경로가 허용 목록으로 제한](/security/serving-files#limit-file-paths-for-ressendfile-and-resdownload)됩니까?
-- [업로드 파일의 크기와 개수가 제한](/security/serving-files#limit-uploads-and-store-them-outside-any-public-directory)되어 있고, 파일이 모든 공개 디렉터리 밖에 저장됩니까?
+- `express.static`이 [공개를 의도한 파일만 제공](/security/serving-files#공개하려는-파일만-제공하기)합니까?
+- `res.sendFile()`이나 `res.download()`가 요청 데이터에서 경로를 받을 때 [`root`가 설정되어 있고 경로가 허용 목록으로 제한](/security/serving-files#ressendfile과-resdownload의-파일-경로-제한하기)됩니까?
+- [업로드 파일의 크기와 개수가 제한](/security/serving-files#업로드-제한-및-공개-디렉터리-외부-저장)되어 있고, 파일이 모든 공개 디렉터리 밖에 저장됩니까?
 
 ## 프록시와 클라이언트 식별
 
-- `trust proxy`를 [배포 환경에 맞게 설정](/security/proxies#set-trust-proxy-to-match-your-deployment)했으며, 해당 프록시를 통해서만 애플리케이션에 접근할 수 있습니까?
-- 프록시가 [`X-Forwarded-Proto`와 `X-Forwarded-Host`를 덮어써서](/security/proxies#proxy-security-beyond-the-setting) 클라이언트가 `req.protocol`이나 `req.hostname`을 임의로 설정할 수 없습니까?
+- `trust proxy`를 [배포 환경에 맞게 설정](/security/proxies#배포-환경에-맞게-trust-proxy-설정하기)했으며, 해당 프록시를 통해서만 애플리케이션에 접근할 수 있습니까?
+- 프록시가 [`X-Forwarded-Proto`와 `X-Forwarded-Host`를 덮어써서](/security/proxies#설정-외의-프록시-보안) 클라이언트가 `req.protocol`이나 `req.hostname`을 임의로 설정할 수 없습니까?
 
 ## 오류 처리
 
-- [모든 라우트 다음에 오류 처리 미들웨어가 등록](/security/error-handling#register-an-error-handler-after-all-routes)되어 있습니까?
-- [프로덕션 환경에서 `NODE_ENV=production`이 설정](/security/error-handling#set-node_envproduction)되어 있습니까?
-- 비동기 핸들러에서 발생한 오류가 [사용자 정의된 오류 핸들러에 도달](/security/error-handling#make-async-errors-reach-the-handler)합니까?
+- [모든 라우트 다음에 오류 처리 미들웨어가 등록](/security/error-handling#모든-라우트-다음에-오류-처리-미들웨어-등록하기)되어 있습니까?
+- [프로덕션 환경에서 `NODE_ENV=production`이 설정](/security/error-handling#node_envproduction-설정하기)되어 있습니까?
+- 비동기 핸들러에서 발생한 오류가 [사용자 정의된 오류 핸들러에 도달](/security/error-handling#비동기-오류가-오류-핸들러에-도달하도록-하기)합니까?
 
 ## 리소스 고갈
 
-- Is a larger body parser `limit` set [only on the routes that need it](/security/resource-exhaustion#raise-the-body-size-limit-only-on-the-routes-that-need-it)?
-- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion#add-rate-limiting-to-login-and-other-expensive-endpoints)?
-- Are the [default server timeouts still in place](/security/resource-exhaustion#keep-the-default-server-timeouts), and do your handlers always respond?
+- 더 큰 본문 파서 `limit`를 [필요한 라우트에만 설정](/security/resource-exhaustion#본문-크기-limit는-필요한-라우트에서만-늘리기)했습니까?
+- [로그인 및 기타 비용이 많이 드는 엔드포인트에 속도 제한](/security/resource-exhaustion#로그인-및-기타-비용이-많이-드는-엔드포인트에-속도-제한-추가하기)이 적용되어 있습니까?
+- [기본 서버 타임아웃이 그대로 유지](/security/resource-exhaustion#기본-서버-타임아웃-유지하기)되고 있으며, 핸들러가 항상 응답합니까?
 
 ## 세션, 쿠키, CSRF, CORS
 

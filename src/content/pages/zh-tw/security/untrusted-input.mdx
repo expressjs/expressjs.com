@@ -144,7 +144,7 @@ res.redirect(next);
 
 檔案路徑也是如此：當請求值決定 `res.sendFile()` 或 `res.download()` 要傳送哪個檔案時，請[設定 `root` 並以允許清單限制路徑](/security/serving-files#限制-ressendfile-與-resdownload-的檔案路徑)。
 
-其他可能由請求值做出決策的回應方法也是如此，例如傳給 `res.render()` 的檢視名稱。請參閱[在程式碼中選擇檢視、重新導向目標與標頭，而不是從請求中取得](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)。
+其他可能由請求值做出決策的回應方法也是如此，例如傳給 `res.render()` 的檢視名稱。請參閱[在程式碼中選擇檢視、重新導向目標與標頭，而不是從請求中取得](/security/response-sinks#在程式碼中選擇檢視重新導向目標與標頭而不是從請求中取得)。
 
 <Alert type="warning">
 

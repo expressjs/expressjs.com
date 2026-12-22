@@ -50,16 +50,16 @@ Express 專案透過持續的安全性審查、弱點回報與修正，為其自
 
 ## 路由模式與中介軟體順序
 
-- Do your routes [use simple string paths](/security/route-patterns#use-simple-route-patterns), and have you reviewed any `RegExp` paths?
-- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns#mount-authentication-and-authorization-middleware-before-every-route-it-protects)?
-- Do path-based checks, in your own middleware or in front of the application, [match the way Express matches routes](/security/route-patterns#let-the-router-match-paths-instead-of-comparing-path-strings-yourself)?
+- 您的路由是否[使用簡單的字串路徑](/security/route-patterns#使用簡單的路由模式)，而且您是否檢查過所有 `RegExp` 路徑？
+- 驗證與授權中介軟體是否[掛載在每個受保護的路由之前](/security/route-patterns#在每個受保護的路由之前掛載驗證與授權中介軟體)？
+- 以路徑為依據的檢查（無論是在您自己的中介軟體中，還是在應用程式前方）是否[符合 Express 比對路由的方式](/security/route-patterns#讓路由器比對路徑而不是自行比較路徑字串)？
 
 ## 回應輸出點
 
-- Do `res.redirect`, `res.render`, `res.links`, and `res.set` [only receive values that your code chose](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)?
-- Does your template engine [escape HTML by default](/security/response-sinks#use-your-template-engines-escaping-syntax)?
-- Do you [set `Content-Type` explicitly](/security/response-sinks#set-the-content-type-when-you-send-a-string-that-contains-a-request-value) when sending user-derived data?
-- Are [security response headers](/security/response-sinks#set-security-headers-with-helmet) set, and is `X-Powered-By` removed?
+- `res.redirect`、`res.render`、`res.links` 與 `res.set` 是否[只接收您的程式碼所選擇的值](/security/response-sinks#在程式碼中選擇檢視重新導向目標與標頭而不是從請求中取得)？
+- 您的範本引擎是否[預設會跳脫 HTML](/security/response-sinks#使用範本引擎的跳脫語法)？
+- 傳送衍生自使用者的資料時，您是否[明確設定了 `Content-Type`](/security/response-sinks#傳送包含請求值的字串時設定-content-type)？
+- 是否已設定[安全性回應標頭](/security/response-sinks#使用-helmet-設定安全性標頭)，並移除了 `X-Powered-By`？
 
 ## 提供檔案
 
@@ -80,9 +80,9 @@ Express 專案透過持續的安全性審查、弱點回報與修正，為其自
 
 ## 資源耗盡
 
-- Is a larger body parser `limit` set [only on the routes that need it](/security/resource-exhaustion#raise-the-body-size-limit-only-on-the-routes-that-need-it)?
-- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion#add-rate-limiting-to-login-and-other-expensive-endpoints)?
-- Are the [default server timeouts still in place](/security/resource-exhaustion#keep-the-default-server-timeouts), and do your handlers always respond?
+- 較大的主體剖析器 `limit` 是否[只設定在需要它的路由上](/security/resource-exhaustion#只在需要的路由上提高主體大小-limit)？
+- [登入及其他成本高昂的端點是否有速率限制](/security/resource-exhaustion#為登入及其他成本高昂的端點加入速率限制)？
+- [預設的伺服器逾時是否仍然有效](/security/resource-exhaustion#保留預設的伺服器逾時)，而且您的處理常式是否一定會回應？
 
 ## 工作階段、Cookie、CSRF 與 CORS
 

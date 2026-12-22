@@ -50,16 +50,16 @@ Express のセキュリティ脆弱性を発見したと思われる場合は、
 
 ## ルートパターンとミドルウェアの順序
 
-- Do your routes [use simple string paths](/security/route-patterns#use-simple-route-patterns), and have you reviewed any `RegExp` paths?
-- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns#mount-authentication-and-authorization-middleware-before-every-route-it-protects)?
-- Do path-based checks, in your own middleware or in front of the application, [match the way Express matches routes](/security/route-patterns#let-the-router-match-paths-instead-of-comparing-path-strings-yourself)?
+- ルートは[シンプルな文字列パスを使用](/security/route-patterns#シンプルなルートパターンを使用する)していますか？また、`RegExp` のパスがあればレビューしましたか？
+- 認証・認可ミドルウェアは、[保護対象のすべてのルートより前にマウント](/security/route-patterns#認証認可ミドルウェアは保護対象のすべてのルートより前にマウントする)されていますか？
+- 独自のミドルウェア内やアプリケーションの手前で行うパスに基づくチェックは、[Express のルート照合の方法と一致](/security/route-patterns#パス文字列を自分で比較せずパスの照合はルーターに任せる)していますか？
 
 ## レスポンスシンク
 
-- Do `res.redirect`, `res.render`, `res.links`, and `res.set` [only receive values that your code chose](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)?
-- Does your template engine [escape HTML by default](/security/response-sinks#use-your-template-engines-escaping-syntax)?
-- Do you [set `Content-Type` explicitly](/security/response-sinks#set-the-content-type-when-you-send-a-string-that-contains-a-request-value) when sending user-derived data?
-- Are [security response headers](/security/response-sinks#set-security-headers-with-helmet) set, and is `X-Powered-By` removed?
+- `res.redirect`、`res.render`、`res.links`、`res.set` は、[コードで選択した値だけを受け取って](/security/response-sinks#ビューリダイレクト先ヘッダーはリクエストからではなくコードで選択する)いますか？
+- テンプレートエンジンは[デフォルトで HTML をエスケープ](/security/response-sinks#テンプレートエンジンのエスケープ構文を使用する)しますか？
+- ユーザー由来のデータを送信するときに、[`Content-Type` を明示的に設定](/security/response-sinks#リクエストの値を含む文字列を送信するときは-content-type-を設定する)していますか？
+- [セキュリティ関連のレスポンスヘッダー](/security/response-sinks#helmet-でセキュリティヘッダーを設定する)が設定され、`X-Powered-By` が削除されていますか？
 
 ## ファイルの配信
 
@@ -80,9 +80,9 @@ Express のセキュリティ脆弱性を発見したと思われる場合は、
 
 ## リソース枯渇
 
-- Is a larger body parser `limit` set [only on the routes that need it](/security/resource-exhaustion#raise-the-body-size-limit-only-on-the-routes-that-need-it)?
-- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion#add-rate-limiting-to-login-and-other-expensive-endpoints)?
-- Are the [default server timeouts still in place](/security/resource-exhaustion#keep-the-default-server-timeouts), and do your handlers always respond?
+- ボディパーサーのより大きな `limit` は、[それが必要なルートにだけ設定](/security/resource-exhaustion#ボディサイズの-limit-は必要なルートでのみ引き上げる)されていますか？
+- [ログインやその他の負荷の高いエンドポイントにレート制限](/security/resource-exhaustion#ログインやその他の負荷の高いエンドポイントにレート制限を追加する)がありますか？
+- [サーバーのデフォルトのタイムアウトは維持](/security/resource-exhaustion#サーバーのデフォルトのタイムアウトを維持する)されていますか？また、ハンドラーは必ず応答しますか？
 
 ## セッション、Cookie、CSRF、CORS
 
