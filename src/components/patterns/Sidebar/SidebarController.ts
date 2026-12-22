@@ -56,6 +56,7 @@ export class SidebarController {
     this.versionManager?.setup();
     this.initializeFromActiveState();
     this.updateActiveColumns();
+    this.scrollActiveLinkIntoView();
     this.setupToggleNestedButton();
   }
 
@@ -86,6 +87,27 @@ export class SidebarController {
         this.navContainer.dataset.currentNavLevel = String(initialActiveLevel);
       }
     }
+  }
+
+  private scrollActiveLinkIntoView(): void {
+    const activeLink = this.sidebar?.querySelector('a[aria-current="page"]') as HTMLElement | null;
+    const scrollContainer = activeLink?.closest(
+      '.sidebar-nav-content, .sidebar-nav'
+    ) as HTMLElement | null;
+
+    if (!activeLink || !scrollContainer) return;
+
+    const linkRect = activeLink.getBoundingClientRect();
+    const containerRect = scrollContainer.getBoundingClientRect();
+    const isVisible = linkRect.top >= containerRect.top && linkRect.bottom <= containerRect.bottom;
+
+    if (isVisible) return;
+
+    // Scroll only the sidebar container, instantly, so the page itself
+    // does not move and keyboard focus is left where it is. Centering
+    // the link keeps the surrounding menu items in context.
+    scrollContainer.scrollTop +=
+      linkRect.top - containerRect.top - (scrollContainer.clientHeight - linkRect.height) / 2;
   }
 
   private focusActiveLevel(): void {
