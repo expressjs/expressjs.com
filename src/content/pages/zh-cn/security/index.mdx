@@ -50,16 +50,16 @@ Express 项目通过持续的安全审查、漏洞报告和修复，对其自身
 
 ## 路由模式与中间件顺序
 
-- 你的路由模式中是否不存在[可被诱发灾难性回溯的重复结构](/security/route-patterns)？
-- 身份验证和授权中间件是否[挂载在它所保护的每个路由之前](/security/route-patterns)？
-- 应用前面任何按路径进行过滤的组件是否[与 Express 的路由规则一致](/security/route-patterns)？
+- Do your routes [use simple string paths](/security/route-patterns#use-simple-route-patterns), and have you reviewed any `RegExp` paths?
+- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns#mount-authentication-and-authorization-middleware-before-every-route-it-protects)?
+- Do path-based checks, in your own middleware or in front of the application, [match the way Express matches routes](/security/route-patterns#let-the-router-match-paths-instead-of-comparing-path-strings-yourself)?
 
 ## 响应汇点
 
-- `res.redirect`、`res.render`、`res.links`、`res.set` 和 `res.jsonp` 是否[只接收经过清理的值](/security/response-sinks)？
-- 你的模板引擎是否[默认对 HTML 进行转义](/security/response-sinks)？
-- 在发送源自用户的数据时，你是否[显式设置了 `Content-Type`](/security/response-sinks)？
-- 是否设置了[安全响应头](/security/response-sinks)，并移除了 `X-Powered-By`？
+- Do `res.redirect`, `res.render`, `res.links`, and `res.set` [only receive values that your code chose](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)?
+- Does your template engine [escape HTML by default](/security/response-sinks#use-your-template-engines-escaping-syntax)?
+- Do you [set `Content-Type` explicitly](/security/response-sinks#set-the-content-type-when-you-send-a-string-that-contains-a-request-value) when sending user-derived data?
+- Are [security response headers](/security/response-sinks#set-security-headers-with-helmet) set, and is `X-Powered-By` removed?
 
 ## 提供文件服务
 
@@ -80,9 +80,9 @@ Express 项目通过持续的安全审查、漏洞报告和修复，对其自身
 
 ## 资源耗尽
 
-- 每个请求体解析器是否都设置了[与路由预期相符的 `limit`](/security/resource-exhaustion)？
-- 是否[对登录及其他开销较大的端点进行了速率限制](/security/resource-exhaustion)？
-- 是否[设置了服务器超时](/security/resource-exhaustion)，或者在 Node.js 前面有其他组件来应对慢速客户端？
+- Is a larger body parser `limit` set [only on the routes that need it](/security/resource-exhaustion#raise-the-body-size-limit-only-on-the-routes-that-need-it)?
+- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion#add-rate-limiting-to-login-and-other-expensive-endpoints)?
+- Are the [default server timeouts still in place](/security/resource-exhaustion#keep-the-default-server-timeouts), and do your handlers always respond?
 
 ## 会话、Cookie、CSRF 与 CORS
 

@@ -50,16 +50,16 @@ Express에서 보안 취약점을 발견했다고 생각되면 [보안 정책 �
 
 ## 라우트 패턴과 미들웨어 순서
 
-- 라우트 패턴에 [치명적인 백트래킹(catastrophic backtracking)을 유발할 수 있는 반복](/security/route-patterns)이 없습니까?
-- 인증 및 인가 미들웨어가 [보호 대상인 모든 라우트보다 먼저 마운트](/security/route-patterns)되어 있습니까?
-- 애플리케이션 앞단에서 경로를 기준으로 필터링하는 구성 요소가 있다면, 그것이 [Express의 라우팅 규칙과 일치](/security/route-patterns)합니까?
+- Do your routes [use simple string paths](/security/route-patterns#use-simple-route-patterns), and have you reviewed any `RegExp` paths?
+- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns#mount-authentication-and-authorization-middleware-before-every-route-it-protects)?
+- Do path-based checks, in your own middleware or in front of the application, [match the way Express matches routes](/security/route-patterns#let-the-router-match-paths-instead-of-comparing-path-strings-yourself)?
 
 ## 응답 싱크
 
-- `res.redirect`, `res.render`, `res.links`, `res.set`, `res.jsonp`에 [정제된 값만 전달](/security/response-sinks)됩니까?
-- 템플릿 엔진이 [기본적으로 HTML을 이스케이프](/security/response-sinks)합니까?
-- 사용자로부터 온 데이터를 보낼 때 [`Content-Type`을 명시적으로 설정](/security/response-sinks)합니까?
-- [보안 응답 헤더](/security/response-sinks)를 설정하고 `X-Powered-By`를 제거했습니까?
+- Do `res.redirect`, `res.render`, `res.links`, and `res.set` [only receive values that your code chose](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)?
+- Does your template engine [escape HTML by default](/security/response-sinks#use-your-template-engines-escaping-syntax)?
+- Do you [set `Content-Type` explicitly](/security/response-sinks#set-the-content-type-when-you-send-a-string-that-contains-a-request-value) when sending user-derived data?
+- Are [security response headers](/security/response-sinks#set-security-headers-with-helmet) set, and is `X-Powered-By` removed?
 
 ## 파일 제공
 
@@ -80,9 +80,9 @@ Express에서 보안 취약점을 발견했다고 생각되면 [보안 정책 �
 
 ## 리소스 고갈
 
-- 모든 본문 파서에 [라우트가 예상하는 크기에 맞는 `limit`](/security/resource-exhaustion)이 설정되어 있습니까?
-- [로그인 및 기타 비용이 큰 엔드포인트에 속도 제한(rate limiting)](/security/resource-exhaustion)이 적용되어 있습니까?
-- [서버 타임아웃이 설정](/security/resource-exhaustion)되어 있습니까? 아니면 Node.js 앞단에서 느린 클라이언트를 흡수하고 있습니까?
+- Is a larger body parser `limit` set [only on the routes that need it](/security/resource-exhaustion#raise-the-body-size-limit-only-on-the-routes-that-need-it)?
+- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion#add-rate-limiting-to-login-and-other-expensive-endpoints)?
+- Are the [default server timeouts still in place](/security/resource-exhaustion#keep-the-default-server-timeouts), and do your handlers always respond?
 
 ## 세션, 쿠키, CSRF, CORS
 

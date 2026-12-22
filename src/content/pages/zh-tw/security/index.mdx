@@ -50,16 +50,16 @@ Express 專案透過持續的安全性審查、弱點回報與修正，為其自
 
 ## 路由模式與中介軟體順序
 
-- 您的路由模式中是否沒有[可能被迫引發災難性回溯的重複結構](/security/route-patterns)？
-- 驗證與授權中介軟體是否[掛載在它所保護的每個路由之前](/security/route-patterns)？
-- 應用程式前方依路徑進行過濾的任何元件，是否[與 Express 的路由規則一致](/security/route-patterns)？
+- Do your routes [use simple string paths](/security/route-patterns#use-simple-route-patterns), and have you reviewed any `RegExp` paths?
+- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns#mount-authentication-and-authorization-middleware-before-every-route-it-protects)?
+- Do path-based checks, in your own middleware or in front of the application, [match the way Express matches routes](/security/route-patterns#let-the-router-match-paths-instead-of-comparing-path-strings-yourself)?
 
 ## 回應輸出點
 
-- `res.redirect`、`res.render`、`res.links`、`res.set` 與 `res.jsonp` 是否[只接收經過清理的值](/security/response-sinks)？
-- 您的範本引擎是否[預設會跳脫 HTML](/security/response-sinks)？
-- 傳送衍生自使用者的資料時，您是否[明確設定 `Content-Type`](/security/response-sinks)？
-- 是否已設定[安全性回應標頭](/security/response-sinks)，並移除 `X-Powered-By`？
+- Do `res.redirect`, `res.render`, `res.links`, and `res.set` [only receive values that your code chose](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)?
+- Does your template engine [escape HTML by default](/security/response-sinks#use-your-template-engines-escaping-syntax)?
+- Do you [set `Content-Type` explicitly](/security/response-sinks#set-the-content-type-when-you-send-a-string-that-contains-a-request-value) when sending user-derived data?
+- Are [security response headers](/security/response-sinks#set-security-headers-with-helmet) set, and is `X-Powered-By` removed?
 
 ## 提供檔案
 
@@ -80,9 +80,9 @@ Express 專案透過持續的安全性審查、弱點回報與修正，為其自
 
 ## 資源耗盡
 
-- 每個主體剖析器是否都有[符合該路由預期的 `limit`](/security/resource-exhaustion)？
-- [登入及其他高成本的端點是否有速率限制](/security/resource-exhaustion)？
-- 是否已[設定伺服器逾時](/security/resource-exhaustion)，或是在 Node.js 前方有其他元件吸收緩慢的用戶端？
+- Is a larger body parser `limit` set [only on the routes that need it](/security/resource-exhaustion#raise-the-body-size-limit-only-on-the-routes-that-need-it)?
+- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion#add-rate-limiting-to-login-and-other-expensive-endpoints)?
+- Are the [default server timeouts still in place](/security/resource-exhaustion#keep-the-default-server-timeouts), and do your handlers always respond?
 
 ## 工作階段、Cookie、CSRF 與 CORS
 

@@ -1,7 +1,131 @@
 ---
 title: 路由模式與中介軟體順序
-description: 此頁面仍在撰寫中。
+description: Keep route patterns simple, register access checks before the routes they protect, and let the router do the path matching.
 draft: true
 ---
 
-此頁面仍在撰寫中。請參閱[安全性檢查清單](/security)，了解本頁將涵蓋的問題。
+[Routing](/guide/routing) is where Express decides what code runs for a request. Specifically, it matches the request path to the routes and middleware you register, _in the order you register them_. That last part is important, as explained below.
+
+Express has no way to know which of your routes are private, nor which patterns are expensive to match.
+
+Each section below is a case where Express behaves differently from what developers may assume, based on common questions or bug reports the project has seen over the years.
+
+In short:
+
+- Route matching is not free, so use simple route patterns.
+- Register access checks before the routes they protect, ideally in a dedicated router that starts with the check.
+- Never decide access by comparing path strings yourself.
+
+## Use simple route patterns
+
+Use simple route patterns when possible. "Simple" means:
+
+- Use a string as the path instead of a custom regular expression.
+- Use no more than one variable part, such as a named route parameter, per path segment, the part of the URL between two forward slashes (`/`).
+
+Route paths are compiled into regular expressions and run against requested URLs. The danger is that complicated expressions can take a very long time to process carefully crafted attacker URLs, which blocks other requests from being processed. This kind of attack is called a [Regular Expression Denial of Service](https://community.owasp.org/attacks/Regular_expression_Denial_of_Service_-_ReDoS) (ReDoS).
+
+Express matches routes using the [path-to-regexp](https://github.com/pillarjs/path-to-regexp) library. A lot of work has gone into making that library resilient to ReDoS attacks. Since version 8, which Express 5 uses, it rejects regular expression syntax in path strings to guard against ReDoS and catastrophic backtracking. Issues in this area have been found and fixed in the versions used by both Express 4 and Express 5, for example [CVE-2024-45296](https://www.cve.org/CVERecord?id=CVE-2024-45296) and [CVE-2026-4926](https://www.cve.org/CVERecord?id=CVE-2026-4926).
+
+Sometimes your application's design calls for complex path matching. While complex paths aren't necessarily a bug or dangerous, simple paths are a best practice. Complex patterns can lead to matching problems, so they deserve extra attention.
+
+First, ensure that you are using string paths and not custom regular expression objects for your routes. When you use a custom regular expression, make sure you understand its complexity.
+
+```js
+// A RegExp route.
+app.get(/^\/files\/([\w-]+\/?)+$/, handler);
+
+// A string path for the same routes (Express 4 syntax: '/files/*')
+app.get('/files/*path', handler);
+```
+
+The regular expression in the first route looks reasonable, but a request for `/files/` followed by 30 letters and a `!` takes several seconds to reject, and the app can't serve any other request in that time. In contrast, the string path shown in the second route rejects or matches the same kind of request immediately.
+
+Second, stick to one parameter per path segment. Two parameters in one segment is the shape that needed the earlier fixes. The same goes for wildcards and optional groups: use one, not several in a row.
+
+```js
+app.get('/flights/:from/:to', handler); // one parameter per segment
+app.get('/flights/:from-:to', handler); // two parameters in one segment: use the form above
+```
+
+Finally, keep your Express version current. The library defends against bad string patterns and is regularly updated to address new issues as they are discovered. When you stay on the latest version of Express your application receives those updates.
+
+## Mount authentication and authorization middleware before every route it protects
+
+Middleware ordering matters in Express. Register access checks before the routes they protect.
+
+Consider this flawed code that attempts to protect routes under `/admin` with middleware that checks that the user is an admin.
+
+```js
+// 1. Registered first. Requests for /admin/early match here and get a response
+app.get('/admin/early', (req, res) => res.send('report'));
+
+// 2. Registered second. Requests that were not answered above reach this
+app.use('/admin', requireAdmin);
+
+// 3. Registered third. Requests for /admin/late go through requireAdmin first
+app.get('/admin/late', (req, res) => res.send('report'));
+```
+
+Express tries routes and middleware in the order they were registered until one sends a response. So, in the example above, an unauthenticated request for `/admin/early` receives the report, because that route answers before the request reaches the check for `/admin`. Express cannot warn you about this, because it does not know you intended to protect `/admin/early` with the `requireAdmin` middleware.
+
+There are a few ways to avoid registering a route ahead of its check. You can add the check to each route, as in `app.get('/admin/early', requireAdmin, handler)`, or move `app.use('/admin', requireAdmin)` above every `/admin` route. Both work, but both rely on everyone remembering. A route added later without the check, or above that line, is unprotected.
+
+A more robust option is to group all the routes you want protected by the same middleware into their own router in a single file, whose first line is `router.use(check)`. This way the check and the routes live together instead of scattered across the application, and routes added later are registered after the check.
+
+For example, the following code uses a `Router` object named `admin`:
+
+```js
+// routes/admin.js
+const express = require('express');
+
+const admin = express.Router();
+
+admin.use(requireAdmin);
+admin.get('/report', (req, res) => res.send('report'));
+
+module.exports = admin;
+```
+
+```js
+// app.js
+app.use('/admin', require('./routes/admin'));
+```
+
+Keep every `/admin` route in that router. A route registered directly on the app under `/admin` before the router is mounted never enters the router and skips the check.
+
+## Let the router match paths instead of comparing path strings yourself
+
+Let the router match paths instead of comparing strings yourself. It seems easy to have middleware check the current path and make routing or response decisions, such as blocking requests to a certain path. But the problem is that such a check must match Express's routing rules, otherwise the middleware can still let requests fall through.
+
+```js
+app.use((req, res, next) => {
+  if (req.url.startsWith('/admin') && !isAdmin(req)) {
+    return res.status(403).send('Forbidden');
+  }
+  next();
+});
+
+app.get('/admin', (req, res) => res.send('report'));
+```
+
+This check is case-sensitive, whereas Express's default routing mode is _not_ case-sensitive. So a request to `/ADMIN` passes the check, still arrives at the `app.get('/admin')` route, and someone who is not an admin receives the report.
+
+Case is only one way such a check drifts from the router. `startsWith('/admin')` also blocks unrelated paths such as `/administrator`. A check that compares with `===` misses `/admin/`, which the default non-strict routing still sends to `/admin`. Inside a router or middleware mounted at a path, `req.url` and `req.path` no longer include the mount path, so in a router mounted at `/api` a check for `/api/admin` never matches.
+
+Resist the urge to "fix" that by normalizing the URL to lowercase before running the check. Your code would then be emulating Express's routing rules. It can get them wrong, and if those rules change, through a setting or a new version, nothing tells you that your code is out of date. [Mounting the middleware at a path](#mount-authentication-and-authorization-middleware-before-every-route-it-protects) lets Express apply its own rules.
+
+```js
+app.use('/admin', requireAdmin);
+
+app.get('/admin', (req, res) => res.send('report'));
+```
+
+A similar issue exists for things like proxy or firewall rules: If you're trying to protect routes by using path filtering outside of Express's routing layer, you must match [the behavior of Express's routing engine](/api/application/#application-settings) or you can leave gaps that are subject to exploitation.
+
+## 相關資源
+
+- [Routing](/guide/routing)
+- [Using middleware](/guide/using-middleware)
+- [`app.use()`](/api/application/#appuse) and [`router.use()`](/api/router/#routeruse) in the API reference
+- [`case sensitive routing` and `strict routing`](/api/application/#application-settings) in the API reference
