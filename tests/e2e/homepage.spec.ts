@@ -70,10 +70,35 @@ const languagesToTest = [
 
 /**
  * Homepage E2E Tests
- * Includes: Hero, Features, Theme Toggle, Kawaii Toggle, Footer and Language Selector tests.
+ * Includes: Search, Hero, Features, Theme Toggle, Kawaii Toggle, Footer and Language Selector tests.
  *
- * TODO: Add tests for Sidebar and Orama Search component in the future.
+ * TODO: Add tests for Sidebar in the future.
  */
+
+test.describe('Orama search', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/en');
+    // The search button renders before Astro attaches its click handler.
+    const trigger = page
+      .locator('astro-island:not([ssr])')
+      .getByRole('button', { name: enStrings.search.ariaLabel });
+    await trigger.waitFor();
+    test.skip(await trigger.isDisabled(), 'Orama is not configured');
+
+    await trigger.click();
+    await expect(page.locator('dialog')).toBeVisible();
+  });
+
+  test('closes with Escape', async ({ page }) => {
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog')).toBeHidden();
+  });
+
+  test('closes with the close button', async ({ page }) => {
+    await page.getByRole('button', { name: 'Close search' }).click();
+    await expect(page.locator('dialog')).toBeHidden();
+  });
+});
 
 test.describe('Homepage Content', () => {
   let latestVersion: string;
