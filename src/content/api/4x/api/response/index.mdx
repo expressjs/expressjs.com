@@ -776,8 +776,8 @@ res.location('back');
 
 A `path` value of "back" has a special meaning, it refers to the URL specified in the `Referer` header of the request. If the `Referer` header was not specified, it refers to "/".
 
-See also [Security best practices: Prevent open redirect
-vulnerabilities](/advanced/best-practice-security/#prevent-open-redirects).
+See also [Untrusted input: Build file paths, redirect targets, and shell arguments only from values your code
+defined](/security/untrusted-input#build-file-paths-redirect-targets-and-shell-arguments-only-from-values-your-code-defined).
 
 <Alert type="warning">
 After encoding the URL, if not encoded already, Express passes the specified URL to the browser in the `Location` header,
@@ -871,8 +871,8 @@ res.redirect('back');
 
 </Alert>
 
-See also [Security best practices: Prevent open redirect
-vulnerabilities](/advanced/best-practice-security/#prevent-open-redirects).
+See also [Untrusted input: Build file paths, redirect targets, and shell arguments only from values your code
+defined](/security/untrusted-input#build-file-paths-redirect-targets-and-shell-arguments-only-from-values-your-code-defined).
 
 ### res.render()
 

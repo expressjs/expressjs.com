@@ -1,7 +1,6 @@
 ---
 title: Route patterns and middleware order
 description: Keep route patterns simple, register access checks before the routes they protect, and let the router do the path matching.
-draft: true
 ---
 
 [Routing](/guide/routing) is where Express decides what code runs for a request. Specifically, it matches the request path to the routes and middleware you register, _in the order you register them_. That last part is important, as explained below.
