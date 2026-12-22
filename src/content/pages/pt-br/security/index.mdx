@@ -50,16 +50,16 @@ Se você acredita ter descoberto uma vulnerabilidade de segurança no Express, c
 
 ## Padrões de rota e ordem dos middlewares
 
-- Seus padrões de rota estão livres de [repetições que podem ser forçadas a um backtracking catastrófico](/security/route-patterns)?
-- O middleware de autenticação e autorização está [montado antes de todas as rotas que ele protege](/security/route-patterns)?
-- Tudo o que fica na frente da aplicação e filtra por caminho [segue as regras de roteamento do Express](/security/route-patterns)?
+- Do your routes [use simple string paths](/security/route-patterns#use-simple-route-patterns), and have you reviewed any `RegExp` paths?
+- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns#mount-authentication-and-authorization-middleware-before-every-route-it-protects)?
+- Do path-based checks, in your own middleware or in front of the application, [match the way Express matches routes](/security/route-patterns#let-the-router-match-paths-instead-of-comparing-path-strings-yourself)?
 
 ## Sinks de resposta
 
-- `res.redirect`, `res.render`, `res.links`, `res.set` e `res.jsonp` [recebem apenas valores sanitizados](/security/response-sinks)?
-- Seu template engine [escapa HTML por padrão](/security/response-sinks)?
-- Você [define `Content-Type` explicitamente](/security/response-sinks) ao enviar dados derivados do usuário?
-- Os [cabeçalhos de segurança da resposta](/security/response-sinks) estão definidos, e o `X-Powered-By` foi removido?
+- Do `res.redirect`, `res.render`, `res.links`, and `res.set` [only receive values that your code chose](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)?
+- Does your template engine [escape HTML by default](/security/response-sinks#use-your-template-engines-escaping-syntax)?
+- Do you [set `Content-Type` explicitly](/security/response-sinks#set-the-content-type-when-you-send-a-string-that-contains-a-request-value) when sending user-derived data?
+- Are [security response headers](/security/response-sinks#set-security-headers-with-helmet) set, and is `X-Powered-By` removed?
 
 ## Servindo arquivos
 
@@ -80,9 +80,9 @@ Se você acredita ter descoberto uma vulnerabilidade de segurança no Express, c
 
 ## Esgotamento de recursos
 
-- Todo body parser tem um [`limit` compatível com o que a rota espera](/security/resource-exhaustion)?
-- Existe [rate limiting no login e em outros endpoints custosos](/security/resource-exhaustion)?
-- Os [timeouts do servidor estão definidos](/security/resource-exhaustion), ou há algo na frente do Node.js absorvendo os clientes lentos?
+- Is a larger body parser `limit` set [only on the routes that need it](/security/resource-exhaustion#raise-the-body-size-limit-only-on-the-routes-that-need-it)?
+- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion#add-rate-limiting-to-login-and-other-expensive-endpoints)?
+- Are the [default server timeouts still in place](/security/resource-exhaustion#keep-the-default-server-timeouts), and do your handlers always respond?
 
 ## Sessões, cookies, CSRF e CORS
 

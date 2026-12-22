@@ -50,16 +50,16 @@ Wenn Sie glauben, eine Sicherheitslücke in Express entdeckt zu haben, lesen Sie
 
 ## Routenmuster und Middleware-Reihenfolge
 
-- Sind Ihre Routenmuster frei von [Wiederholungen, die sich in katastrophales Backtracking treiben lassen](/security/route-patterns)?
-- Ist die Middleware für Authentifizierung und Autorisierung [vor jeder Route eingebunden, die sie schützt](/security/route-patterns)?
-- Stimmt alles, was vor der Anwendung nach Pfad filtert, [mit den Routing-Regeln von Express überein](/security/route-patterns)?
+- Do your routes [use simple string paths](/security/route-patterns#use-simple-route-patterns), and have you reviewed any `RegExp` paths?
+- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns#mount-authentication-and-authorization-middleware-before-every-route-it-protects)?
+- Do path-based checks, in your own middleware or in front of the application, [match the way Express matches routes](/security/route-patterns#let-the-router-match-paths-instead-of-comparing-path-strings-yourself)?
 
 ## Response-Sinks
 
-- Erhalten `res.redirect`, `res.render`, `res.links`, `res.set` und `res.jsonp` [ausschließlich bereinigte Werte](/security/response-sinks)?
-- [Maskiert Ihre Template-Engine HTML standardmäßig](/security/response-sinks)?
-- [Setzen Sie `Content-Type` explizit](/security/response-sinks), wenn Sie aus Benutzereingaben abgeleitete Daten senden?
-- Sind [Sicherheits-Response-Header](/security/response-sinks) gesetzt, und ist `X-Powered-By` entfernt?
+- Do `res.redirect`, `res.render`, `res.links`, and `res.set` [only receive values that your code chose](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)?
+- Does your template engine [escape HTML by default](/security/response-sinks#use-your-template-engines-escaping-syntax)?
+- Do you [set `Content-Type` explicitly](/security/response-sinks#set-the-content-type-when-you-send-a-string-that-contains-a-request-value) when sending user-derived data?
+- Are [security response headers](/security/response-sinks#set-security-headers-with-helmet) set, and is `X-Powered-By` removed?
 
 ## Dateien bereitstellen
 
@@ -80,9 +80,9 @@ Wenn Sie glauben, eine Sicherheitslücke in Express entdeckt zu haben, lesen Sie
 
 ## Ressourcenerschöpfung
 
-- Hat jeder Body-Parser ein [`limit`, das zu dem passt, was die Route erwartet](/security/resource-exhaustion)?
-- Gibt es ein [Rate Limiting für Login- und andere aufwendige Endpunkte](/security/resource-exhaustion)?
-- Sind [Server-Timeouts gesetzt](/security/resource-exhaustion), oder fängt etwas vor Node.js langsame Clients ab?
+- Is a larger body parser `limit` set [only on the routes that need it](/security/resource-exhaustion#raise-the-body-size-limit-only-on-the-routes-that-need-it)?
+- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion#add-rate-limiting-to-login-and-other-expensive-endpoints)?
+- Are the [default server timeouts still in place](/security/resource-exhaustion#keep-the-default-server-timeouts), and do your handlers always respond?
 
 ## Sitzungen, Cookies, CSRF und CORS
 
