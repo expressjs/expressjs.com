@@ -3,5 +3,7 @@
   "/resources/middleware/csurf": "/resources/middleware",
   "/changelog": "https://github.com/expressjs/express/releases",
   "/faq": "/starter/faq",
-  "/guide": "/guide/routing"
+  "/guide": "/guide/routing",
+  "/advanced/best-practice-security": "/security",
+  "/advanced/security-updates": "https://github.com/expressjs/express/security/advisories"
 }

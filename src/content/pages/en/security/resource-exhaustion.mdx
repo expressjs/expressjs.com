@@ -1,7 +1,6 @@
 ---
 title: Resource exhaustion
 description: Keep the default body size limits and server timeouts, and add rate limiting to login and other expensive endpoints.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -131,4 +130,3 @@ No default timeout covers the time that a handler takes to respond. A handler th
 - [`express.json()`](/api/express/#expressjson) and [`express.urlencoded()`](/api/express/#expressurlencoded) in the API reference
 - [Proxies and client identity](/security/proxies)
 - [Use simple route patterns](/security/route-patterns#use-simple-route-patterns), for slow regular expressions in route paths
-- [Production best practices: security](/advanced/best-practice-security)

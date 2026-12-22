@@ -1,7 +1,6 @@
 ---
 title: Response sinks
 description: Choose views, redirect targets, and headers in your code, escape values in templates, set the Content-Type for strings, and add security headers.
-draft: true
 ---
 
 A source is where data from a client enters your application, and a sink is where your application writes that data out. The [untrusted input](/security/untrusted-input) page covers the sources: `req.query`, `req.body`, and `req.params`. This page covers the sinks on the response, which are the methods that write a value into a header or a body that the browser acts on.
@@ -89,10 +88,9 @@ The default policy in Helmet allows scripts from your own origin only and blocks
 
 By default, Express sends an `X-Powered-By: Express` header, which shows anyone who looks that your site uses Express. It's a best practice to remove this header, although removing it is not a protection in itself. Helmet removes the header. If you aren't using Helmet, remove it by using `app.disable('x-powered-by')`.
 
-For the full list of headers that Helmet sets, see [Production best practices: security](/advanced/best-practice-security#use-helmet).
+For the full list of headers that Helmet sets, see the [Helmet documentation](https://helmet.js.org/).
 
 ## Related
 
 - [`res.render()`](/api/response#resrender), [`res.links()`](/api/response#reslinks), [`res.set()`](/api/response#resset), and [`res.type()`](/api/response#restype) in the API reference
 - [Using template engines](/guide/using-template-engines)
-- [Production best practices: security](/advanced/best-practice-security)
