@@ -86,12 +86,8 @@ If you believe you have discovered a security vulnerability in Express, please s
 
 ## Sessions, cookies, CSRF, and CORS
 
-- Are cookies set with [`Secure`, `HttpOnly`, and `SameSite`](/security/sessions)?
-- Is the [cookie signing secret](/security/sessions) loaded from the environment rather than source?
-- Is the [session store](/security/sessions) something other than `MemoryStore` in production?
-- Do cookie-authenticated routes that change state have [cross-site request forgery (CSRF) protection](/security/csrf)?
-- Does cross-origin resource sharing (CORS) use an [explicit origin allowlist](/security/cors)?
-
-## Logging
-
-- Are request logs [safe against user-controlled values](/security/logging) and free of secrets?
+- Are cookies set with [`Secure`, `HttpOnly`, and `SameSite`](/resources/middleware/session#cookie)?
+- Is the [cookie signing secret](/resources/middleware/session#secret) loaded from the environment rather than source?
+- Is the [session store](/resources/middleware/session#store) something other than `MemoryStore` in production?
+- Do cookie-authenticated routes that change state have cross-site request forgery (CSRF) protection?
+- Does cross-origin resource sharing (CORS) use an [explicit origin allowlist](/resources/middleware/cors#configuration-options)?
