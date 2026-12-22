@@ -1,7 +1,6 @@
 ---
 title: Esgotamento de recursos
 description: Mantenha os limites padrão de tamanho do corpo e os timeouts do servidor, e adicione rate limiting ao login e a outros endpoints caros.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -131,4 +130,3 @@ Nenhum timeout padrão cobre o tempo que um handler leva para responder. Um hand
 - [`express.json()`](/api/express/#expressjson) e [`express.urlencoded()`](/api/express/#expressurlencoded) na referência da API
 - [Proxies e identidade do cliente](/security/proxies)
 - [Use padrões de rota simples](/security/route-patterns#use-padrões-de-rota-simples), para expressões regulares lentas em caminhos de rota
-- [Melhores práticas de produção: segurança](/advanced/best-practice-security)

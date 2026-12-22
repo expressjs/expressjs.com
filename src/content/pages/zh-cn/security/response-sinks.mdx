@@ -1,7 +1,6 @@
 ---
 title: 响应汇点
 description: 在代码中选择视图、重定向目标和响应头，在模板中转义值，为字符串设置 Content-Type，并添加安全响应头。
-draft: true
 ---
 
 源（source）是来自客户端的数据进入应用的地方，汇点（sink）则是应用将这些数据写出的地方。[不可信输入](/security/untrusted-input)页面介绍了源：`req.query`、`req.body` 和 `req.params`。本页介绍响应上的汇点，也就是那些将值写入浏览器会据以行事的响应头或响应体的方法。
@@ -89,10 +88,9 @@ Helmet 的默认策略只允许来自你自己源（origin）的脚本，并阻�
 
 默认情况下，Express 会发送 `X-Powered-By: Express` 响应头，任何查看它的人都能知道你的网站使用了 Express。最佳实践是移除这个响应头，尽管移除它本身并不能起到保护作用。 Helmet 会移除该响应头。如果你没有使用 Helmet，可以使用 `app.disable('x-powered-by')` 将其移除。
 
-有关 Helmet 设置的完整响应头列表，请参阅[生产环境最佳实践：安全](/advanced/best-practice-security#use-helmet)。
+有关 Helmet 设置的完整响应头列表，请参阅 [Helmet 文档](https://helmet.js.org/)。
 
 ## 相关内容
 
 - API 参考中的 [`res.render()`](/api/response#resrender)、[`res.links()`](/api/response#reslinks)、[`res.set()`](/api/response#resset) 和 [`res.type()`](/api/response#restype)
 - [使用模板引擎](/guide/using-template-engines)
-- [生产环境最佳实践：安全](/advanced/best-practice-security)

@@ -1,7 +1,6 @@
 ---
 title: 回應輸出點
 description: 在程式碼中選擇檢視、重新導向目標與標頭，在範本中跳脫值，為字串設定 Content-Type，並加入安全性標頭。
-draft: true
 ---
 
 來源（source）是用戶端資料進入應用程式的地方，而輸出點（sink）則是應用程式將這些資料寫出的地方。[不受信任的輸入](/security/untrusted-input)頁面涵蓋了來源：`req.query`、`req.body` 與 `req.params`。本頁涵蓋回應上的輸出點，也就是將值寫入瀏覽器會據以行動之標頭或主體的方法。
@@ -89,10 +88,9 @@ Helmet 的預設政策只允許來自您自己來源的指令碼，並封鎖內�
 
 預設情況下，Express 會傳送 `X-Powered-By: Express` 標頭，讓任何查看的人都知道您的網站使用 Express。最佳做法是移除這個標頭，不過移除它本身並不構成防護。 Helmet 會移除該標頭。如果您沒有使用 Helmet，請使用 `app.disable('x-powered-by')` 將它移除。
 
-如需 Helmet 所設定標頭的完整清單，請參閱[正式環境最佳做法：安全性](/advanced/best-practice-security#use-helmet)。
+如需 Helmet 所設定標頭的完整清單，請參閱 [Helmet 文件](https://helmet.js.org/)。
 
 ## 相關資源
 
 - API 參考文件中的 [`res.render()`](/api/response#resrender)、[`res.links()`](/api/response#reslinks)、[`res.set()`](/api/response#resset) 與 [`res.type()`](/api/response#restype)
 - [使用範本引擎](/guide/using-template-engines)
-- [正式環境最佳做法：安全性](/advanced/best-practice-security)

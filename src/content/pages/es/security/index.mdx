@@ -1,7 +1,6 @@
 ---
 title: Lista de verificación de seguridad
 description: Una lista de verificación de las decisiones de seguridad que Express deja en tus manos, con una página para cada una.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -86,12 +85,8 @@ Si crees que has descubierto una vulnerabilidad de seguridad en Express, consult
 
 ## Sesiones, cookies, CSRF y CORS
 
-- ¿Las cookies se establecen con [`Secure`, `HttpOnly` y `SameSite`](/security/sessions)?
-- ¿El [secreto de firma de cookies](/security/sessions) se carga desde el entorno y no desde el código fuente?
-- ¿El [almacén de sesiones](/security/sessions) en producción es algo distinto de `MemoryStore`?
-- ¿Las rutas autenticadas con cookies que cambian el estado tienen [protección contra la falsificación de solicitudes entre sitios (CSRF)](/security/csrf)?
-- ¿El intercambio de recursos de origen cruzado (CORS) usa una [lista explícita de orígenes permitidos](/security/cors)?
-
-## Registro (logging)
-
-- ¿Los registros de solicitudes son [seguros frente a valores controlados por el usuario](/security/logging) y están libres de secretos?
+- ¿Las cookies se establecen con [`Secure`, `HttpOnly` y `SameSite`](/resources/middleware/session#cookie)?
+- ¿El [secreto de firma de cookies](/resources/middleware/session#secret) se carga desde el entorno y no desde el código fuente?
+- ¿El [almacén de sesiones](/resources/middleware/session#store) en producción es algo distinto de `MemoryStore`?
+- ¿Las rutas autenticadas con cookies que cambian el estado tienen protección contra la falsificación de solicitudes entre sitios (CSRF)?
+- ¿El intercambio de recursos de origen cruzado (CORS) usa una [lista explícita de orígenes permitidos](/resources/middleware/cors#configuration-options)?

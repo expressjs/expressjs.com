@@ -1,7 +1,6 @@
 ---
 title: 응답 싱크
 description: 뷰, 리디렉션 대상, 헤더는 코드에서 선택하고, 템플릿에서는 값을 이스케이프하며, 문자열에는 Content-Type을 설정하고, 보안 헤더를 추가하십시오.
-draft: true
 ---
 
 소스(source)는 클라이언트의 데이터가 애플리케이션으로 들어오는 곳이고, 싱크(sink)는 애플리케이션이 그 데이터를 내보내는 곳입니다. [신뢰할 수 없는 입력](/security/untrusted-input) 페이지에서는 `req.query`, `req.body`, `req.params` 같은 소스를 다룹니다. 이 페이지에서는 응답의 싱크, 즉 브라우저가 따라 동작하는 헤더나 본문에 값을 쓰는 메서드를 다룹니다.
@@ -89,10 +88,9 @@ Helmet의 기본 정책은 자체 출처의 스크립트만 허용하고 인라�
 
 기본적으로 Express는 `X-Powered-By: Express` 헤더를 보내며, 이 헤더를 보는 누구에게나 사이트가 Express를 사용한다는 사실을 보여 줍니다. 이 헤더를 제거하는 것 자체가 보호 수단은 아니지만, 제거하는 것이 모범 사례입니다. Helmet은 이 헤더를 제거합니다. Helmet을 사용하지 않는다면 `app.disable('x-powered-by')`로 제거하십시오.
 
-Helmet이 설정하는 헤더의 전체 목록은 [프로덕션 권장 사항: 보안](/advanced/best-practice-security#use-helmet)을 참고하십시오.
+Helmet이 설정하는 헤더의 전체 목록은 [Helmet 문서](https://helmet.js.org/)를 참고하십시오.
 
 ## 관련 문서
 
 - API 레퍼런스의 [`res.render()`](/api/response#resrender), [`res.links()`](/api/response#reslinks), [`res.set()`](/api/response#resset), [`res.type()`](/api/response#restype)
 - [템플릿 엔진 사용](/guide/using-template-engines)
-- [프로덕션 권장 사항: 보안](/advanced/best-practice-security)

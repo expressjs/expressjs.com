@@ -1,7 +1,6 @@
 ---
 title: 리소스 고갈
 description: 기본 본문 크기 제한과 서버 타임아웃을 유지하고, 로그인 및 기타 비용이 많이 드는 엔드포인트에 속도 제한을 추가하십시오.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -131,4 +130,3 @@ server.requestTimeout = 60_000; // 1 minute to send the complete request
 - API 레퍼런스의 [`express.json()`](/api/express/#expressjson)과 [`express.urlencoded()`](/api/express/#expressurlencoded)
 - [프록시와 클라이언트 식별](/security/proxies)
 - 라우트 경로의 느린 정규 표현식에 대해서는 [단순한 라우트 패턴 사용하기](/security/route-patterns#단순한-라우트-패턴-사용하기)
-- [프로덕션 권장 사항: 보안](/advanced/best-practice-security)

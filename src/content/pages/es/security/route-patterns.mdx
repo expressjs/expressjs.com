@@ -1,7 +1,6 @@
 ---
 title: Patrones de ruta y orden del middleware
 description: Mantén simples los patrones de ruta, registra los controles de acceso antes de las rutas que protegen y deja que el router haga la comparación de rutas.
-draft: true
 ---
 
 El [enrutamiento](/guide/routing) es donde Express decide qué código se ejecuta para una solicitud. En concreto, compara la ruta de la solicitud con las rutas y el middleware que registras, _en el orden en que los registras_. Esto último es importante, como se explica a continuación.

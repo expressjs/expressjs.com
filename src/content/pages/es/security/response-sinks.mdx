@@ -1,7 +1,6 @@
 ---
 title: Sumideros de respuesta
 description: Elige las vistas, los destinos de redirección y los encabezados en tu código, escapa los valores en las plantillas, establece el Content-Type de las cadenas y agrega encabezados de seguridad.
-draft: true
 ---
 
 Una fuente (source) es el lugar por donde los datos de un cliente entran en tu aplicación, y un sumidero (sink) es el lugar donde tu aplicación escribe esos datos hacia fuera. La página de [entrada no confiable](/security/untrusted-input) cubre las fuentes: `req.query`, `req.body` y `req.params`. Esta página cubre los sumideros de la respuesta, que son los métodos que escriben un valor en un encabezado o en un cuerpo según el cual actúa el navegador.
@@ -89,10 +88,9 @@ La política predeterminada de Helmet solo permite scripts de tu propio origen y
 
 Por defecto, Express envía un encabezado `X-Powered-By: Express`, que le muestra a cualquiera que mire que tu sitio usa Express. Es una práctica recomendada eliminar este encabezado, aunque eliminarlo no es una protección en sí misma. Helmet elimina el encabezado. Si no usas Helmet, elimínalo con `app.disable('x-powered-by')`.
 
-Para ver la lista completa de encabezados que establece Helmet, consulta [Mejores prácticas de producción: seguridad](/advanced/best-practice-security#use-helmet).
+Para ver la lista completa de encabezados que establece Helmet, consulta la [documentación de Helmet](https://helmet.js.org/).
 
 ## Relacionado
 
 - [`res.render()`](/api/response#resrender), [`res.links()`](/api/response#reslinks), [`res.set()`](/api/response#resset) y [`res.type()`](/api/response#restype) en la referencia de la API
 - [Uso de motores de plantillas](/guide/using-template-engines)
-- [Mejores prácticas de producción: seguridad](/advanced/best-practice-security)

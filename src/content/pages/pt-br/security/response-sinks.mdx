@@ -1,7 +1,6 @@
 ---
 title: Sinks de resposta
 description: Escolha as views, os destinos de redirecionamento e os cabeçalhos no seu código, faça o escape dos valores nos templates, defina o Content-Type para strings e adicione cabeçalhos de segurança.
-draft: true
 ---
 
 Uma source é o ponto em que os dados de um cliente entram na sua aplicação, e um sink é o ponto em que sua aplicação escreve esses dados para fora. A página [entrada não confiável](/security/untrusted-input) aborda as sources: `req.query`, `req.body` e `req.params`. Esta página aborda os sinks da resposta, que são os métodos que escrevem um valor em um cabeçalho ou em um corpo sobre o qual o navegador age.
@@ -89,10 +88,9 @@ A política padrão do Helmet permite scripts apenas da sua própria origem e bl
 
 Por padrão, o Express envia um cabeçalho `X-Powered-By: Express`, que mostra a qualquer pessoa que olhe que seu site usa o Express. É uma boa prática remover esse cabeçalho, embora removê-lo não seja uma proteção por si só. O Helmet remove o cabeçalho. Se você não estiver usando o Helmet, remova-o usando `app.disable('x-powered-by')`.
 
-Para a lista completa de cabeçalhos que o Helmet define, consulte [Melhores práticas de produção: segurança](/advanced/best-practice-security#use-helmet).
+Para a lista completa de cabeçalhos que o Helmet define, consulte a [documentação do Helmet](https://helmet.js.org/).
 
 ## Relacionados
 
 - [`res.render()`](/api/response#resrender), [`res.links()`](/api/response#reslinks), [`res.set()`](/api/response#resset) e [`res.type()`](/api/response#restype) na referência da API
 - [Usando template engines](/guide/using-template-engines)
-- [Melhores práticas de produção: segurança](/advanced/best-practice-security)

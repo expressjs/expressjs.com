@@ -1,7 +1,6 @@
 ---
 title: 보안 체크리스트
 description: Express가 개발자에게 맡기는 보안 결정 사항을 정리한 체크리스트이며, 각 항목마다 해설 페이지가 있습니다.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -86,12 +85,8 @@ Express에서 보안 취약점을 발견했다고 생각되면 [보안 정책 �
 
 ## 세션, 쿠키, CSRF, CORS
 
-- 쿠키에 [`Secure`, `HttpOnly`, `SameSite`](/security/sessions)가 설정되어 있습니까?
-- [쿠키 서명 비밀 키](/security/sessions)를 소스 코드가 아닌 환경 변수에서 불러옵니까?
-- 프로덕션 환경의 [세션 저장소](/security/sessions)가 `MemoryStore`가 아닌 다른 저장소입니까?
-- 쿠키로 인증하며 상태를 변경하는 라우트에 [사이트 간 요청 위조(CSRF) 보호](/security/csrf)가 적용되어 있습니까?
-- 교차 출처 리소스 공유(CORS)가 [명시적인 출처 허용 목록](/security/cors)을 사용합니까?
-
-## 로깅
-
-- 요청 로그가 [사용자 입력으로 로그가 왜곡되지 않도록](/security/logging)하며 비밀 정보를 포함하지 않습니까?
+- 쿠키에 [`Secure`, `HttpOnly`, `SameSite`](/resources/middleware/session#cookie)가 설정되어 있습니까?
+- [쿠키 서명 비밀 키](/resources/middleware/session#secret)를 소스 코드가 아닌 환경 변수에서 불러옵니까?
+- 프로덕션 환경의 [세션 저장소](/resources/middleware/session#store)가 `MemoryStore`가 아닌 다른 저장소입니까?
+- 쿠키로 인증하며 상태를 변경하는 라우트에 사이트 간 요청 위조(CSRF) 보호가 적용되어 있습니까?
+- 교차 출처 리소스 공유(CORS)가 [명시적인 출처 허용 목록](/resources/middleware/cors#configuration-options)을 사용합니까?

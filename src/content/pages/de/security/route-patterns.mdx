@@ -1,7 +1,6 @@
 ---
 title: Routenmuster und Middleware-Reihenfolge
 description: Halten Sie Routenmuster einfach, registrieren Sie Zugriffsprüfungen vor den Routen, die sie schützen, und überlassen Sie den Pfadabgleich dem Router.
-draft: true
 ---
 
 Beim [Routing](/guide/routing) entscheidet Express, welcher Code für eine Anfrage ausgeführt wird. Genauer gesagt gleicht Express den Anfragepfad mit den Routen und der Middleware ab, die Sie registrieren, und zwar _in der Reihenfolge, in der Sie sie registrieren_. Dieser letzte Punkt ist wichtig, wie unten erläutert wird.

@@ -1,7 +1,6 @@
 ---
 title: Sink di risposta
 description: Scegli view, destinazioni di redirect e header nel tuo codice, esegui l'escape dei valori nei template, imposta il Content-Type per le stringhe e aggiungi gli header di sicurezza.
-draft: true
 ---
 
 Una source è il punto in cui i dati di un client entrano nella tua applicazione, e un sink è il punto in cui la tua applicazione scrive quei dati in uscita. La pagina sull'[input non attendibile](/security/untrusted-input) tratta le source: `req.query`, `req.body` e `req.params`. Questa pagina tratta i sink della risposta, ovvero i metodi che scrivono un valore in un header o in un body su cui il browser agisce.
@@ -89,10 +88,9 @@ La policy predefinita di Helmet consente solo gli script provenienti dalla tua s
 
 Per impostazione predefinita, Express invia un header `X-Powered-By: Express`, che mostra a chiunque guardi che il tuo sito usa Express. È una best practice rimuovere questo header, anche se rimuoverlo non è di per sé una protezione. Helmet rimuove l'header. Se non usi Helmet, rimuovilo con `app.disable('x-powered-by')`.
 
-Per l'elenco completo degli header impostati da Helmet, consulta [Migliori pratiche di produzione: sicurezza](/advanced/best-practice-security#use-helmet).
+Per l'elenco completo degli header impostati da Helmet, consulta la [documentazione di Helmet](https://helmet.js.org/).
 
 ## Vedi anche
 
 - [`res.render()`](/api/response#resrender), [`res.links()`](/api/response#reslinks), [`res.set()`](/api/response#resset) e [`res.type()`](/api/response#restype) nel riferimento API
 - [Usare i template engine](/guide/using-template-engines)
-- [Migliori pratiche di produzione: sicurezza](/advanced/best-practice-security)

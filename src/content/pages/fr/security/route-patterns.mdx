@@ -1,7 +1,6 @@
 ---
 title: Modèles de routes et ordre des middlewares
 description: Gardez des modèles de routes simples, enregistrez les contrôles d'accès avant les routes qu'ils protègent, et laissez le routeur effectuer la correspondance des chemins.
-draft: true
 ---
 
 Le [routage](/guide/routing) est l'étape où Express décide quel code s'exécute pour une requête. Plus précisément, il fait correspondre le chemin de la requête aux routes et aux middlewares que vous enregistrez, _dans l'ordre où vous les enregistrez_. Ce dernier point est important, comme expliqué ci-dessous.

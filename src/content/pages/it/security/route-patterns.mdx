@@ -1,7 +1,6 @@
 ---
 title: Pattern di route e ordine dei middleware
 description: Mantieni semplici i pattern di route, registra i controlli di accesso prima delle route che proteggono e lascia che sia il router a confrontare i percorsi.
-draft: true
 ---
 
 Il [routing](/guide/routing) è il punto in cui Express decide quale codice viene eseguito per una richiesta. Nello specifico, confronta il percorso della richiesta con le route e i middleware che registri, _nell'ordine in cui li registri_. Quest'ultimo aspetto è importante, come spiegato più avanti.
