@@ -1,7 +1,96 @@
 ---
 title: Response-Sinks
-description: Diese Seite befindet sich noch in Bearbeitung.
-draft: true
+description: Wählen Sie Views, Weiterleitungsziele und Header in Ihrem Code, escapen Sie Werte in Templates, setzen Sie den Content-Type für Strings, und fügen Sie Sicherheits-Header hinzu.
 ---
 
-Diese Seite befindet sich noch in Bearbeitung. In der [Sicherheitscheckliste](/security) finden Sie die Fragen, die sie behandeln wird.
+Eine Quelle (Source) ist die Stelle, an der Daten eines Clients in Ihre Anwendung gelangen, und eine Senke (Sink) ist die Stelle, an der Ihre Anwendung diese Daten ausgibt. Die Seite [Nicht vertrauenswürdige Eingaben](/security/untrusted-input) behandelt die Quellen: `req.query`, `req.body` und `req.params`. Diese Seite behandelt die Sinks der Response, also die Methoden, die einen Wert in einen Header oder einen Body schreiben, auf den der Browser reagiert.
+
+Express schreibt, was Sie diesen Methoden übergeben, und weiß nicht, welche Werte von einem Client stammen. Ein Anfragewert erreicht einen Sink auf eine von zwei Arten. Er kann eine Entscheidung für die Response treffen, etwa welche View gerendert wird oder wohin weitergeleitet wird. Er kann aber auch Inhalt sein, etwa ein Name, der auf einer Seite erscheint. Diese Seite behandelt zuerst Entscheidungen, dann Inhalte und dann die Header, die den Browser anweisen, den Schaden eines Fehlers zu begrenzen.
+
+## Views, Weiterleitungsziele und Header im Code wählen, nicht anhand der Anfrage
+
+Lassen Sie keinen Anfragewert entscheiden, welche View gerendert wird, wohin eine Weiterleitung führt oder welche Header eine Response enthält. Lassen Sie die Anfrage stattdessen aus Werten auswählen, die Ihr Code definiert hat.
+
+Express und Node.js übernehmen bereits einen Teil davon. Die folgende Tabelle listet die Response-Methoden auf, bei denen ein Anfragewert eine Entscheidung treffen kann. Für jede Methode zeigt sie, was mit dem übergebenen Wert geschieht und was Ihnen noch zu tun bleibt.
+
+Abgesehen von `res.jsonp()` ist die Lösung in jedem Fall dieselbe: Prüfen Sie den Anfragewert anhand einer Liste, die Ihr Code definiert, und verwenden Sie den Wert nur, wenn er übereinstimmt. [Dateipfade, Weiterleitungsziele und Shell-Argumente nur aus Werten erstellen, die Ihr Code definiert hat](/security/untrusted-input#dateipfade-weiterleitungsziele-und-shell-argumente-nur-aus-werten-erstellen-die-ihr-code-definiert-hat) zeigt dieses Muster anhand einer Weiterleitung.
+
+| Methode                            | Was Express oder Node.js tut                                                                                         | Was Ihnen bleibt                                                                                                                                                                                                 |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `res.render()` View-Name           | Sucht die View anhand des übergebenen Namens                                                                         | Verwenden Sie einen festen Namen oder eine feste Liste von Namen für die zu rendernde View. Ein View-Name aus einer Anfrage kann jede View in Ihrem Views-Verzeichnis rendern, und auch Dateien außerhalb davon. |
+| `res.render()` Locals              | Übergibt das Objekt an Ihre Template-Engine, die Einstellungen aus seinen Schlüsseln lesen kann                      | Erstellen Sie das Locals-Objekt in Ihrem Code, Feld für Feld. Übergeben Sie nicht `req.query` oder `req.body` als Locals.                                                                                        |
+| `res.redirect()`, `res.location()` | Codiert die URL, sodass ein Wert der Response keinen Header hinzufügen kann                                          | Prüfen Sie das Ziel anhand einer Liste zulässiger Ziele. Express prüft es nicht, sodass ein Anfragewert den Benutzer auf eine andere Website schicken kann.                                                      |
+| `res.links()`                      | Schreibt die URL und den `rel`-Namen unverändert in den `Link`-Header                                                | Erstellen Sie die URL und den `rel`-Namen in Ihrem Code. Ein präparierter Wert kann dem Header Links und Parameter hinzufügen.                                                                                   |
+| `res.set()`                        | Node.js löst bei einem Header-Wert mit Zeilenumbruch einen Fehler aus, sodass ein Wert keinen Header hinzufügen kann | Wählen Sie den Header-Namen und den `Content-Type` in Ihrem Code. Lassen Sie sie nicht von einer Anfrage bestimmen.                                                                                              |
+| `res.jsonp()`                      | Entfernt unsichere Zeichen aus dem Callback-Namen                                                                    | Nichts.                                                                                                                                                                                                          |
+
+Bei den Locals, die Sie an `res.render()` übergeben, besteht die Liste aus den Feldnamen. Siehe [Anfragefelder nach Namen kopieren](/security/untrusted-input#anfragefelder-nach-namen-kopieren) und die Warnung unter [`res.render()`](/api/response#resrender) in der API-Referenz.
+
+## Die Escaping-Syntax Ihrer Template-Engine verwenden
+
+Verwenden Sie für jeden Wert in einem Template die Syntax für escapte Ausgabe. Express escapt kein HTML. Stattdessen übergibt `res.render()` die View und ihre Werte an die Template-Engine, und die Engine übernimmt das Escaping.
+
+Jede dieser Engines escapt standardmäßig und hat eine zweite Syntax, die einen Wert als rohes HTML ausgibt:
+
+| Engine                                                        | Escapt               | Roh                   |
+| ------------------------------------------------------------- | -------------------- | --------------------- |
+| [EJS](https://ejs.co/)                                        | `\<%= name %>`       | `\<%- name %>`        |
+| [Pug](https://pugjs.org/language/interpolation.html)          | `#{name}`, `p= name` | `!{name}`, `p!= name` |
+| [Handlebars](https://handlebarsjs.com/guide/expressions.html) | `{{name}}`           | `{{{name}}}`          |
+
+Mit der escapten Syntax erscheint zum Beispiel ein Wert wie `<script>alert(1)</script>` als Text auf der Seite. Mit der rohen Syntax führt der Browser das Skript aus, was einem [Cross-Site-Scripting-Angriff (XSS)](https://community.owasp.org/attacks/xss/) entspricht.
+
+Durchsuchen Sie Ihre Views nach der rohen Syntax und prüfen Sie, ob jede Verwendung HTML ausgibt, das Ihre Anwendung erzeugt hat, und niemals einen Wert aus einer Anfrage. Wenn Sie eine andere Engine verwenden, schlagen Sie in deren Dokumentation die escapte und die rohe Form nach.
+
+Escaping macht einen Wert als Text in einer HTML-Seite sicher. Es macht einen Wert nicht sicher innerhalb eines `\<script>`-Blocks oder als URL in einem `href`-Attribut, weil an diesen Stellen eigene Regeln gelten. Siehe das [OWASP Cross Site Scripting Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html).
+
+## Den `Content-Type` setzen, wenn Sie einen String mit einem Anfragewert senden
+
+Wenn Sie einen String, der einen Anfragewert enthält, an `res.send()` übergeben, setzen Sie zuerst den `Content-Type`. Wenn kein Typ gesetzt ist, sendet Express einen String als `text/html`, sodass der Browser die Response als Webseite behandelt, auch wenn Sie sie als einfache Nachricht gemeint haben:
+
+```js
+app.get('/users/:id', (req, res) => {
+  // Sent as text/html. A script tag in `id` runs in the browser.
+  res.status(404).send(`User ${req.params.id} not found`);
+});
+```
+
+`res.send()` behält einen bereits gesetzten `Content-Type` bei. Setzen Sie den Typ daher auf Klartext, bevor Sie den String senden. Alternativ können Sie den Wert mit `res.json()` senden, das den Typ auf JSON setzt. Der Browser behandelt keine der beiden Responses als Webseite:
+
+```js
+// Sent as text/plain.
+res.status(404).type('text/plain').send(`User ${req.params.id} not found`);
+
+// Sent as application/json.
+res.status(404).json({ error: `User ${req.params.id} not found` });
+```
+
+Wenn die Response HTML sein soll, [rendern Sie ein Template](#die-escaping-syntax-ihrer-template-engine-verwenden), damit die Engine den Wert escapt.
+
+## Sicherheits-Header mit Helmet setzen
+
+Setzen Sie [Sicherheits-Header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers#security) für Ihre Responses, die den Browser anweisen, einzuschränken, was eine Seite tun darf, damit ein Fehler wie ein nicht escapter Wert in einem Template weniger Schaden anrichtet.
+
+Standardmäßig setzt Express _keine_ Sicherheits-Header. Verwenden Sie [Helmet](https://helmet.js.org/), ein Drittanbieterpaket, um eine ganze Reihe davon mit einer Zeile zu setzen:
+
+```js
+const helmet = require('helmet');
+
+app.use(helmet());
+```
+
+Zwei der Sicherheits-Header hängen mit den oben behandelten Themen zusammen:
+
+- `X-Content-Type-Options: nosniff` weist den Browser an, den [von Ihnen gesetzten `Content-Type`](#den-content-type-setzen-wenn-sie-einen-string-mit-einem-anfragewert-senden) zu verwenden und keinen anderen zu erraten.
+- `Content-Security-Policy` begrenzt, welche Skripte eine Seite ausführen darf, sodass der Browser ein Skript ablehnen kann, das über einen [nicht escapten Wert in einem Template](#die-escaping-syntax-ihrer-template-engine-verwenden) eingeschleust wurde.
+
+Die Standardrichtlinie von Helmet erlaubt nur Skripte von Ihrem eigenen Origin und blockiert Inline-Skripte. Wenn Ihre Seiten Inline-Skripte verwenden oder Skripte von anderen Websites laden, konfigurieren Sie die Richtlinie so, dass sie diese zulässt.
+
+Standardmäßig sendet Express einen Header `X-Powered-By: Express`, der jedem, der nachsieht, zeigt, dass Ihre Website Express verwendet. Es ist Best Practice, diesen Header zu entfernen, auch wenn das Entfernen allein keinen Schutz darstellt. Helmet entfernt den Header. Wenn Sie Helmet nicht verwenden, entfernen Sie ihn mit `app.disable('x-powered-by')`.
+
+Die vollständige Liste der Header, die Helmet setzt, finden Sie in der [Helmet-Dokumentation](https://helmet.js.org/).
+
+## Verwandte Themen
+
+- [`res.render()`](/api/response#resrender), [`res.links()`](/api/response#reslinks), [`res.set()`](/api/response#resset) und [`res.type()`](/api/response#restype) in der API-Referenz
+- [Template-Engines verwenden](/guide/using-template-engines)

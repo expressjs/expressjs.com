@@ -1,7 +1,130 @@
 ---
 title: Pattern di route e ordine dei middleware
-description: Questa pagina è in fase di elaborazione.
-draft: true
+description: Mantieni semplici i pattern di route, registra i controlli di accesso prima delle route che proteggono e lascia che sia il router a confrontare i percorsi.
 ---
 
-Questa pagina è in fase di elaborazione. Consulta la [checklist di sicurezza](/security) per le domande che tratterà.
+Il [routing](/guide/routing) è il punto in cui Express decide quale codice viene eseguito per una richiesta. Nello specifico, confronta il percorso della richiesta con le route e i middleware che registri, _nell'ordine in cui li registri_. Quest'ultimo aspetto è importante, come spiegato più avanti.
+
+Express non ha modo di sapere quali delle tue route sono private, né quali pattern sono costosi da confrontare.
+
+Ognuna delle sezioni seguenti descrive un caso in cui Express si comporta diversamente da come gli sviluppatori potrebbero aspettarsi, sulla base di domande frequenti o segnalazioni di bug che il progetto ha ricevuto nel corso degli anni.
+
+In breve:
+
+- Il matching delle route non è gratuito, quindi usa pattern di route semplici.
+- Registra i controlli di accesso prima delle route che proteggono, idealmente in un router dedicato che inizia con il controllo.
+- Non decidere mai l'accesso confrontando tu stesso le stringhe dei percorsi.
+
+## Usa pattern di route semplici
+
+Quando possibile, usa pattern di route semplici. "Semplice" significa:
+
+- Usare una stringa come percorso invece di un'espressione regolare personalizzata.
+- Usare al massimo una parte variabile, come un parametro di route con nome, per ogni segmento del percorso, cioè la parte dell'URL compresa tra due slash (`/`).
+
+I percorsi delle route vengono compilati in espressioni regolari ed eseguiti sugli URL richiesti. Il pericolo è che espressioni complicate possano impiegare moltissimo tempo per elaborare URL costruiti ad arte da un attaccante, impedendo l'elaborazione delle altre richieste. Questo tipo di attacco si chiama [Regular Expression Denial of Service](https://community.owasp.org/attacks/Regular_expression_Denial_of_Service_-_ReDoS) (ReDoS).
+
+Express confronta le route usando la libreria [path-to-regexp](https://github.com/pillarjs/path-to-regexp). È stato fatto molto lavoro per rendere questa libreria resistente agli attacchi ReDoS. Dalla versione 8, quella usata da Express 5, rifiuta la sintassi delle espressioni regolari nelle stringhe dei percorsi per proteggersi dal ReDoS e dal catastrophic backtracking. In quest'area sono stati trovati e corretti problemi nelle versioni usate sia da Express 4 sia da Express 5, per esempio [CVE-2024-45296](https://www.cve.org/CVERecord?id=CVE-2024-45296) e [CVE-2026-4926](https://www.cve.org/CVERecord?id=CVE-2026-4926).
+
+A volte il design della tua applicazione richiede un matching dei percorsi complesso. Anche se i percorsi complessi non sono necessariamente un bug o un pericolo, i percorsi semplici sono una best practice. I pattern complessi possono causare problemi di matching, quindi meritano un'attenzione particolare.
+
+Per prima cosa, assicurati di usare stringhe come percorsi delle tue route e non oggetti di espressioni regolari personalizzate. Quando usi un'espressione regolare personalizzata, assicurati di comprenderne la complessità.
+
+```js
+// A RegExp route.
+app.get(/^\/files\/([\w-]+\/?)+$/, handler);
+
+// A string path for the same routes (Express 4 syntax: '/files/*')
+app.get('/files/*path', handler);
+```
+
+L'espressione regolare della prima route sembra ragionevole, ma una richiesta per `/files/` seguito da 30 lettere e un `!` impiega diversi secondi per essere rifiutata, e in quel tempo l'applicazione non può servire nessun'altra richiesta. Al contrario, la stringa del percorso della seconda route rifiuta o accetta immediatamente lo stesso tipo di richiesta.
+
+In secondo luogo, limitati a un parametro per segmento del percorso. Due parametri in un unico segmento sono proprio la forma che ha richiesto le correzioni citate sopra. Lo stesso vale per i wildcard e i gruppi opzionali: usane uno, non diversi di seguito.
+
+```js
+app.get('/flights/:from/:to', handler); // one parameter per segment
+app.get('/flights/:from-:to', handler); // two parameters in one segment: use the form above
+```
+
+Infine, mantieni aggiornata la tua versione di Express. La libreria si difende dai pattern di stringa pericolosi e viene aggiornata regolarmente per risolvere i nuovi problemi man mano che vengono scoperti. Se resti sull'ultima versione di Express, la tua applicazione riceve questi aggiornamenti.
+
+## Monta i middleware di autenticazione e autorizzazione prima di ogni route che proteggono
+
+In Express l'ordine dei middleware è importante. Registra i controlli di accesso prima delle route che proteggono.
+
+Considera questo codice difettoso, che cerca di proteggere le route sotto `/admin` con un middleware che verifica che l'utente sia un amministratore.
+
+```js
+// 1. Registered first. Requests for /admin/early match here and get a response
+app.get('/admin/early', (req, res) => res.send('report'));
+
+// 2. Registered second. Requests that were not answered above reach this
+app.use('/admin', requireAdmin);
+
+// 3. Registered third. Requests for /admin/late go through requireAdmin first
+app.get('/admin/late', (req, res) => res.send('report'));
+```
+
+Express prova le route e i middleware nell'ordine in cui sono stati registrati, finché uno di essi non invia una risposta. Quindi, nell'esempio precedente, una richiesta non autenticata per `/admin/early` riceve il report, perché quella route risponde prima che la richiesta raggiunga il controllo per `/admin`. Express non può avvisarti di questo, perché non sa che intendevi proteggere `/admin/early` con il middleware `requireAdmin`.
+
+Ci sono alcuni modi per evitare di registrare una route prima del suo controllo. Puoi aggiungere il controllo a ogni route, come in `app.get('/admin/early', requireAdmin, handler)`, oppure spostare `app.use('/admin', requireAdmin)` sopra ogni route `/admin`. Entrambi funzionano, ma entrambi si basano sul fatto che tutti se ne ricordino. Una route aggiunta in seguito senza il controllo, o sopra quella riga, non è protetta.
+
+Un'opzione più robusta è raggruppare tutte le route che vuoi proteggere con lo stesso middleware in un router dedicato, in un unico file, la cui prima riga è `router.use(check)`. In questo modo il controllo e le route stanno insieme invece di essere sparsi nell'applicazione, e le route aggiunte in seguito vengono registrate dopo il controllo.
+
+Per esempio, il codice seguente usa un oggetto `Router` chiamato `admin`:
+
+```js
+// routes/admin.js
+const express = require('express');
+
+const admin = express.Router();
+
+admin.use(requireAdmin);
+admin.get('/report', (req, res) => res.send('report'));
+
+module.exports = admin;
+```
+
+```js
+// app.js
+app.use('/admin', require('./routes/admin'));
+```
+
+Tieni ogni route `/admin` in quel router. Una route registrata direttamente sull'applicazione sotto `/admin` prima che il router venga montato non entra mai nel router e salta il controllo.
+
+## Lascia che sia il router a confrontare i percorsi invece di confrontare tu stesso le stringhe dei percorsi
+
+Lascia che sia il router a confrontare i percorsi invece di confrontare tu stesso le stringhe. Sembra facile far controllare a un middleware il percorso corrente e prendere decisioni di routing o di risposta, come bloccare le richieste verso un certo percorso. Il problema, però, è che un controllo del genere deve corrispondere alle regole di routing di Express, altrimenti il middleware può comunque lasciar passare delle richieste.
+
+```js
+app.use((req, res, next) => {
+  if (req.url.startsWith('/admin') && !isAdmin(req)) {
+    return res.status(403).send('Forbidden');
+  }
+  next();
+});
+
+app.get('/admin', (req, res) => res.send('report'));
+```
+
+Questo controllo distingue tra maiuscole e minuscole, mentre la modalità di routing predefinita di Express _non_ lo fa. Quindi una richiesta a `/ADMIN` supera il controllo, arriva comunque alla route `app.get('/admin')`, e qualcuno che non è un amministratore riceve il report.
+
+Le maiuscole e minuscole sono solo uno dei modi in cui un controllo del genere si discosta dal router. `startsWith('/admin')` blocca anche percorsi non correlati come `/administrator`. Un controllo che confronta con `===` non intercetta `/admin/`, che il routing non strict predefinito invia comunque a `/admin`. All'interno di un router o di un middleware montato su un percorso, `req.url` e `req.path` non includono più il percorso di mount, quindi in un router montato su `/api` un controllo per `/api/admin` non corrisponde mai.
+
+Resisti alla tentazione di "correggere" il problema convertendo l'URL in minuscolo prima di eseguire il controllo. Il tuo codice starebbe così emulando le regole di routing di Express. Può sbagliarle, e se quelle regole cambiano, tramite un'impostazione o una nuova versione, nulla ti avvisa che il tuo codice non è più aggiornato. [Montare il middleware su un percorso](#monta-i-middleware-di-autenticazione-e-autorizzazione-prima-di-ogni-route-che-proteggono) permette a Express di applicare le proprie regole.
+
+```js
+app.use('/admin', requireAdmin);
+
+app.get('/admin', (req, res) => res.send('report'));
+```
+
+Un problema simile esiste per cose come le regole di un proxy o di un firewall: se cerchi di proteggere le route filtrando i percorsi al di fuori del livello di routing di Express, devi replicare [il comportamento del motore di routing di Express](/api/application/#application-settings), altrimenti puoi lasciare delle falle sfruttabili.
+
+## Vedi anche
+
+- [Routing](/guide/routing)
+- [Usare i middleware](/guide/using-middleware)
+- [`app.use()`](/api/application/#appuse) e [`router.use()`](/api/router/#routeruse) nel riferimento API
+- [`case sensitive routing` e `strict routing`](/api/application/#application-settings) nel riferimento API

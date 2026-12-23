@@ -1,7 +1,96 @@
 ---
 title: 回應輸出點
-description: 此頁面仍在撰寫中。
-draft: true
+description: 在程式碼中選擇檢視、重新導向目標與標頭，在範本中跳脫值，為字串設定 Content-Type，並加入安全性標頭。
 ---
 
-此頁面仍在撰寫中。請參閱[安全性檢查清單](/security)，了解本頁將涵蓋的問題。
+來源（source）是用戶端資料進入應用程式的地方，而輸出點（sink）則是應用程式將這些資料寫出的地方。[不受信任的輸入](/security/untrusted-input)頁面涵蓋了來源：`req.query`、`req.body` 與 `req.params`。本頁涵蓋回應上的輸出點，也就是將值寫入瀏覽器會據以行動之標頭或主體的方法。
+
+Express 會寫出您傳給這些方法的內容，而且不知道哪些值來自用戶端。請求值會以兩種方式之一抵達輸出點。它可以為回應做出決策，例如要轉譯哪個檢視，或要重新導向到哪裡。它也可以是內容，例如顯示在頁面上的名稱。本頁先說明決策，再說明內容，最後說明告訴瀏覽器要限制錯誤所造成之危害的標頭。
+
+## 在程式碼中選擇檢視、重新導向目標與標頭，而不是從請求中取得
+
+不要讓請求值決定要轉譯哪個檢視、重新導向要前往哪裡，或回應要攜帶哪些標頭。請讓請求從您的程式碼所定義的值中選擇。
+
+Express 與 Node.js 已經處理了其中一部分。下表列出請求值可以做出決策的回應方法。對於每個方法，表中會說明您傳入的值會發生什麼事，以及還有哪些事要由您來做。
+
+除了 `res.jsonp()` 之外，每種情況的修正方式都相同：將請求值與您的程式碼所定義的清單進行比對，只有在符合時才使用該值。[只用您的程式碼定義的值來建構檔案路徑、重新導向目標與 shell 引數](/security/untrusted-input#只用您的程式碼定義的值來建構檔案路徑重新導向目標與-shell-引數)以重新導向示範了這個模式。
+
+| 方法                               | Express 或 Node.js 的處理                                    | 留給您處理的事                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `res.render()` 檢視名稱            | 依您傳入的名稱查詢檢視                                       | 使用固定的名稱或固定的名稱清單作為要轉譯的檢視。來自請求的檢視名稱可以轉譯 views 目錄中的任何檢視，以及其外部的檔案。 |
+| `res.render()` locals              | 將物件傳給範本引擎，而範本引擎可能會從其鍵讀取設定           | 在程式碼中逐一欄位建構 locals 物件。不要將 `req.query` 或 `req.body` 當作 locals 傳入。                               |
+| `res.redirect()`、`res.location()` | 對 URL 進行編碼，因此值無法為回應加入標頭                    | 將目的地與您允許的目的地清單進行比對。 Express 不會檢查它，因此請求值可以將使用者導向其他網站。                       |
+| `res.links()`                      | 將 URL 與 `rel` 名稱依原樣寫入 `Link` 標頭                   | 在程式碼中建構 URL 與 `rel` 名稱。精心構造的值可以為標頭加入連結與參數。                                              |
+| `res.set()`                        | 標頭值包含換行字元時，Node.js 會擲回錯誤，因此值無法加入標頭 | 在程式碼中選擇標頭名稱與 `Content-Type`。不要讓請求選擇它們。                                                         |
+| `res.jsonp()`                      | 移除回呼名稱中的不安全字元                                   | 無。                                                                                                                  |
+
+對於您傳給 `res.render()` 的 locals，這份清單就是欄位名稱。請參閱[依名稱複製請求欄位](/security/untrusted-input#依名稱複製請求欄位)，以及 API 參考文件中 [`res.render()`](/api/response#resrender) 底下的警告。
+
+## 使用範本引擎的跳脫語法
+
+範本中的每個值都請使用會跳脫的輸出語法。 Express 不會跳脫 HTML。 `res.render()` 會將檢視及其值傳給範本引擎，由引擎負責跳脫。
+
+下列每個引擎預設都會跳脫，並另有一種將值以原始 HTML 寫出的語法：
+
+| 引擎                                                          | 跳脫                 | 原始                  |
+| ------------------------------------------------------------- | -------------------- | --------------------- |
+| [EJS](https://ejs.co/)                                        | `\<%= name %>`       | `\<%- name %>`        |
+| [Pug](https://pugjs.org/language/interpolation.html)          | `#{name}`、`p= name` | `!{name}`、`p!= name` |
+| [Handlebars](https://handlebarsjs.com/guide/expressions.html) | `{{name}}`           | `{{{name}}}`          |
+
+例如，使用跳脫語法時，`<script>alert(1)</script>` 這個值會以文字形式顯示在頁面上。使用原始語法時，瀏覽器會執行該指令碼，這就是[跨網站指令碼攻擊（XSS）](https://community.owasp.org/attacks/xss/)。
+
+請在檢視中搜尋原始語法，並確認每一處使用寫出的都是您的應用程式所產生的 HTML，而絕不是來自請求的值。如果您使用的是其他引擎，請查閱其文件以了解跳脫與原始的形式。
+
+跳脫能讓值在 HTML 頁面中作為文字時是安全的。但它無法讓值在 `\<script>` 區塊內，或作為 `href` 屬性中的 URL 時變得安全，因為這些地方有各自的規則。請參閱 [OWASP 跨網站指令碼攻擊防範備忘單](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)。
+
+## 傳送包含請求值的字串時設定 `Content-Type`
+
+當您將包含請求值的字串傳給 `res.send()` 時，請先設定 `Content-Type`。如果沒有設定類型，Express 會以 `text/html` 傳送字串，因此即使您原本只打算傳送一般訊息，瀏覽器也會將回應視為網頁：
+
+```js
+app.get('/users/:id', (req, res) => {
+  // Sent as text/html. A script tag in `id` runs in the browser.
+  res.status(404).send(`User ${req.params.id} not found`);
+});
+```
+
+`res.send()` 會保留已經設定的 `Content-Type`，因此請在傳送字串之前將類型設定為純文字。或者，使用 `res.json()` 傳送該值，它會將類型設定為 JSON。瀏覽器不會將這兩種回應視為網頁：
+
+```js
+// Sent as text/plain.
+res.status(404).type('text/plain').send(`User ${req.params.id} not found`);
+
+// Sent as application/json.
+res.status(404).json({ error: `User ${req.params.id} not found` });
+```
+
+如果回應本來就應該是 HTML，請[轉譯範本](#使用範本引擎的跳脫語法)，讓引擎跳脫該值。
+
+## 使用 Helmet 設定安全性標頭
+
+請在回應上設定[安全性標頭](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers#security)，告訴瀏覽器限制頁面能做的事，如此一來，範本中未跳脫的值之類的錯誤所造成的危害就會較小。
+
+預設情況下，Express _不&#x6703;_&#x8A2D;定安全性標頭。請使用第三方套件 [Helmet](https://helmet.js.org/)，以一行程式碼設定一組安全性標頭：
+
+```js
+const helmet = require('helmet');
+
+app.use(helmet());
+```
+
+其中兩個安全性標頭與上述主題有關：
+
+- `X-Content-Type-Options: nosniff` 告訴瀏覽器使用[您設定的 `Content-Type`](#傳送包含請求值的字串時設定-content-type)，而不要猜測其他類型。
+- `Content-Security-Policy` 限制頁面可以執行哪些指令碼，因此瀏覽器可以拒絕透過[範本中未跳脫的值](#使用範本引擎的跳脫語法)注入的指令碼。
+
+Helmet 的預設政策只允許來自您自己來源的指令碼，並封鎖內嵌指令碼。如果您的頁面使用內嵌指令碼，或從其他網站載入指令碼，請設定該政策以允許它們。
+
+預設情況下，Express 會傳送 `X-Powered-By: Express` 標頭，讓任何查看的人都知道您的網站使用 Express。最佳做法是移除這個標頭，不過移除它本身並不構成防護。 Helmet 會移除該標頭。如果您沒有使用 Helmet，請使用 `app.disable('x-powered-by')` 將它移除。
+
+如需 Helmet 所設定標頭的完整清單，請參閱 [Helmet 文件](https://helmet.js.org/)。
+
+## 相關資源
+
+- API 參考文件中的 [`res.render()`](/api/response#resrender)、[`res.links()`](/api/response#reslinks)、[`res.set()`](/api/response#resset) 與 [`res.type()`](/api/response#restype)
+- [使用範本引擎](/guide/using-template-engines)

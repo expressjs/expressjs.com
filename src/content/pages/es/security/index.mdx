@@ -1,7 +1,6 @@
 ---
 title: Lista de verificación de seguridad
 description: Una lista de verificación de las decisiones de seguridad que Express deja en tus manos, con una página para cada una.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -50,16 +49,16 @@ Si crees que has descubierto una vulnerabilidad de seguridad en Express, consult
 
 ## Patrones de ruta y orden del middleware
 
-- ¿Tus patrones de ruta están libres de [repeticiones que puedan forzarse a un backtracking catastrófico](/security/route-patterns)?
-- ¿El middleware de autenticación y autorización está [montado antes de cada ruta que protege](/security/route-patterns)?
-- ¿Todo lo que está delante de la aplicación y filtra por ruta [coincide con las reglas de enrutamiento de Express](/security/route-patterns)?
+- ¿Tus rutas [usan cadenas de ruta simples](/security/route-patterns#usa-patrones-de-ruta-simples), y revisaste cualquier ruta `RegExp`?
+- ¿El middleware de autenticación y autorización está [montado antes de cada ruta que protege](/security/route-patterns#monta-el-middleware-de-autenticación-y-autorización-antes-de-cada-ruta-que-protege)?
+- ¿Los controles basados en la ruta, en tu propio middleware o delante de la aplicación, [coinciden con la forma en que Express compara las rutas](/security/route-patterns#deja-que-el-router-compare-las-rutas-en-lugar-de-comparar-tú-mismo-las-cadenas-de-ruta)?
 
 ## Sumideros de respuesta
 
-- ¿`res.redirect`, `res.render`, `res.links`, `res.set` y `res.jsonp` [reciben solo valores sanitizados](/security/response-sinks)?
-- ¿Tu motor de plantillas [escapa el HTML por defecto](/security/response-sinks)?
-- ¿[Estableces `Content-Type` explícitamente](/security/response-sinks) al enviar datos derivados del usuario?
-- ¿Están configurados los [encabezados de respuesta de seguridad](/security/response-sinks), y se eliminó `X-Powered-By`?
+- ¿`res.redirect`, `res.render`, `res.links` y `res.set` [reciben solo valores que eligió tu código](/security/response-sinks#elige-las-vistas-los-destinos-de-redirección-y-los-encabezados-en-tu-código-no-a-partir-de-la-solicitud)?
+- ¿Tu motor de plantillas [escapa el HTML por defecto](/security/response-sinks#usa-la-sintaxis-de-escape-de-tu-motor-de-plantillas)?
+- ¿[Estableces `Content-Type` explícitamente](/security/response-sinks#establece-el-content-type-cuando-envíes-una-cadena-que-contiene-un-valor-de-la-solicitud) cuando envías datos derivados del usuario?
+- ¿Están establecidos los [encabezados de seguridad en las respuestas](/security/response-sinks#establece-encabezados-de-seguridad-con-helmet), y se eliminó `X-Powered-By`?
 
 ## Servir archivos
 
@@ -80,18 +79,14 @@ Si crees que has descubierto una vulnerabilidad de seguridad en Express, consult
 
 ## Agotamiento de recursos
 
-- ¿Cada body parser tiene un [`limit` acorde con lo que espera la ruta](/security/resource-exhaustion)?
-- ¿Hay [limitación de tasa (rate limiting) en el inicio de sesión y en otros endpoints costosos](/security/resource-exhaustion)?
-- ¿Están [configurados los timeouts del servidor](/security/resource-exhaustion), o hay algo delante de Node.js que absorba a los clientes lentos?
+- ¿Un `limit` más grande del body parser se establece [solo en las rutas que lo necesitan](/security/resource-exhaustion#aumenta-el-limit-de-tamaño-del-cuerpo-solo-en-las-rutas-que-lo-necesitan)?
+- ¿Hay [limitación de tasa en el inicio de sesión y en otros endpoints costosos](/security/resource-exhaustion#agrega-limitación-de-tasa-al-inicio-de-sesión-y-a-otros-endpoints-costosos)?
+- ¿Se [mantienen los timeouts predeterminados del servidor](/security/resource-exhaustion#conserva-los-timeouts-predeterminados-del-servidor), y tus manejadores siempre responden?
 
 ## Sesiones, cookies, CSRF y CORS
 
-- ¿Las cookies se establecen con [`Secure`, `HttpOnly` y `SameSite`](/security/sessions)?
-- ¿El [secreto de firma de cookies](/security/sessions) se carga desde el entorno y no desde el código fuente?
-- ¿El [almacén de sesiones](/security/sessions) en producción es algo distinto de `MemoryStore`?
-- ¿Las rutas autenticadas con cookies que cambian el estado tienen [protección contra la falsificación de solicitudes entre sitios (CSRF)](/security/csrf)?
-- ¿El intercambio de recursos de origen cruzado (CORS) usa una [lista explícita de orígenes permitidos](/security/cors)?
-
-## Registro (logging)
-
-- ¿Los registros de solicitudes son [seguros frente a valores controlados por el usuario](/security/logging) y están libres de secretos?
+- ¿Las cookies se establecen con [`Secure`, `HttpOnly` y `SameSite`](/resources/middleware/session#cookie)?
+- ¿El [secreto de firma de cookies](/resources/middleware/session#secret) se carga desde el entorno y no desde el código fuente?
+- ¿El [almacén de sesiones](/resources/middleware/session#store) en producción es algo distinto de `MemoryStore`?
+- ¿Las rutas autenticadas con cookies que cambian el estado tienen protección contra la falsificación de solicitudes entre sitios (CSRF)?
+- ¿El intercambio de recursos de origen cruzado (CORS) usa una [lista explícita de orígenes permitidos](/resources/middleware/cors#configuration-options)?

@@ -1,7 +1,6 @@
 ---
 title: Nicht vertrauenswürdige Eingaben
 description: Prüfen Sie Anfragedaten, bevor Ihre Anwendung sie verwendet, und begrenzen Sie, worüber diese Daten entscheiden dürfen.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -144,7 +143,7 @@ Verwenden Sie eine Allowlist statt einer Blocklist: Listen Sie die zulässigen W
 
 Dasselbe gilt für Dateipfade: Wenn ein Anfragewert entscheidet, welche Datei `res.sendFile()` oder `res.download()` sendet, [setzen Sie `root` und gleichen Sie den Pfad mit einer Allowlist ab](/security/serving-files#dateipfade-für-ressendfile-und-resdownload-begrenzen).
 
-Dasselbe gilt für die anderen Response-Methoden, bei denen ein Anfragewert eine Entscheidung treffen kann, etwa für den an `res.render()` übergebenen View-Namen. Siehe [Views, Weiterleitungsziele und Header im Code wählen, nicht anhand der Anfrage](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request).
+Dasselbe gilt für die anderen Response-Methoden, bei denen ein Anfragewert eine Entscheidung treffen kann, etwa für den an `res.render()` übergebenen View-Namen. Siehe [Views, Weiterleitungsziele und Header im Code wählen, nicht anhand der Anfrage](/security/response-sinks#views-weiterleitungsziele-und-header-im-code-wählen-nicht-anhand-der-anfrage).
 
 <Alert type="warning">
 

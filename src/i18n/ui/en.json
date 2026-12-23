@@ -77,9 +77,7 @@
 
       "buildingTemplateEngines": "Building template engines",
       "bestPracticePerformance": "Performance best practices",
-      "bestPracticeSecurity": "Security best practices",
       "healthcheckGracefulShutdown": "Health checks & graceful shutdown",
-      "securityUpdates": "Security updates",
 
       "overview": "Overview",
       "properties": "Properties",

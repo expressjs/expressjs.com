@@ -1,7 +1,6 @@
 ---
 title: 安全检查清单
 description: 一份列出 Express 交由你自行决定的安全事项的检查清单，每一项都有专门的页面介绍。
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -24,7 +23,7 @@ Express 有意将大多数安全决策留给应用开发者。本页面是这些
 
 ## Express 威胁模型
 
-你可能会问：“如果我必须做这么多工作来保护我的应用，是不是说明 Express 不安全？ ”这个问题很合理！
+你可能会问：“如果我必须做这么多工作来保护我的应用，是不是说明 Express 不安全？”这个问题很合理！
 
 Express 项目通过持续的安全审查、漏洞报告和修复，对其自身代码的安全负责。开发者则对他们使用 Express 构建的应用的安全负责，包括如何配置和使用 Express 及其中间件。 [Express 威胁模型](https://github.com/expressjs/security-wg/blob/main/docs/ThreatModel.md)说明了这条界线的具体位置。
 
@@ -50,16 +49,16 @@ Express 项目通过持续的安全审查、漏洞报告和修复，对其自身
 
 ## 路由模式与中间件顺序
 
-- 你的路由模式中是否不存在[可被诱发灾难性回溯的重复结构](/security/route-patterns)？
-- 身份验证和授权中间件是否[挂载在它所保护的每个路由之前](/security/route-patterns)？
-- 应用前面任何按路径进行过滤的组件是否[与 Express 的路由规则一致](/security/route-patterns)？
+- 你的路由是否[使用简单的字符串路径](/security/route-patterns#使用简单的路由模式)，并且你是否审查过所有 `RegExp` 路径？
+- 身份验证和授权中间件是否[挂载在其保护的每个路由之前](/security/route-patterns#在其保护的每个路由之前挂载身份验证和授权中间件)？
+- 无论是在你自己的中间件中还是在应用前面，基于路径的检查是否[与 Express 匹配路由的方式一致](/security/route-patterns#让路由器匹配路径而不是自己比较路径字符串)？
 
 ## 响应汇点
 
-- `res.redirect`、`res.render`、`res.links`、`res.set` 和 `res.jsonp` 是否[只接收经过清理的值](/security/response-sinks)？
-- 你的模板引擎是否[默认对 HTML 进行转义](/security/response-sinks)？
-- 在发送源自用户的数据时，你是否[显式设置了 `Content-Type`](/security/response-sinks)？
-- 是否设置了[安全响应头](/security/response-sinks)，并移除了 `X-Powered-By`？
+- `res.redirect`、`res.render`、`res.links` 和 `res.set` 是否[只接收由你的代码选择的值](/security/response-sinks#在代码中选择视图重定向目标和响应头而不是根据请求来选择)？
+- 你的模板引擎是否[默认转义 HTML](/security/response-sinks#使用模板引擎的转义语法)？
+- 发送源自用户的数据时，你是否[显式设置了 `Content-Type`](/security/response-sinks#发送包含请求值的字符串时设置-content-type)？
+- 是否设置了[安全响应头](/security/response-sinks#使用-helmet-设置安全响应头)，并移除了 `X-Powered-By`？
 
 ## 提供文件服务
 
@@ -80,18 +79,14 @@ Express 项目通过持续的安全审查、漏洞报告和修复，对其自身
 
 ## 资源耗尽
 
-- 每个请求体解析器是否都设置了[与路由预期相符的 `limit`](/security/resource-exhaustion)？
-- 是否[对登录及其他开销较大的端点进行了速率限制](/security/resource-exhaustion)？
-- 是否[设置了服务器超时](/security/resource-exhaustion)，或者在 Node.js 前面有其他组件来应对慢速客户端？
+- 较大的请求体解析器 `limit` 是否[只设置在需要它的路由上](/security/resource-exhaustion#仅在需要的路由上提高请求体大小-limit)？
+- 登录及其他代价高昂的端点是否[设置了速率限制](/security/resource-exhaustion#为登录及其他代价高昂的端点添加速率限制)？
+- [默认的服务器超时是否仍然有效](/security/resource-exhaustion#保留默认的服务器超时)，并且你的处理程序是否总会作出响应？
 
 ## 会话、Cookie、CSRF 与 CORS
 
-- Cookie 是否设置了 [`Secure`、`HttpOnly` 和 `SameSite`](/security/sessions)？
-- [Cookie 签名密钥](/security/sessions)是否从环境中加载，而不是写在源代码中？
-- 生产环境中的[会话存储](/security/sessions)是否使用了 `MemoryStore` 以外的方案？
-- 使用 Cookie 进行身份验证且会更改状态的路由是否具备[跨站请求伪造（CSRF）防护](/security/csrf)？
-- 跨源资源共享（CORS）是否使用了[明确的来源允许列表](/security/cors)？
-
-## 日志记录
-
-- 请求日志是否[能安全应对用户可控的值](/security/logging)，并且不包含机密信息？
+- Cookie 是否设置了 [`Secure`、`HttpOnly` 和 `SameSite`](/resources/middleware/session#cookie)？
+- [Cookie 签名密钥](/resources/middleware/session#secret)是否从环境中加载，而不是写在源代码中？
+- 生产环境中的[会话存储](/resources/middleware/session#store)是否使用了 `MemoryStore` 以外的方案？
+- 使用 Cookie 进行身份验证且会更改状态的路由是否具备跨站请求伪造（CSRF）防护？
+- 跨源资源共享（CORS）是否使用了[明确的来源允许列表](/resources/middleware/cors#configuration-options)？

@@ -1,7 +1,6 @@
 ---
 title: Sicherheitscheckliste
 description: Eine Checkliste der Sicherheitsentscheidungen, die Express Ihnen überlässt, mit einer eigenen Seite zu jeder davon.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -50,16 +49,16 @@ Wenn Sie glauben, eine Sicherheitslücke in Express entdeckt zu haben, lesen Sie
 
 ## Routenmuster und Middleware-Reihenfolge
 
-- Sind Ihre Routenmuster frei von [Wiederholungen, die sich in katastrophales Backtracking treiben lassen](/security/route-patterns)?
-- Ist die Middleware für Authentifizierung und Autorisierung [vor jeder Route eingebunden, die sie schützt](/security/route-patterns)?
-- Stimmt alles, was vor der Anwendung nach Pfad filtert, [mit den Routing-Regeln von Express überein](/security/route-patterns)?
+- [Verwenden Ihre Routen einfache String-Pfade](/security/route-patterns#einfache-routenmuster-verwenden), und haben Sie alle `RegExp`-Pfade überprüft?
+- Ist Authentifizierungs- und Autorisierungs-Middleware [vor jeder Route gemountet, die sie schützt](/security/route-patterns#authentifizierungs--und-autorisierungs-middleware-vor-jeder-route-mounten-die-sie-schützt)?
+- [Entsprechen pfadbasierte Prüfungen](/security/route-patterns#pfade-vom-router-abgleichen-lassen-statt-pfad-strings-selbst-zu-vergleichen), in Ihrer eigenen Middleware oder vor der Anwendung, der Art, wie Express Routen abgleicht?
 
 ## Response-Sinks
 
-- Erhalten `res.redirect`, `res.render`, `res.links`, `res.set` und `res.jsonp` [ausschließlich bereinigte Werte](/security/response-sinks)?
-- [Maskiert Ihre Template-Engine HTML standardmäßig](/security/response-sinks)?
-- [Setzen Sie `Content-Type` explizit](/security/response-sinks), wenn Sie aus Benutzereingaben abgeleitete Daten senden?
-- Sind [Sicherheits-Response-Header](/security/response-sinks) gesetzt, und ist `X-Powered-By` entfernt?
+- Erhalten `res.redirect`, `res.render`, `res.links` und `res.set` [nur Werte, die Ihr Code ausgewählt hat](/security/response-sinks#views-weiterleitungsziele-und-header-im-code-wählen-nicht-anhand-der-anfrage)?
+- [Escapt Ihre Template-Engine HTML standardmäßig](/security/response-sinks#die-escaping-syntax-ihrer-template-engine-verwenden)?
+- [Setzen Sie `Content-Type` explizit](/security/response-sinks#den-content-type-setzen-wenn-sie-einen-string-mit-einem-anfragewert-senden), wenn Sie aus Benutzereingaben abgeleitete Daten senden?
+- Sind [Sicherheits-Header für Responses](/security/response-sinks#sicherheits-header-mit-helmet-setzen) gesetzt, und ist `X-Powered-By` entfernt?
 
 ## Dateien bereitstellen
 
@@ -80,18 +79,14 @@ Wenn Sie glauben, eine Sicherheitslücke in Express entdeckt zu haben, lesen Sie
 
 ## Ressourcenerschöpfung
 
-- Hat jeder Body-Parser ein [`limit`, das zu dem passt, was die Route erwartet](/security/resource-exhaustion)?
-- Gibt es ein [Rate Limiting für Login- und andere aufwendige Endpunkte](/security/resource-exhaustion)?
-- Sind [Server-Timeouts gesetzt](/security/resource-exhaustion), oder fängt etwas vor Node.js langsame Clients ab?
+- Ist ein größeres `limit` für den Body-Parser [nur für die Routen gesetzt, die es benötigen](/security/resource-exhaustion#das-body-größen-limit-nur-für-die-routen-erhöhen-die-es-benötigen)?
+- Gibt es [Rate Limiting für Login und andere aufwendige Endpunkte](/security/resource-exhaustion#rate-limiting-für-login-und-andere-aufwendige-endpunkte-hinzufügen)?
+- Sind die [Standard-Timeouts des Servers noch aktiv](/security/resource-exhaustion#die-standard-timeouts-des-servers-beibehalten), und antworten Ihre Handler immer?
 
 ## Sitzungen, Cookies, CSRF und CORS
 
-- Werden Cookies mit [`Secure`, `HttpOnly` und `SameSite`](/security/sessions) gesetzt?
-- Wird das [Secret zum Signieren von Cookies](/security/sessions) aus der Umgebung geladen statt aus dem Quellcode?
-- Ist der [Session-Store](/security/sessions) in der Produktion etwas anderes als `MemoryStore`?
-- Haben cookie-authentifizierte Routen, die den Zustand ändern, einen [Schutz vor Cross-Site Request Forgery (CSRF)](/security/csrf)?
-- Verwendet Cross-Origin Resource Sharing (CORS) eine [explizite Allowlist von Origins](/security/cors)?
-
-## Protokollierung
-
-- Sind Anfrageprotokolle [sicher gegenüber benutzergesteuerten Werten](/security/logging) und frei von Secrets?
+- Werden Cookies mit [`Secure`, `HttpOnly` und `SameSite`](/resources/middleware/session#cookie) gesetzt?
+- Wird das [Secret zum Signieren von Cookies](/resources/middleware/session#secret) aus der Umgebung geladen statt aus dem Quellcode?
+- Ist der [Session-Store](/resources/middleware/session#store) in der Produktion etwas anderes als `MemoryStore`?
+- Haben cookie-authentifizierte Routen, die den Zustand ändern, einen Schutz vor Cross-Site Request Forgery (CSRF)?
+- Verwendet Cross-Origin Resource Sharing (CORS) eine [explizite Allowlist von Origins](/resources/middleware/cors#configuration-options)?

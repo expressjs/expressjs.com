@@ -1,7 +1,132 @@
 ---
 title: 资源耗尽
-description: 本页面仍在编写中。
-draft: true
+description: 保留默认的请求体大小限制和服务器超时，并为登录及其他代价高昂的端点添加速率限制。
 ---
 
-本页面仍在编写中。请参阅[安全检查清单](/security)了解本页将涵盖的问题。
+import Alert from '@components/primitives/Alert/Alert.astro';
+
+每个客户端请求都会占用服务器的一部分内存、时间和连接，而这些资源都是有限的。客户端决定发送多少请求、请求有多大以及发送得有多快。请为请求体大小、请求速率和超时指定限制，以从整体上避免资源耗尽，并防止某个客户端占用超出其份额的服务器资源。
+
+Express 和 Node.js 为请求大小和请求时间设置了默认限制，但两者都不限制请求数量。本页介绍这些默认值、如何在不削弱其保护作用的前提下修改它们，以及你需要自行添加的那一项限制。
+
+## 仅在需要的路由上提高请求体大小 `limit`
+
+保留默认的请求体大小限制，只在需要更大请求体的路由上提高它。
+
+Express 内置的请求体解析器有：
+
+- `express.json()`
+- `express.urlencoded()`
+- `express.text()`
+- `express.raw()`
+
+默认情况下，每个解析器最多接受 100 KB 的请求体，超出时会以 `413 Payload Too Large` 错误拒绝。使用 `limit` 选项可以指定不同的值。该限制作用于解压后的请求体大小，因此对于解压后超过指定限制的压缩请求体，应用同样会拒绝。
+
+该限制之所以重要，是因为请求体解析器会在你的处理程序运行之前将完整的请求体保存在内存中。
+
+`express.urlencoded()` 还有两个默认值：
+
+- `parameterLimit`：URL 编码数据中允许的最大参数数量。**默认值：1,000**。
+- `depth`：在 `extended: true` 时，所解析的嵌套键的最大深度。**默认值：32**。
+
+这些默认值适用于大多数表单和 JSON API。
+
+但要避免一个常见错误：为了满足某一个路由而提高整个应用的限制。例如，假设某个用于数据导入的端点需要更大的请求体。像下面这样做会提高整个应用的限制：
+
+```js
+// Every route now accepts a 50 MB body.
+app.use(express.json({ limit: '50mb' }));
+```
+
+在这种配置下，客户端可以向任何路由发送最多 50 MB 的数据，包括那些只需要几个简短字段的路由。
+
+相反，应只在需要的路由上设置更大的限制。并且要在为其余路由设置限制之前应用它，因为 Express 采用第一个运行的解析器的限制。
+
+```js
+// Registered before the application-wide parser, so the 5 MB limit applies to /import.
+app.post('/import', express.json({ limit: '5mb' }), importHandler);
+
+// Every other route keeps the default limit of 100 KB.
+app.use(express.json());
+```
+
+如果 `app.use(express.json())` 在前，它会在该路由自己的解析器运行之前就拒绝发往 `/import` 的大请求。
+
+这些限制作用于请求体。查询字符串不需要单独的设置，因为 Node.js 会通过其 [`maxHeaderSize`](https://nodejs.org/api/http.html#httpmaxheadersize) 设置对请求 URL 和请求头一并加以限制，默认值为 16 KiB。
+
+文件上传使用单独的中间件，它有自己的限制。请参阅[限制上传并将其存储在任何公共目录之外](/security/serving-files#限制上传并将其存储在任何公共目录之外)。
+
+## 为登录及其他代价高昂的端点添加速率限制
+
+为符合以下条件的端点添加速率限制：
+
+- 校验机密信息，例如登录和密码重置。如果没有限制，客户端猜测密码的速度就能和你的服务器响应的速度一样快。
+- 执行代价高昂的工作，包括计算、内存使用以及任何背后存在限制的操作，例如调用第三方 API 或使用数据库连接池中的连接。对客户端而言发送成本很低的请求，可能需要你的服务器付出高昂的代价来响应。
+
+<Alert type="alert">
+
+与请求&#x7684;_&#x5927;&#x5C0F;_&#x4E0D;同，Express 对客户端发送&#x7684;_&#x8BF7;求数&#x91CF;_&#x6CA1;有默认限制，因此你必须自己设置该限制。
+
+</Alert>
+
+登录端点同时满足这两个条件。密码哈希在设计上就很慢，因此每次尝试都会让你的服务器付出实际的工作量，即使密码是错误的。
+
+速率限制可以通过中间件实现。下面的示例使用第三方包 [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit)，将客户端限制为每 15 分钟最多尝试登录五次：
+
+```js
+const { rateLimit } = require('express-rate-limit');
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 5, // requests per client in each window
+});
+
+app.post('/login', loginLimiter, loginHandler);
+```
+
+在这个示例中，同一客户端在 15 分钟内发出的第六个请求会收到 `429 Too Many Requests`。其他路由不受影响。
+
+如果你的应用位于代理后面，基于 IP 地址的速率限制取决于你的 `trust proxy` 设置。如果设置错误，要么所有客户端共用一个计数器，要么某个客户端可以完全绕过限制。请参阅[将 `trust proxy` 设置为与你的部署相匹配](/security/proxies#将-trust-proxy-设置为与你的部署相匹配)。
+
+速率限制不一定要在 Express 中实现。位于应用前面的反向代理、负载均衡器或 API 网关也可以实施速率限制。
+
+## 保留默认的服务器超时
+
+Node.js 的 `http.Server` 为请求头和完整的请求体设置了默认超时。除非你的应用需要不同的值，否则请保留默认值。
+
+客户端可以通过花很长时间发送请求来占用一个连接。 Node.js 通过其 HTTP 服务器上的超时来防范慢速请求。从 Node.js 18 开始，默认值如下：
+
+| 设置                                                                      | 默认值 | 限制客户端发送……的时间 |
+| ------------------------------------------------------------------------- | ------ | ---------------------- |
+| [`headersTimeout`](https://nodejs.org/api/http.html#serverheaderstimeout) | 60 秒  | 完整的请求头           |
+| [`requestTimeout`](https://nodejs.org/api/http.html#serverrequesttimeout) | 5 分钟 | 完整的请求（含请求体） |
+
+这些默认值已经会断开发送请求过慢的客户端，因此你无需进行任何设置。
+
+如需使用不同的值，请在 `app.listen()` 返回的服务器上设置：
+
+```js
+const server = app.listen(3000);
+
+server.requestTimeout = 60_000; // 1 minute to send the complete request
+```
+
+请选择与应用预期接收的请求相符的值。通过慢速连接接受大文件上传的应用，比只接受小型 JSON 请求体的 API 需要更长的 `requestTimeout`。
+
+<Alert type="warning">
+
+不要将这些超时值设置为 `0`，因为那样会完全关闭超时！
+
+</Alert>
+
+位于应用前面的反向代理或负载均衡器也有自己针对慢速客户端的超时设置。也请检查这些设置。
+
+### 永不响应的处理程序
+
+没有任何默认超时涵盖处理程序作出响应所需的时间。等待数据库查询或出站请求的处理程序可能会一直保持连接打开，直到客户端放弃为止，因此请为处理程序发起的调用设置超时。
+
+## 相关内容
+
+- API 参考中的 [`express.json()`](/api/express/#expressjson) 和 [`express.urlencoded()`](/api/express/#expressurlencoded)
+- [代理与客户端身份](/security/proxies)
+- [使用简单的路由模式](/security/route-patterns#使用简单的路由模式)，了解路由路径中的慢速正则表达式

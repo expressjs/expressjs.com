@@ -1,7 +1,130 @@
 ---
 title: 路由模式与中间件顺序
-description: 本页面仍在编写中。
-draft: true
+description: 保持路由模式简单，在受保护的路由之前注册访问检查，并让路由器负责路径匹配。
 ---
 
-本页面仍在编写中。请参阅[安全检查清单](/security)了解本页将涵盖的问题。
+[路由](/guide/routing)是 Express 决定为请求运行哪些代码的地方。具体来说，它会将请求路径与你注册的路由和中间件进行匹配，_并按照你注册它们的顺序进行_。最后这一点很重要，下文会加以说明。
+
+Express 无从知道你的哪些路由是私有的，也不知道哪些模式的匹配代价高昂。
+
+下面的每一节都是一种 Express 的行为与开发者可能的假设不一致的情况，这些情况来自项目多年来遇到的常见问题或错误报告。
+
+简而言之：
+
+- 路由匹配并非没有代价，因此请使用简单的路由模式。
+- 在受保护的路由之前注册访问检查，最好放在一个以该检查开头的专用路由器中。
+- 永远不要自己比较路径字符串来决定访问权限。
+
+## 使用简单的路由模式
+
+尽可能使用简单的路由模式。“简单”意味着：
+
+- 使用字符串作为路径，而不是自定义正则表达式。
+- 每个路径段（URL 中两个正斜杠 `/` 之间的部分）最多只使用一个可变部分，例如一个命名路由参数。
+
+路由路径会被编译成正则表达式，并针对请求的 URL 运行。危险在于，复杂的表达式在处理攻击者精心构造的 URL 时可能需要非常长的时间，从而阻塞其他请求的处理。这类攻击称为[正则表达式拒绝服务](https://community.owasp.org/attacks/Regular_expression_Denial_of_Service_-_ReDoS)（ReDoS）。
+
+Express 使用 [path-to-regexp](https://github.com/pillarjs/path-to-regexp) 库来匹配路由。为了让该库能够抵御 ReDoS 攻击，人们已经投入了大量工作。从 Express 5 所使用的版本 8 开始，它会拒绝路径字符串中的正则表达式语法，以防范 ReDoS 和灾难性回溯。 Express 4 和 Express 5 所使用的版本中都发现并修复过这方面的问题，例如 [CVE-2024-45296](https://www.cve.org/CVERecord?id=CVE-2024-45296) 和 [CVE-2026-4926](https://www.cve.org/CVERecord?id=CVE-2026-4926)。
+
+有时，你的应用设计需要复杂的路径匹配。虽然复杂的路径不一定是错误或危险的，但使用简单路径是最佳实践。复杂的模式可能导致匹配问题，因此值得格外关注。
+
+首先，确保你的路由使用的是字符串路径，而不是自定义的正则表达式对象。当你使用自定义正则表达式时，请确保你了解它的复杂度。
+
+```js
+// A RegExp route.
+app.get(/^\/files\/([\w-]+\/?)+$/, handler);
+
+// A string path for the same routes (Express 4 syntax: '/files/*')
+app.get('/files/*path', handler);
+```
+
+第一个路由中的正则表达式看起来很合理，但对于 `/files/` 后跟 30 个字母和一个 `!` 的请求，它需要好几秒才能拒绝，而在这段时间里应用无法处理任何其他请求。相比之下，第二个路由中的字符串路径会立即拒绝或匹配同类请求。
+
+其次，坚持每个路径段只使用一个参数。在同一个路径段中使用两个参数，正是需要前面那些修复的形式。通配符和可选组也是如此：只使用一个，不要连续使用多个。
+
+```js
+app.get('/flights/:from/:to', handler); // one parameter per segment
+app.get('/flights/:from-:to', handler); // two parameters in one segment: use the form above
+```
+
+最后，及时更新你的 Express 版本。该库会防范不良的字符串模式，并会定期更新，以解决新发现的问题。当你使用最新版本的 Express 时，你的应用就能获得这些更新。
+
+## 在其保护的每个路由之前挂载身份验证和授权中间件
+
+在 Express 中，中间件的顺序很重要。请在受保护的路由之前注册访问检查。
+
+来看这段有缺陷的代码，它试图用一个检查用户是否为管理员的中间件来保护 `/admin` 下的路由。
+
+```js
+// 1. Registered first. Requests for /admin/early match here and get a response
+app.get('/admin/early', (req, res) => res.send('report'));
+
+// 2. Registered second. Requests that were not answered above reach this
+app.use('/admin', requireAdmin);
+
+// 3. Registered third. Requests for /admin/late go through requireAdmin first
+app.get('/admin/late', (req, res) => res.send('report'));
+```
+
+Express 会按照注册顺序依次尝试路由和中间件，直到其中一个发送响应为止。因此，在上面的示例中，未经身份验证的 `/admin/early` 请求也能收到报告，因为该路由在请求到达 `/admin` 的检查之前就已作出响应。 Express 无法就此向你发出警告，因为它并不知道你本打算用 `requireAdmin` 中间件来保护 `/admin/early`。
+
+有几种方法可以避免在检查之前注册路由。你可以为每个路由添加检查，例如 `app.get('/admin/early', requireAdmin, handler)`，或者将 `app.use('/admin', requireAdmin)` 移到所有 `/admin` 路由之上。两种方法都可行，但都依赖于每个人都记得这样做。之后添加的路由如果没有检查，或者位于那一行之上，就不受保护。
+
+更稳健的做法是，将所有需要由同一中间件保护的路由集中到单个文件中的一个专用路由器里，并让该文件的第一行是 `router.use(check)`。这样，检查和路由放在一起，而不是分散在整个应用中，之后添加的路由也会注册在检查之后。
+
+例如，下面的代码使用了一个名为 `admin` 的 `Router` 对象：
+
+```js
+// routes/admin.js
+const express = require('express');
+
+const admin = express.Router();
+
+admin.use(requireAdmin);
+admin.get('/report', (req, res) => res.send('report'));
+
+module.exports = admin;
+```
+
+```js
+// app.js
+app.use('/admin', require('./routes/admin'));
+```
+
+将所有 `/admin` 路由都放在该路由器中。如果在挂载路由器之前直接在应用上注册了 `/admin` 下的路由，它永远不会进入该路由器，也就会跳过检查。
+
+## 让路由器匹配路径，而不是自己比较路径字符串
+
+让路由器来匹配路径，而不是自己比较字符串。让中间件检查当前路径并据此做出路由或响应决策（例如阻止对某个路径的请求）看起来很简单。但问题在于，这样的检查必须与 Express 的路由规则相一致，否则请求仍可能绕过该中间件。
+
+```js
+app.use((req, res, next) => {
+  if (req.url.startsWith('/admin') && !isAdmin(req)) {
+    return res.status(403).send('Forbidden');
+  }
+  next();
+});
+
+app.get('/admin', (req, res) => res.send('report'));
+```
+
+这个检查区分大小写，而 Express 的默认路由模&#x5F0F;_&#x4E0D;_&#x533A;分大小写。因此，对 `/ADMIN` 的请求可以通过检查，仍然到达 `app.get('/admin')` 路由，于是不是管理员的人也能收到报告。
+
+大小写只是这类检查与路由器不一致的其中一种情况。 `startsWith('/admin')` 还会阻止 `/administrator` 等无关路径。使用 `===` 进行比较的检查会漏掉 `/admin/`，而默认的非严格路由仍会将其发送到 `/admin`。在挂载于某个路径的路由器或中间件中，`req.url` 和 `req.path` 不再包含挂载路径，因此在挂载于 `/api` 的路由器中，针对 `/api/admin` 的检查永远不会匹配。
+
+不要试图通过在运行检查之前将 URL 转换为小写来“修复”这个问题。那样一来，你的代码就是在模仿 Express 的路由规则。它可能会模仿错，而且如果这些规则因某项设置或新版本而发生变化，也没有任何东西会告诉你代码已经过时。[将中间件挂载到某个路径上](#在其保护的每个路由之前挂载身份验证和授权中间件)可以让 Express 应用它自己的规则。
+
+```js
+app.use('/admin', requireAdmin);
+
+app.get('/admin', (req, res) => res.send('report'));
+```
+
+代理或防火墙规则之类的东西也存在类似的问题：如果你试图在 Express 路由层之外通过路径过滤来保护路由，就必须与 [Express 路由引擎的行为](/api/application/#application-settings)保持一致，否则可能留下可被利用的漏洞。
+
+## 相关内容
+
+- [路由](/guide/routing)
+- [使用中间件](/guide/using-middleware)
+- API 参考中的 [`app.use()`](/api/application/#appuse) 和 [`router.use()`](/api/router/#routeruse)
+- API 参考中的 [`case sensitive routing` 和 `strict routing`](/api/application/#application-settings)

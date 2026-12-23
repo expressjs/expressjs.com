@@ -1,7 +1,96 @@
 ---
 title: 响应汇点
-description: 本页面仍在编写中。
-draft: true
+description: 在代码中选择视图、重定向目标和响应头，在模板中转义值，为字符串设置 Content-Type，并添加安全响应头。
 ---
 
-本页面仍在编写中。请参阅[安全检查清单](/security)了解本页将涵盖的问题。
+源（source）是来自客户端的数据进入应用的地方，汇点（sink）则是应用将这些数据写出的地方。[不可信输入](/security/untrusted-input)页面介绍了源：`req.query`、`req.body` 和 `req.params`。本页介绍响应上的汇点，也就是那些将值写入浏览器会据以行事的响应头或响应体的方法。
+
+Express 会写出你传给这些方法的内容，而不知道哪些值来自客户端。请求值通过以下两种方式之一到达汇点。它可以为响应做出决定，例如渲染哪个视图或重定向到哪里。它也可以作为内容，例如页面上显示的名称。本页先介绍决定，再介绍内容，最后介绍那些告诉浏览器限制错误所造成危害的响应头。
+
+## 在代码中选择视图、重定向目标和响应头，而不是根据请求来选择
+
+不要让请求值决定渲染哪个视图、重定向到哪里，或者响应携带哪些响应头。应让请求在你的代码所定义的值中进行选择。
+
+Express 和 Node.js 已经处理了其中一部分。下表列出了请求值可以做出决定的响应方法。对于每个方法，表中说明了你传入的值会被如何处理，以及还需要你做什么。
+
+除 `res.jsonp()` 之外，每种情况的修复方法都相同：根据你的代码定义的列表检查请求值，只有在匹配时才使用该值。[仅使用代码定义的值构建文件路径、重定向目标和 shell 参数](/security/untrusted-input#仅使用代码定义的值构建文件路径重定向目标和-shell-参数)通过一个重定向示例展示了这种模式。
+
+| 方法                               | Express 或 Node.js 的处理                                          | 需要你做的                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `res.render()` 视图名称            | 按你传入的名称查找视图                                             | 使用固定的名称或固定的名称列表作为要渲染的视图。来自请求的视图名称可以渲染视图目录中的任意视图，甚至是该目录之外的文件。 |
+| `res.render()` 局部变量（locals）  | 将该对象传给模板引擎，而模板引擎可能会从其键中读取设置             | 在代码中逐个字段地构建 locals 对象。不要将 `req.query` 或 `req.body` 作为 locals 传入。                                  |
+| `res.redirect()`、`res.location()` | 对 URL 进行编码，因此值无法向响应添加响应头                        | 根据你允许的目标列表检查重定向目标。 Express 不会检查它，因此请求值可能会将用户引导到其他网站。                          |
+| `res.links()`                      | 将 URL 和 `rel` 名称按原样写入 `Link` 响应头                       | 在代码中构建 URL 和 `rel` 名称。精心构造的值可能会向该响应头添加链接和参数。                                             |
+| `res.set()`                        | 对于包含换行符的响应头值，Node.js 会抛出错误，因此值无法添加响应头 | 在代码中选择响应头名称和 `Content-Type`。不要让请求来选择它们。                                                          |
+| `res.jsonp()`                      | 从回调名称中移除不安全字符                                         | 无。                                                                                                                     |
+
+对于传给 `res.render()` 的 locals，这个列表就是字段名称。请参阅[按名称复制请求字段](/security/untrusted-input#按名称复制请求字段)以及 API 参考中 [`res.render()`](/api/response#resrender) 下的警告。
+
+## 使用模板引擎的转义语法
+
+模板中的每个值都应使用转义输出语法。 Express 不会转义 HTML。 `res.render()` 会将视图及其值传给模板引擎，由引擎负责转义。
+
+以下每个引擎默认都会进行转义，并且都提供另一种将值作为原始 HTML 写出的语法：
+
+| 引擎                                                          | 转义                 | 原始                  |
+| ------------------------------------------------------------- | -------------------- | --------------------- |
+| [EJS](https://ejs.co/)                                        | `\<%= name %>`       | `\<%- name %>`        |
+| [Pug](https://pugjs.org/language/interpolation.html)          | `#{name}`、`p= name` | `!{name}`、`p!= name` |
+| [Handlebars](https://handlebarsjs.com/guide/expressions.html) | `{{name}}`           | `{{{name}}}`          |
+
+例如，使用转义语法时，值 `<script>alert(1)</script>` 会以文本形式显示在页面上。而使用原始语法时，浏览器会运行该脚本，这就是[跨站脚本（XSS）](https://community.owasp.org/attacks/xss/)攻击。
+
+在你的视图中搜索原始语法，并检查每一处使用写出的都是应用自己生成的 HTML，而绝不是来自请求的值。如果你使用其他引擎，请查阅其文档，了解转义形式和原始形式。
+
+转义能让值作为 HTML 页面中的文本时是安全的。但它并不能让值在 `\<script>` 块中或作为 `href` 属性中的 URL 时也是安全的，因为这些位置有各自的规则。请参阅 [OWASP 跨站脚本防护速查表](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)。
+
+## 发送包含请求值的字符串时设置 `Content-Type`
+
+当你将包含请求值的字符串传给 `res.send()` 时，请先设置 `Content-Type`。如果没有设置类型，Express 会将字符串作为 `text/html` 发送，因此即使你本意只是发送一条纯文本消息，浏览器也会将该响应当作网页处理：
+
+```js
+app.get('/users/:id', (req, res) => {
+  // Sent as text/html. A script tag in `id` runs in the browser.
+  res.status(404).send(`User ${req.params.id} not found`);
+});
+```
+
+`res.send()` 会保留已经设置的 `Content-Type`，因此请在发送字符串之前将类型设置为纯文本。或者，使用 `res.json()` 发送该值，它会将类型设置为 JSON。浏览器不会将这两种响应当作网页处理：
+
+```js
+// Sent as text/plain.
+res.status(404).type('text/plain').send(`User ${req.params.id} not found`);
+
+// Sent as application/json.
+res.status(404).json({ error: `User ${req.params.id} not found` });
+```
+
+如果响应本来就应该是 HTML，请[渲染模板](#使用模板引擎的转义语法)，让引擎对值进行转义。
+
+## 使用 Helmet 设置安全响应头
+
+在响应上设置[安全响应头](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers#security)，告诉浏览器限制页面能够执行的操作，这样一来，诸如模板中未转义的值之类的错误所造成的危害就会更小。
+
+默认情况下，Express _不&#x4F1A;_&#x8BBE;置安全响应头。可以使用第三方包 [Helmet](https://helmet.js.org/)，用一行代码设置一组安全响应头：
+
+```js
+const helmet = require('helmet');
+
+app.use(helmet());
+```
+
+其中有两个安全响应头与上述主题相关：
+
+- `X-Content-Type-Options: nosniff` 告诉浏览器使用[你设置的 `Content-Type`](#发送包含请求值的字符串时设置-content-type)，而不要猜测其他类型。
+- `Content-Security-Policy` 限制页面可以运行哪些脚本，因此浏览器可以拒绝通过[模板中未转义的值](#使用模板引擎的转义语法)注入的脚本。
+
+Helmet 的默认策略只允许来自你自己源（origin）的脚本，并阻止内联脚本。如果你的页面使用内联脚本或从其他网站加载脚本，请配置该策略以允许它们。
+
+默认情况下，Express 会发送 `X-Powered-By: Express` 响应头，任何查看它的人都能知道你的网站使用了 Express。最佳实践是移除这个响应头，尽管移除它本身并不能起到保护作用。 Helmet 会移除该响应头。如果你没有使用 Helmet，可以使用 `app.disable('x-powered-by')` 将其移除。
+
+有关 Helmet 设置的完整响应头列表，请参阅 [Helmet 文档](https://helmet.js.org/)。
+
+## 相关内容
+
+- API 参考中的 [`res.render()`](/api/response#resrender)、[`res.links()`](/api/response#reslinks)、[`res.set()`](/api/response#resset) 和 [`res.type()`](/api/response#restype)
+- [使用模板引擎](/guide/using-template-engines)

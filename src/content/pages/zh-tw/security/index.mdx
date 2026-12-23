@@ -1,7 +1,6 @@
 ---
 title: 安全性檢查清單
 description: 列出 Express 交由您自行決定的各項安全性決策，每一項都有專屬頁面說明。
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -50,16 +49,16 @@ Express 專案透過持續的安全性審查、弱點回報與修正，為其自
 
 ## 路由模式與中介軟體順序
 
-- 您的路由模式中是否沒有[可能被迫引發災難性回溯的重複結構](/security/route-patterns)？
-- 驗證與授權中介軟體是否[掛載在它所保護的每個路由之前](/security/route-patterns)？
-- 應用程式前方依路徑進行過濾的任何元件，是否[與 Express 的路由規則一致](/security/route-patterns)？
+- 您的路由是否[使用簡單的字串路徑](/security/route-patterns#使用簡單的路由模式)，而且您是否檢查過所有 `RegExp` 路徑？
+- 驗證與授權中介軟體是否[掛載在每個受保護的路由之前](/security/route-patterns#在每個受保護的路由之前掛載驗證與授權中介軟體)？
+- 以路徑為依據的檢查（無論是在您自己的中介軟體中，還是在應用程式前方）是否[符合 Express 比對路由的方式](/security/route-patterns#讓路由器比對路徑而不是自行比較路徑字串)？
 
 ## 回應輸出點
 
-- `res.redirect`、`res.render`、`res.links`、`res.set` 與 `res.jsonp` 是否[只接收經過清理的值](/security/response-sinks)？
-- 您的範本引擎是否[預設會跳脫 HTML](/security/response-sinks)？
-- 傳送衍生自使用者的資料時，您是否[明確設定 `Content-Type`](/security/response-sinks)？
-- 是否已設定[安全性回應標頭](/security/response-sinks)，並移除 `X-Powered-By`？
+- `res.redirect`、`res.render`、`res.links` 與 `res.set` 是否[只接收您的程式碼所選擇的值](/security/response-sinks#在程式碼中選擇檢視重新導向目標與標頭而不是從請求中取得)？
+- 您的範本引擎是否[預設會跳脫 HTML](/security/response-sinks#使用範本引擎的跳脫語法)？
+- 傳送衍生自使用者的資料時，您是否[明確設定了 `Content-Type`](/security/response-sinks#傳送包含請求值的字串時設定-content-type)？
+- 是否已設定[安全性回應標頭](/security/response-sinks#使用-helmet-設定安全性標頭)，並移除了 `X-Powered-By`？
 
 ## 提供檔案
 
@@ -80,18 +79,14 @@ Express 專案透過持續的安全性審查、弱點回報與修正，為其自
 
 ## 資源耗盡
 
-- 每個主體剖析器是否都有[符合該路由預期的 `limit`](/security/resource-exhaustion)？
-- [登入及其他高成本的端點是否有速率限制](/security/resource-exhaustion)？
-- 是否已[設定伺服器逾時](/security/resource-exhaustion)，或是在 Node.js 前方有其他元件吸收緩慢的用戶端？
+- 較大的主體剖析器 `limit` 是否[只設定在需要它的路由上](/security/resource-exhaustion#只在需要的路由上提高主體大小-limit)？
+- [登入及其他成本高昂的端點是否有速率限制](/security/resource-exhaustion#為登入及其他成本高昂的端點加入速率限制)？
+- [預設的伺服器逾時是否仍然有效](/security/resource-exhaustion#保留預設的伺服器逾時)，而且您的處理常式是否一定會回應？
 
 ## 工作階段、Cookie、CSRF 與 CORS
 
-- Cookie 是否設定了 [`Secure`、`HttpOnly` 與 `SameSite`](/security/sessions)？
-- [Cookie 簽署密鑰](/security/sessions)是否從環境變數載入，而不是寫在原始碼中？
-- 正式環境中的[工作階段儲存區](/security/sessions)是否不是 `MemoryStore`？
-- 會變更狀態且以 Cookie 驗證的路由，是否有[跨網站請求偽造（CSRF）防護](/security/csrf)？
-- 跨來源資源共用（CORS）是否使用[明確的來源允許清單](/security/cors)？
-
-## 日誌記錄
-
-- 請求日誌是否[能安全處理使用者控制的值](/security/logging)，而且不含機密資訊？
+- Cookie 是否設定了 [`Secure`、`HttpOnly` 與 `SameSite`](/resources/middleware/session#cookie)？
+- [Cookie 簽署密鑰](/resources/middleware/session#secret)是否從環境變數載入，而不是寫在原始碼中？
+- 正式環境中的[工作階段儲存區](/resources/middleware/session#store)是否不是 `MemoryStore`？
+- 會變更狀態且以 Cookie 驗證的路由，是否有跨網站請求偽造（CSRF）防護？
+- 跨來源資源共用（CORS）是否使用[明確的來源允許清單](/resources/middleware/cors#configuration-options)？

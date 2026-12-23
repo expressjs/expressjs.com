@@ -1,18 +1,17 @@
 ---
 title: 보안 체크리스트
 description: Express가 개발자에게 맡기는 보안 결정 사항을 정리한 체크리스트이며, 각 항목마다 해설 페이지가 있습니다.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
 
 Express는 의도적으로 대부분의 보안 결정을 애플리케이션 개발자에게 맡깁니다. 이 페이지는 그러한 결정 사항을 정리한 체크리스트로, Express 애플리케이션을 개발하거나 배포할 때 활용할 수 있습니다.
 
-모든 항목이 여러분의 애플리케이션에 해당하지는 않지만, 프로덕션에 배포하기 전에 각 질문을 검토하십시오. 해당하는 항목에 대해 답이 "아니요"이거나 질문 자체를 이해하기 어렵다면, 수정해야 할 부분이 있거나 더 자세히 살펴봐야 할 주제가 있다는 뜻입니다. 각 질문은 Express의 동작 방식, 발생할 수 있는 문제, 대처 방법을 다루는 페이지로 연결됩니다. 링크가 없는 질문은 Express 자체나 Express 미들웨어 제품군의 범위를 벗어나는 내용입니다. 질문은 대략 애플리케이션을 개발하면서 마주치는 순서대로 정렬되어 있습니다.
+모든 항목이 여러분의 애플리케이션에 해당하지 않을 수 있지만, 프로덕션에 배포하기 전에 각 질문을 검토하십시오. 해당하는 항목에 대해 답이 "아니요"이거나 질문 자체를 이해하기 어렵다면, 수정해야 할 부분이 있거나 더 자세히 살펴봐야 할 주제가 있다는 뜻입니다. 각 질문은 Express의 동작 방식, 발생할 수 있는 문제, 대처 방법을 다루는 페이지로 연결됩니다. 링크가 없는 질문은 Express 자체나 Express 미들웨어 제품군의 범위를 벗어나는 내용입니다. 질문은 대략 애플리케이션을 개발하면서 마주치는 순서대로 정렬되어 있습니다.
 
-이 목록은 Express 커뮤니티가 커뮤니티에 드리는 선물입니다. 완전한 목록이 아니며, 일반적인 웹 보안 체크리스트를 대신하지도 않습니다. 이 가이드가 다루지 않는 내용은 [Open Worldwide Application Security Project(OWASP)](https://owasp.org/)에서 확인할 수 있습니다.
+이 목록은 Express 커뮤니티 구성원들이 서로를 위해 마련한 선물입니다. 완전한 목록이 아니며, 일반적인 웹 보안 체크리스트를 대신하지도 않습니다. 이 가이드가 다루지 않는 내용은 [Open Worldwide Application Security Project(OWASP)](https://owasp.org/)에서 확인할 수 있습니다.
 
-## 미리 알아야 할 내용
+## 시작하기 전에 알아둘 것
 
 이 보안 문서는 독자가 Express 및 Node.js 애플리케이션에 대해 전반적으로 알고 있다고 가정합니다. 구체적으로 다음 내용을 이미 알고 있다고 가정합니다.
 
@@ -26,11 +25,11 @@ Express는 의도적으로 대부분의 보안 결정을 애플리케이션 개�
 
 "애플리케이션을 안전하게 만들기 위해 이 모든 작업을 직접 해야 한다면, Express가 안전하지 않다는 뜻인가?"라는 의문이 들 수 있습니다. 충분히 합리적인 질문입니다!
 
-Express 프로젝트는 지속적인 보안 검토, 취약점 보고 처리, 수정을 통해 자체 코드의 보안에 책임을 집니다. 개발자는 Express로 만든 애플리케이션의 보안에 책임을 지며, 여기에는 Express와 그 미들웨어를 구성하고 사용하는 방식도 포함됩니다. 그 경계가 어디에 있는지는 [Express 위협 모델](https://github.com/expressjs/security-wg/blob/main/docs/ThreatModel.md)에서 설명합니다.
+Express 프로젝트는 지속적인 보안 리뷰, 취약점 보고 처리, 수정을 통해 자체 코드의 보안에 책임을 집니다. 개발자는 Express로 만든 애플리케이션의 보안에 책임을 지며, 여기에는 Express와 그 미들웨어를 구성하고 사용하는 방식도 포함됩니다. 그 경계가 어디에 있는지는 [Express 위협 모델](https://github.com/expressjs/security-wg/blob/main/docs/ThreatModel.md)에서 설명합니다.
 
 <Alert type="info">
 
-Express에서 보안 취약점을 발견했다고 생각되면 [보안 정책 및 절차](/resources/contributing#security-policies-and-procedures)를 참고하십시오.
+Express에서 보안 취약점을 발견했다고 생각되면 [보안 정책 및 절차](/resources/contributing#security-policies-and-procedures)를 참고하세요.
 
 </Alert>
 
@@ -44,54 +43,50 @@ Express에서 보안 취약점을 발견했다고 생각되면 [보안 정책 �
 ## 신뢰할 수 없는 입력
 
 - `req.body`, `req.query`, `req.params`, 헤더, 쿠키에서 오는 모든 값을 [사용하기 전에 검증](/security/untrusted-input#사용하기-전에-모든-요청-값의-타입과-형태-검증하기)합니까?
-- [`query parser` 설정과 `urlencoded`의 `extended` 옵션](/security/untrusted-input#query-parser-설정과-urlencoded의-extended-옵션을-의도적으로-선택하기)을 의도적으로 선택했습니까?
+- [`query parser` 설정과 `urlencoded`의 `extended` 옵션](/security/untrusted-input#query-parser-설정과-urlencoded의-extended-옵션을-의도적으로-선택하기)을 의도에 맞게 선택했습니까?
 - 파일 경로, 리디렉션 대상, 셸 인수를 [허용 목록에 있는 값으로만 만듭니까](/security/untrusted-input#파일-경로-리디렉션-대상-셸-인수는-코드에서-정의한-값으로만-만들기)?
 - `req.body`나 `req.query`를 여러분의 객체에 병합하는 대신 [요청 필드를 이름으로 복사](/security/untrusted-input#요청-필드를-이름으로-복사하기)합니까?
 
 ## 라우트 패턴과 미들웨어 순서
 
-- 라우트 패턴에 [치명적인 백트래킹(catastrophic backtracking)을 유발할 수 있는 반복](/security/route-patterns)이 없습니까?
-- 인증 및 권한 부여 미들웨어가 [보호 대상인 모든 라우트보다 먼저 마운트](/security/route-patterns)되어 있습니까?
-- 애플리케이션 앞단에서 경로를 기준으로 필터링하는 구성 요소가 있다면, 그것이 [Express의 라우팅 규칙과 일치](/security/route-patterns)합니까?
+- 라우트가 [단순한 문자열 경로를 사용](/security/route-patterns#단순한-라우트-패턴-사용하기)하며, `RegExp` 경로가 있다면 모두 검토했습니까?
+- 인증 및 인가 미들웨어가 [보호하려는 모든 라우트보다 먼저 마운트](/security/route-patterns#보호하려는-모든-라우트보다-먼저-인증-및-인가-미들웨어-마운트하기)되어 있습니까?
+- 직접 작성한 미들웨어나 애플리케이션 앞단에서 수행하는 경로 기반 검사가 [Express의 라우트 매칭 방식과 일치](/security/route-patterns#경로-문자열을-직접-비교하는-대신-라우터가-경로를-매칭하게-하기)합니까?
 
 ## 응답 싱크
 
-- `res.redirect`, `res.render`, `res.links`, `res.set`, `res.jsonp`에 [정제된 값만 전달](/security/response-sinks)됩니까?
-- 템플릿 엔진이 [기본적으로 HTML을 이스케이프](/security/response-sinks)합니까?
-- 사용자로부터 유래한 데이터를 전송할 때 [`Content-Type`을 명시적으로 설정](/security/response-sinks)합니까?
-- [보안 응답 헤더](/security/response-sinks)를 설정하고 `X-Powered-By`를 제거했습니까?
+- `res.redirect`, `res.render`, `res.links`, `res.set`이 [코드가 선택한 값만 받습니까](/security/response-sinks#요청이-아닌-코드에서-뷰-리디렉션-대상-헤더-선택하기)?
+- 템플릿 엔진이 [기본적으로 HTML을 이스케이프](/security/response-sinks#템플릿-엔진의-이스케이프-구문-사용하기)합니까?
+- 사용자에게서 유래한 데이터를 보낼 때 [`Content-Type`을 명시적으로 설정](/security/response-sinks#요청-값이-포함된-문자열을-보낼-때-content-type-설정하기)합니까?
+- [보안 응답 헤더](/security/response-sinks#helmet으로-보안-헤더-설정하기)가 설정되어 있고, `X-Powered-By`가 제거되어 있습니까?
 
 ## 파일 제공
 
-- `express.static`이 [공개를 의도한 파일만 제공](/security/serving-files#공개할-파일만-제공하기)합니까?
+- `express.static`이 [공개를 의도한 파일만 제공](/security/serving-files#공개하려는-파일만-제공하기)합니까?
 - `res.sendFile()`이나 `res.download()`가 요청 데이터에서 경로를 받을 때 [`root`가 설정되어 있고 경로가 허용 목록으로 제한](/security/serving-files#ressendfile과-resdownload의-파일-경로-제한하기)됩니까?
-- [업로드의 크기와 개수가 제한](/security/serving-files#업로드를-제한하고-모든-공개-디렉터리-밖에-저장하기)되어 있고, 업로드된 파일이 모든 공개 디렉터리 밖에 저장됩니까?
+- [업로드 파일의 크기와 개수가 제한](/security/serving-files#업로드-제한-및-공개-디렉터리-외부-저장)되어 있고, 파일이 모든 공개 디렉터리 밖에 저장됩니까?
 
 ## 프록시와 클라이언트 식별
 
-- `trust proxy`를 [배포 환경에 맞게 설정](/security/proxies#배포-환경에-맞게-trust-proxy-설정하기)했으며, 애플리케이션에 해당 프록시를 통해서만 접근할 수 있습니까?
+- `trust proxy`를 [배포 환경에 맞게 설정](/security/proxies#배포-환경에-맞게-trust-proxy-설정하기)했으며, 해당 프록시를 통해서만 애플리케이션에 접근할 수 있습니까?
 - 프록시가 [`X-Forwarded-Proto`와 `X-Forwarded-Host`를 덮어써서](/security/proxies#설정-외의-프록시-보안) 클라이언트가 `req.protocol`이나 `req.hostname`을 임의로 설정할 수 없습니까?
 
 ## 오류 처리
 
-- [모든 라우트 다음에 오류 처리 미들웨어가 등록](/security/error-handling#모든-라우트-다음에-오류-처리기-등록하기)되어 있습니까?
+- [모든 라우트 다음에 오류 처리 미들웨어가 등록](/security/error-handling#모든-라우트-다음에-오류-처리-미들웨어-등록하기)되어 있습니까?
 - [프로덕션 환경에서 `NODE_ENV=production`이 설정](/security/error-handling#node_envproduction-설정하기)되어 있습니까?
-- 비동기 핸들러에서 발생한 오류가 [오류 처리기에 도달](/security/error-handling#비동기-오류가-오류-처리기에-도달하도록-하기)합니까?
+- 비동기 핸들러에서 발생한 오류가 [사용자 정의된 오류 핸들러에 도달](/security/error-handling#비동기-오류가-오류-핸들러에-도달하도록-하기)합니까?
 
 ## 리소스 고갈
 
-- 모든 본문 파서에 [라우트가 예상하는 크기에 맞는 `limit`](/security/resource-exhaustion)이 설정되어 있습니까?
-- [로그인 및 기타 비용이 큰 엔드포인트에 속도 제한(rate limiting)](/security/resource-exhaustion)이 적용되어 있습니까?
-- [서버 타임아웃이 설정](/security/resource-exhaustion)되어 있습니까? 아니면 Node.js 앞단의 무언가가 느린 클라이언트를 흡수하고 있습니까?
+- 더 큰 본문 파서 `limit`를 [필요한 라우트에만 설정](/security/resource-exhaustion#본문-크기-limit는-필요한-라우트에서만-늘리기)했습니까?
+- [로그인 및 기타 비용이 많이 드는 엔드포인트에 속도 제한](/security/resource-exhaustion#로그인-및-기타-비용이-많이-드는-엔드포인트에-속도-제한-추가하기)이 적용되어 있습니까?
+- [기본 서버 타임아웃이 그대로 유지](/security/resource-exhaustion#기본-서버-타임아웃-유지하기)되고 있으며, 핸들러가 항상 응답합니까?
 
 ## 세션, 쿠키, CSRF, CORS
 
-- 쿠키에 [`Secure`, `HttpOnly`, `SameSite`](/security/sessions)가 설정되어 있습니까?
-- [쿠키 서명 비밀 키](/security/sessions)를 소스 코드가 아닌 환경 변수에서 불러옵니까?
-- 프로덕션 환경의 [세션 저장소](/security/sessions)가 `MemoryStore`가 아닌 다른 저장소입니까?
-- 쿠키로 인증하며 상태를 변경하는 라우트에 [사이트 간 요청 위조(CSRF) 보호](/security/csrf)가 적용되어 있습니까?
-- 교차 출처 리소스 공유(CORS)가 [명시적인 출처 허용 목록](/security/cors)을 사용합니까?
-
-## 로깅
-
-- 요청 로그가 [사용자가 제어하는 값에 대해 안전](/security/logging)하며 비밀 정보를 포함하지 않습니까?
+- 쿠키에 [`Secure`, `HttpOnly`, `SameSite`](/resources/middleware/session#cookie)가 설정되어 있습니까?
+- [쿠키 서명 비밀 키](/resources/middleware/session#secret)를 소스 코드가 아닌 환경 변수에서 불러옵니까?
+- 프로덕션 환경의 [세션 저장소](/resources/middleware/session#store)가 `MemoryStore`가 아닌 다른 저장소입니까?
+- 쿠키로 인증하며 상태를 변경하는 라우트에 사이트 간 요청 위조(CSRF) 보호가 적용되어 있습니까?
+- 교차 출처 리소스 공유(CORS)가 [명시적인 출처 허용 목록](/resources/middleware/cors#configuration-options)을 사용합니까?

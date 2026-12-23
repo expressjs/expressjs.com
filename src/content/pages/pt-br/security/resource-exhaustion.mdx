@@ -1,7 +1,132 @@
 ---
 title: Esgotamento de recursos
-description: Esta página está em construção.
-draft: true
+description: Mantenha os limites padrão de tamanho do corpo e os timeouts do servidor, e adicione rate limiting ao login e a outros endpoints caros.
 ---
 
-Esta página está em construção. Consulte a [checklist de segurança](/security) para ver as perguntas que ela vai abordar.
+import Alert from '@components/primitives/Alert/Alert.astro';
+
+Toda solicitação de cliente usa parte da memória, do tempo e das conexões do seu servidor, que têm limites finitos. Os clientes determinam quantas solicitações enviar, o tamanho delas e a rapidez com que as enviam. Especifique limites para o tamanho do corpo da solicitação, para a taxa de solicitações e para os timeouts, para evitar o esgotamento de recursos em geral e impedir que um único cliente use mais do que sua parte dos recursos do servidor.
+
+O Express e o Node.js definem limites padrão para o tamanho e o tempo das solicitações, mas nenhum dos dois limita o número de solicitações. Esta página explica os padrões e como alterá-los sem remover sua proteção, e aborda o único limite que você precisa adicionar por conta própria.
+
+## Aumente o `limit` de tamanho do corpo apenas nas rotas que precisam disso
+
+Mantenha o limite padrão de tamanho do corpo e aumente-o apenas nas rotas que precisam de corpos maiores.
+
+Os body parsers integrados do Express são:
+
+- `express.json()`
+- `express.urlencoded()`
+- `express.text()`
+- `express.raw()`
+
+Por padrão, cada um aceita um corpo de até 100 KB e rejeita um corpo maior com um erro `413 Payload Too Large`. Use a opção `limit` para especificar um valor diferente. O limite se aplica ao tamanho do corpo após a descompressão, então a aplicação também rejeita um corpo comprimido que, ao ser expandido, ultrapassa o limite especificado.
+
+O limite importa porque um body parser mantém o corpo completo na memória antes de o seu handler ser executado.
+
+`express.urlencoded()` tem mais dois padrões:
+
+- `parameterLimit`: número máximo de parâmetros permitidos nos dados codificados em URL. **Padrão: 1.000**.
+- `depth`: com `extended: true`, a profundidade máxima de chaves aninhadas que passam pelo parsing. **Padrão: 32**.
+
+Os padrões funcionam bem para a maioria dos formulários e APIs JSON.
+
+Mas evite o erro comum de aumentar o limite para a aplicação inteira para acomodar uma única rota. Por exemplo, suponha que um endpoint de importação de dados precise de um corpo maior. Fazer algo como isto aumentaria o limite para a aplicação inteira:
+
+```js
+// Every route now accepts a 50 MB body.
+app.use(express.json({ limit: '50mb' }));
+```
+
+Com essa configuração, um cliente pode enviar até 50 MB para qualquer rota, incluindo rotas que esperam apenas alguns campos curtos.
+
+Em vez disso, defina o limite maior apenas na rota que precisa dele. Aplique-o antes de definir o limite para as demais rotas, porque o Express aplica o limite do primeiro parser que for executado.
+
+```js
+// Registered before the application-wide parser, so the 5 MB limit applies to /import.
+app.post('/import', express.json({ limit: '5mb' }), importHandler);
+
+// Every other route keeps the default limit of 100 KB.
+app.use(express.json());
+```
+
+Se `app.use(express.json())` vier primeiro, ele rejeita uma solicitação grande para `/import` antes de o parser da própria rota ser executado.
+
+Esses limites se aplicam aos corpos das solicitações. As query strings não precisam de uma configuração própria, porque o Node.js limita a URL e os cabeçalhos da solicitação em conjunto por meio da sua configuração [`maxHeaderSize`](https://nodejs.org/api/http.html#httpmaxheadersize), cujo padrão é 16 KiB.
+
+Os uploads de arquivos usam um middleware separado, que tem seus próprios limites. Consulte [Limite os uploads e armazene-os fora de qualquer diretório público](/security/serving-files#limite-os-uploads-e-armazene-os-fora-de-qualquer-diretório-público).
+
+## Adicione rate limiting ao login e a outros endpoints caros
+
+Adicione rate limiting aos endpoints que:
+
+- Verificam um segredo, como login e redefinição de senha. Sem um limite, um cliente pode adivinhar senhas tão rápido quanto seu servidor responde.
+- Fazem trabalho caro, incluindo computação, uso de memória e qualquer coisa que tenha um limite por trás, como chamadas a uma API de terceiros ou conexões de um pool de banco de dados. Uma solicitação que é barata para o cliente enviar pode ser cara para o seu servidor responder.
+
+<Alert type="alert">
+
+Ao contrário do _tamanho_ de uma solicitação, o Express não tem um limite padrão para o _número de solicitações_ que um cliente envia, então você precisa definir esse limite por conta própria.
+
+</Alert>
+
+Um endpoint de login atende a esses dois critérios. O hashing de senhas é lento por design, então cada tentativa custa trabalho real ao seu servidor, mesmo quando a senha está errada.
+
+O rate limiting está disponível como middleware. Este exemplo usa o pacote de terceiros [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit) para limitar os clientes a cinco tentativas de login a cada 15 minutos:
+
+```js
+const { rateLimit } = require('express-rate-limit');
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 5, // requests per client in each window
+});
+
+app.post('/login', loginLimiter, loginHandler);
+```
+
+Neste exemplo, uma sexta solicitação do mesmo cliente dentro de 15 minutos recebe um `429 Too Many Requests`. As outras rotas não são afetadas.
+
+Se sua aplicação estiver atrás de um proxy, o rate limiting por endereço IP depende da sua configuração `trust proxy`. Com a configuração errada, ou todos os clientes compartilham um único contador, ou um cliente escapa totalmente do limite. Consulte [Configure `trust proxy` de acordo com sua implantação](/security/proxies#configure-trust-proxy-de-acordo-com-sua-implantação).
+
+O rate limiting não precisa ficar no Express. Um proxy reverso, um balanceador de carga ou um API gateway na frente da sua aplicação também pode aplicá-lo.
+
+## Mantenha os timeouts padrão do servidor
+
+O `http.Server` do Node.js tem timeouts padrão para os cabeçalhos da solicitação e para o corpo completo da solicitação. Mantenha os padrões, a menos que sua aplicação precise de valores diferentes.
+
+Um cliente pode ocupar uma conexão demorando muito para enviar uma solicitação. O Node.js se protege contra solicitações lentas com timeouts no seu servidor HTTP. Desde o Node.js 18, estes são os padrões:
+
+| Configuração                                                              | Padrão      | Limita o tempo para um cliente enviar...  |
+| ------------------------------------------------------------------------- | ----------- | ----------------------------------------- |
+| [`headersTimeout`](https://nodejs.org/api/http.html#serverheaderstimeout) | 60 segundos | Os cabeçalhos completos da solicitação    |
+| [`requestTimeout`](https://nodejs.org/api/http.html#serverrequesttimeout) | 5 minutos   | A solicitação completa, incluindo o corpo |
+
+Esses padrões já desconectam um cliente que envia uma solicitação lentamente demais, então não há nada que você precise definir.
+
+Para usar valores diferentes, defina-os no servidor que `app.listen()` retorna:
+
+```js
+const server = app.listen(3000);
+
+server.requestTimeout = 60_000; // 1 minute to send the complete request
+```
+
+Escolha valores adequados às solicitações que sua aplicação espera. Uma aplicação que aceita uploads grandes por conexões lentas precisa de um `requestTimeout` mais longo do que uma API que aceita corpos JSON pequenos.
+
+<Alert type="warning">
+
+Não defina esses valores de timeout como `0`, porque isso desativa o timeout por completo!
+
+</Alert>
+
+Um proxy reverso ou balanceador de carga na frente da sua aplicação tem seus próprios timeouts para clientes lentos. Verifique-os também.
+
+### Handlers que nunca respondem
+
+Nenhum timeout padrão cobre o tempo que um handler leva para responder. Um handler que espera por uma consulta ao banco de dados ou por uma solicitação de saída pode manter a conexão aberta até o cliente desistir, então defina timeouts nas chamadas que seus handlers fazem.
+
+## Relacionados
+
+- [`express.json()`](/api/express/#expressjson) e [`express.urlencoded()`](/api/express/#expressurlencoded) na referência da API
+- [Proxies e identidade do cliente](/security/proxies)
+- [Use padrões de rota simples](/security/route-patterns#use-padrões-de-rota-simples), para expressões regulares lentas em caminhos de rota

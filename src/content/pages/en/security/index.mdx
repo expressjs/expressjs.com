@@ -1,7 +1,6 @@
 ---
 title: Security checklist
 description: A checklist of the security decisions Express leaves to you, with a page on each one.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -50,16 +49,16 @@ If you believe you have discovered a security vulnerability in Express, please s
 
 ## Route patterns and middleware order
 
-- Are your route patterns free of [repetition that can be forced into catastrophic backtracking](/security/route-patterns)?
-- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns)?
-- Does anything in front of the application that filters by path [match Express's routing rules](/security/route-patterns)?
+- Do your routes [use simple string paths](/security/route-patterns#use-simple-route-patterns), and have you reviewed any `RegExp` paths?
+- Is authentication and authorization middleware [mounted before every route it protects](/security/route-patterns#mount-authentication-and-authorization-middleware-before-every-route-it-protects)?
+- Do path-based checks, in your own middleware or in front of the application, [match the way Express matches routes](/security/route-patterns#let-the-router-match-paths-instead-of-comparing-path-strings-yourself)?
 
 ## Response sinks
 
-- Do `res.redirect`, `res.render`, `res.links`, `res.set`, and `res.jsonp` [only receive sanitized values](/security/response-sinks)?
-- Does your template engine [escape HTML by default](/security/response-sinks)?
-- Do you [set `Content-Type` explicitly](/security/response-sinks) when sending user-derived data?
-- Are [security response headers](/security/response-sinks) set, and is `X-Powered-By` removed?
+- Do `res.redirect`, `res.render`, `res.links`, and `res.set` [only receive values that your code chose](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)?
+- Does your template engine [escape HTML by default](/security/response-sinks#use-your-template-engines-escaping-syntax)?
+- Do you [set `Content-Type` explicitly](/security/response-sinks#set-the-content-type-when-you-send-a-string-that-contains-a-request-value) when sending user-derived data?
+- Are [security response headers](/security/response-sinks#set-security-headers-with-helmet) set, and is `X-Powered-By` removed?
 
 ## Serving files
 
@@ -80,18 +79,14 @@ If you believe you have discovered a security vulnerability in Express, please s
 
 ## Resource exhaustion
 
-- Does every body parser have a [`limit` that matches what the route expects](/security/resource-exhaustion)?
-- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion)?
-- Are [server timeouts set](/security/resource-exhaustion), or is something in front of Node.js absorbing slow clients?
+- Is a larger body parser `limit` set [only on the routes that need it](/security/resource-exhaustion#raise-the-body-size-limit-only-on-the-routes-that-need-it)?
+- Is there [rate limiting on login and other expensive endpoints](/security/resource-exhaustion#add-rate-limiting-to-login-and-other-expensive-endpoints)?
+- Are the [default server timeouts still in place](/security/resource-exhaustion#keep-the-default-server-timeouts), and do your handlers always respond?
 
 ## Sessions, cookies, CSRF, and CORS
 
-- Are cookies set with [`Secure`, `HttpOnly`, and `SameSite`](/security/sessions)?
-- Is the [cookie signing secret](/security/sessions) loaded from the environment rather than source?
-- Is the [session store](/security/sessions) something other than `MemoryStore` in production?
-- Do cookie-authenticated routes that change state have [cross-site request forgery (CSRF) protection](/security/csrf)?
-- Does cross-origin resource sharing (CORS) use an [explicit origin allowlist](/security/cors)?
-
-## Logging
-
-- Are request logs [safe against user-controlled values](/security/logging) and free of secrets?
+- Are cookies set with [`Secure`, `HttpOnly`, and `SameSite`](/resources/middleware/session#cookie)?
+- Is the [cookie signing secret](/resources/middleware/session#secret) loaded from the environment rather than source?
+- Is the [session store](/resources/middleware/session#store) something other than `MemoryStore` in production?
+- Do cookie-authenticated routes that change state have cross-site request forgery (CSRF) protection?
+- Does cross-origin resource sharing (CORS) use an [explicit origin allowlist](/resources/middleware/cors#configuration-options)?

@@ -1,7 +1,6 @@
 ---
 title: Input non attendibile
 description: Verifica i dati della richiesta prima che la tua applicazione li usi, e limita ciò che quei dati possono decidere.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -144,7 +143,7 @@ Adotta un approccio basato su una allowlist anziché su una blocklist: elenca i 
 
 Lo stesso vale per i percorsi di file: quando un valore della richiesta decide quale file inviano `res.sendFile()` o `res.download()`, [imposta `root` e verifica il percorso con una allowlist](/security/serving-files#limita-i-percorsi-dei-file-per-ressendfile-e-resdownload).
 
-Lo stesso vale per gli altri metodi di risposta in cui un valore della richiesta può prendere una decisione, come il nome della view passato a `res.render()`. Consulta [Scegli view, destinazioni di redirect e header nel tuo codice, non dalla richiesta](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request).
+Lo stesso vale per gli altri metodi di risposta in cui un valore della richiesta può prendere una decisione, come il nome della view passato a `res.render()`. Consulta [Scegli view, destinazioni di redirect e header nel tuo codice, non dalla richiesta](/security/response-sinks#scegli-view-destinazioni-di-redirect-e-header-nel-tuo-codice-non-dalla-richiesta).
 
 <Alert type="warning">
 

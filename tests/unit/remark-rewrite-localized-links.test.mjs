@@ -14,9 +14,7 @@ const OPTIONS = {
     'guide/migrating-4',
     'guide/migrating-5',
     'advanced/best-practice-performance',
-    'advanced/best-practice-security',
     'advanced/healthcheck-graceful-shutdown',
-    'advanced/security-updates',
   ],
 };
 

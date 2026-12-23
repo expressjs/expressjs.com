@@ -218,9 +218,7 @@ src/content/pages/
 └── en/
     ├── advanced/
     │   ├── best-practice-performance.md
-    │   ├── best-practice-security.mdx
-    │   ├── healthcheck-graceful-shutdown.md
-    │   └── security-updates.mdx
+    │   └── healthcheck-graceful-shutdown.md
     ├── guide/
     │   ├── database-integration.mdx
     │   ├── migrating-4.mdx

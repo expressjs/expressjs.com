@@ -1,7 +1,6 @@
 ---
 title: Liste de contrôle de sécurité
 description: Une liste de contrôle des décisions de sécurité qu'Express vous laisse prendre, avec une page consacrée à chacune.
-draft: true
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
@@ -50,16 +49,16 @@ Si vous pensez avoir découvert une vulnérabilité de sécurité dans Express, 
 
 ## Modèles de routes et ordre des middlewares
 
-- Vos modèles de routes sont-ils exempts de [répétitions pouvant être exploitées pour provoquer un retour arrière catastrophique](/security/route-patterns) ?
-- Les middlewares d'authentification et d'autorisation sont-ils [montés avant chaque route qu'ils protègent](/security/route-patterns) ?
-- Tout élément placé devant l'application qui filtre par chemin [applique-t-il les mêmes règles de routage qu'Express](/security/route-patterns) ?
+- Vos routes [utilisent-elles des chemins simples sous forme de chaînes](/security/route-patterns#utiliser-des-modèles-de-routes-simples), et avez-vous examiné tous les chemins `RegExp` ?
+- Le middleware d'authentification et d'autorisation est-il [monté avant chaque route qu'il protège](/security/route-patterns#monter-le-middleware-dauthentification-et-dautorisation-avant-chaque-route-quil-protège) ?
+- Les vérifications fondées sur les chemins, dans votre propre middleware ou en amont de l'application, [correspondent-elles à la manière dont Express fait correspondre les routes](/security/route-patterns#laisser-le-routeur-faire-correspondre-les-chemins-au-lieu-de-comparer-vous-même-des-chaînes-de-chemin) ?
 
 ## Points de sortie des réponses
 
-- `res.redirect`, `res.render`, `res.links`, `res.set` et `res.jsonp` [ne reçoivent-ils que des valeurs assainies](/security/response-sinks) ?
-- Votre moteur de templates [échappe-t-il le HTML par défaut](/security/response-sinks) ?
-- [Définissez-vous `Content-Type` explicitement](/security/response-sinks) lorsque vous envoyez des données issues de l'utilisateur ?
-- Les [en-têtes de réponse de sécurité](/security/response-sinks) sont-ils définis, et `X-Powered-By` est-il supprimé ?
+- `res.redirect`, `res.render`, `res.links` et `res.set` [ne reçoivent-ils que des valeurs choisies par votre code](/security/response-sinks#choisir-les-vues-les-cibles-de-redirection-et-les-en-têtes-dans-votre-code-et-non-à-partir-de-la-requête) ?
+- Votre moteur de templates [échappe-t-il le HTML par défaut](/security/response-sinks#utiliser-la-syntaxe-déchappement-de-votre-moteur-de-templates) ?
+- [Définissez-vous explicitement le `Content-Type`](/security/response-sinks#définir-le-content-type-lorsque-vous-envoyez-une-chaîne-contenant-une-valeur-de-la-requête) lorsque vous envoyez des données issues de l'utilisateur ?
+- Les [en-têtes de sécurité des réponses](/security/response-sinks#définir-des-en-têtes-de-sécurité-avec-helmet) sont-ils définis, et `X-Powered-By` est-il supprimé ?
 
 ## Service de fichiers
 
@@ -80,18 +79,14 @@ Si vous pensez avoir découvert une vulnérabilité de sécurité dans Express, 
 
 ## Épuisement des ressources
 
-- Chaque analyseur de corps (body parser) a-t-il une [`limit` adaptée à ce qu'attend la route](/security/resource-exhaustion) ?
-- Existe-t-il une [limitation du débit sur la connexion et les autres points de terminaison coûteux](/security/resource-exhaustion) ?
-- Les [délais d'expiration du serveur sont-ils définis](/security/resource-exhaustion), ou un élément placé devant Node.js absorbe-t-il les clients lents ?
+- Une `limit` plus élevée pour l'analyseur de corps est-elle définie [uniquement sur les routes qui en ont besoin](/security/resource-exhaustion#augmenter-la-limit-de-taille-du-corps-uniquement-sur-les-routes-qui-en-ont-besoin) ?
+- Existe-t-il une [limitation du débit sur la connexion et les autres points de terminaison coûteux](/security/resource-exhaustion#ajouter-une-limitation-du-débit-à-la-connexion-et-aux-autres-points-de-terminaison-coûteux) ?
+- Les [délais d'expiration du serveur par défaut sont-ils toujours en place](/security/resource-exhaustion#conserver-les-délais-dexpiration-du-serveur-par-défaut), et vos gestionnaires répondent-ils toujours ?
 
 ## Sessions, cookies, CSRF et CORS
 
-- Les cookies sont-ils définis avec [`Secure`, `HttpOnly` et `SameSite`](/security/sessions) ?
-- Le [secret de signature des cookies](/security/sessions) est-il chargé depuis l'environnement plutôt que depuis le code source ?
-- Le [magasin de sessions](/security/sessions) est-il autre chose que `MemoryStore` en production ?
-- Les routes authentifiées par cookie qui modifient l'état disposent-elles d'une [protection contre la falsification de requête intersite (CSRF)](/security/csrf) ?
-- Le partage des ressources entre origines multiples (CORS) utilise-t-il une [liste d'autorisation explicite des origines](/security/cors) ?
-
-## Journalisation
-
-- Les journaux de requêtes sont-ils [protégés contre les valeurs contrôlées par l'utilisateur](/security/logging) et exempts de secrets ?
+- Les cookies sont-ils définis avec [`Secure`, `HttpOnly` et `SameSite`](/resources/middleware/session#cookie) ?
+- Le [secret de signature des cookies](/resources/middleware/session#secret) est-il chargé depuis l'environnement plutôt que depuis le code source ?
+- Le [magasin de sessions](/resources/middleware/session#store) est-il autre chose que `MemoryStore` en production ?
+- Les routes authentifiées par cookie qui modifient l'état disposent-elles d'une protection contre la falsification de requête intersite (CSRF) ?
+- Le partage des ressources entre origines multiples (CORS) utilise-t-il une [liste d'autorisation explicite des origines](/resources/middleware/cors#configuration-options) ?

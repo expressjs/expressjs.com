@@ -1,7 +1,132 @@
 ---
 title: Épuisement des ressources
-description: Cette page est en cours de rédaction.
-draft: true
+description: Conservez les limites de taille du corps et les délais d'expiration du serveur par défaut, et ajoutez une limitation du débit à la connexion et aux autres points de terminaison coûteux.
 ---
 
-Cette page est en cours de rédaction. Consultez la [liste de contrôle de sécurité](/security) pour connaître les questions qu'elle abordera.
+import Alert from '@components/primitives/Alert/Alert.astro';
+
+Chaque requête client consomme une partie de la mémoire, du temps et des connexions de votre serveur, qui ont des limites finies. Ce sont les clients qui déterminent le nombre de requêtes à envoyer, leur taille et la vitesse à laquelle ils les envoient. Définissez des limites sur la taille du corps des requêtes, le débit des requêtes et les délais d'expiration afin d'éviter l'épuisement des ressources en général, et d'empêcher un client d'utiliser plus que sa part des ressources du serveur.
+
+Express et Node.js définissent des limites par défaut sur la taille et la durée des requêtes, mais aucun des deux ne limite le nombre de requêtes. Cette page explique ces valeurs par défaut et comment les modifier sans perdre leur protection, et présente la seule limite que vous devez ajouter vous-même.
+
+## Augmenter la `limit` de taille du corps uniquement sur les routes qui en ont besoin
+
+Conservez la limite de taille du corps par défaut et ne l'augmentez que sur les routes qui ont besoin de corps plus volumineux.
+
+Les analyseurs de corps (body parsers) intégrés à Express sont :
+
+- `express.json()`
+- `express.urlencoded()`
+- `express.text()`
+- `express.raw()`
+
+Par défaut, chacun accepte un corps d'au plus 100 Ko et rejette un corps plus volumineux avec une erreur `413 Payload Too Large`. Utilisez l'option `limit` pour indiquer une autre valeur. La limite s'applique à la taille du corps après décompression : l'application rejette donc aussi un corps compressé qui, une fois décompressé, dépasse la limite indiquée.
+
+La limite est importante, car un analyseur de corps conserve l'intégralité du corps en mémoire avant l'exécution de votre gestionnaire.
+
+`express.urlencoded()` a deux autres valeurs par défaut :
+
+- `parameterLimit` : nombre maximal de paramètres autorisés dans les données encodées en URL. **Par défaut : 1 000**.
+- `depth` : avec `extended: true`, profondeur maximale des clés imbriquées qui sont analysées. **Par défaut : 32**.
+
+Les valeurs par défaut conviennent à la plupart des formulaires et des API JSON.
+
+Évitez toutefois l'erreur courante qui consiste à augmenter la limite pour toute l'application afin de satisfaire une seule route. Par exemple, supposons qu'un point de terminaison d'importation de données ait besoin d'un corps plus volumineux. Procéder ainsi augmenterait la limite pour toute l'application :
+
+```js
+// Every route now accepts a 50 MB body.
+app.use(express.json({ limit: '50mb' }));
+```
+
+Avec cette configuration, un client peut envoyer jusqu'à 50 Mo à n'importe quelle route, y compris aux routes qui n'attendent que quelques champs courts.
+
+Définissez plutôt la limite plus élevée uniquement sur la route qui en a besoin. Appliquez-la avant de définir la limite pour les autres routes, car Express applique la limite du premier analyseur qui s'exécute.
+
+```js
+// Registered before the application-wide parser, so the 5 MB limit applies to /import.
+app.post('/import', express.json({ limit: '5mb' }), importHandler);
+
+// Every other route keeps the default limit of 100 KB.
+app.use(express.json());
+```
+
+Si `app.use(express.json())` vient en premier, il rejette une requête volumineuse vers `/import` avant que l'analyseur propre à la route ne s'exécute.
+
+Ces limites s'appliquent aux corps des requêtes. Les chaînes de requête n'ont pas besoin d'un paramètre spécifique, car Node.js limite ensemble l'URL et les en-têtes de la requête au moyen de son paramètre [`maxHeaderSize`](https://nodejs.org/api/http.html#httpmaxheadersize), dont la valeur par défaut est de 16 Kio.
+
+Les téléversements de fichiers utilisent un middleware distinct, qui possède ses propres limites. Consultez [Limiter les téléversements et les stocker en dehors de tout répertoire public](/security/serving-files#limiter-les-téléversements-et-les-stocker-en-dehors-de-tout-répertoire-public).
+
+## Ajouter une limitation du débit à la connexion et aux autres points de terminaison coûteux
+
+Ajoutez une limitation du débit (rate limiting) aux points de terminaison qui :
+
+- Vérifient un secret, comme la connexion et la réinitialisation du mot de passe. Sans limite, un client peut deviner des mots de passe aussi vite que votre serveur répond.
+- Effectuent un travail coûteux, notamment en calcul ou en mémoire, ou tout ce qui repose sur une ressource limitée, comme les appels à une API tierce ou les connexions d'un pool de base de données. Une requête peu coûteuse à envoyer pour le client peut coûter cher à votre serveur pour y répondre.
+
+<Alert type="alert">
+
+Contrairement à la _taille_ d'une requête, Express n'a pas de limite par défaut sur le _nombre de requêtes_ qu'envoie un client : vous devez donc définir cette limite vous-même.
+
+</Alert>
+
+Un point de terminaison de connexion remplit ces deux critères. Le hachage des mots de passe est lent par conception, si bien que chaque tentative impose un travail réel à votre serveur, même lorsque le mot de passe est incorrect.
+
+La limitation du débit est disponible sous forme de middleware. Cet exemple utilise le paquet tiers [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit) pour limiter les clients à cinq tentatives de connexion toutes les 15 minutes :
+
+```js
+const { rateLimit } = require('express-rate-limit');
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 5, // requests per client in each window
+});
+
+app.post('/login', loginLimiter, loginHandler);
+```
+
+Dans cet exemple, une sixième requête du même client en moins de 15 minutes reçoit une réponse `429 Too Many Requests`. Les autres routes ne sont pas affectées.
+
+Si votre application se trouve derrière un proxy, la limitation du débit par adresse IP dépend de votre paramètre `trust proxy`. Avec un mauvais paramètre, soit tous les clients partagent un même compteur, soit un client échappe entièrement à la limite. Consultez [Définir `trust proxy` en fonction de votre déploiement](/security/proxies#définir-trust-proxy-en-fonction-de-votre-déploiement).
+
+La limitation du débit n'a pas besoin de se trouver dans Express. Un proxy inverse, un répartiteur de charge ou une passerelle d'API placé devant votre application peut aussi l'appliquer.
+
+## Conserver les délais d'expiration du serveur par défaut
+
+`http.Server` de Node.js dispose de délais d'expiration par défaut pour les en-têtes de la requête et pour la requête complète, corps compris. Conservez les valeurs par défaut, sauf si votre application a besoin de valeurs différentes.
+
+Un client peut monopoliser une connexion en mettant longtemps à envoyer une requête. Node.js se protège contre les requêtes lentes grâce à des délais d'expiration sur son serveur HTTP. Depuis Node.js 18, les valeurs par défaut sont les suivantes :
+
+| Paramètre                                                                 | Par défaut  | Limite le temps dont dispose un client pour envoyer... |
+| ------------------------------------------------------------------------- | ----------- | ------------------------------------------------------ |
+| [`headersTimeout`](https://nodejs.org/api/http.html#serverheaderstimeout) | 60 secondes | L'intégralité des en-têtes de la requête               |
+| [`requestTimeout`](https://nodejs.org/api/http.html#serverrequesttimeout) | 5 minutes   | La requête complète, corps compris                     |
+
+Ces valeurs par défaut déconnectent déjà un client qui envoie une requête trop lentement : vous n'avez donc rien à définir.
+
+Pour utiliser d'autres valeurs, définissez-les sur le serveur que renvoie `app.listen()` :
+
+```js
+const server = app.listen(3000);
+
+server.requestTimeout = 60_000; // 1 minute to send the complete request
+```
+
+Choisissez des valeurs adaptées aux requêtes qu'attend votre application. Une application qui accepte des téléversements volumineux sur des connexions lentes a besoin d'un `requestTimeout` plus long qu'une API qui accepte de petits corps JSON.
+
+<Alert type="warning">
+
+Ne définissez pas ces délais d'expiration à `0`, car cela désactive complètement le délai d'expiration !
+
+</Alert>
+
+Un proxy inverse ou un répartiteur de charge placé devant votre application possède ses propres délais d'expiration pour les clients lents. Vérifiez-les également.
+
+### Gestionnaires qui ne répondent jamais
+
+Aucun délai d'expiration par défaut ne couvre le temps que met un gestionnaire à répondre. Un gestionnaire qui attend une requête de base de données ou une requête sortante peut garder la connexion ouverte jusqu'à ce que le client abandonne : définissez donc des délais d'expiration sur les appels qu'effectuent vos gestionnaires.
+
+## Voir aussi
+
+- [`express.json()`](/api/express/#expressjson) et [`express.urlencoded()`](/api/express/#expressurlencoded) dans la référence de l'API
+- [Proxys et identité du client](/security/proxies)
+- [Utiliser des modèles de routes simples](/security/route-patterns#utiliser-des-modèles-de-routes-simples), pour les expressions régulières lentes dans les chemins de routes

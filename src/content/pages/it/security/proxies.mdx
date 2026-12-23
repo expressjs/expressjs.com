@@ -1,7 +1,6 @@
 ---
 title: Proxy e identità del client
 description: Come trust proxy determina i valori di req.ip, req.hostname e req.protocol, e cosa si rompe quando non corrisponde al tuo deployment.
-draft: true
 ---
 
 Quando distribuisci un'app Express dietro un proxy, per impostazione predefinita la tua applicazione non vede più in `req.ip` l'indirizzo IP del client che ha inviato la richiesta. Inoltre, la tua applicazione potrebbe vedere valori di `req.hostname` o `req.protocol` diversi da quelli usati dal client. Questo è un problema se la tua applicazione si basa su questi campi per prendere decisioni come il rate limiting basato sull'IP, la scrittura degli indirizzi IP nei log di accesso o la scelta se impostare un cookie di sessione contrassegnato come `Secure`.

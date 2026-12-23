@@ -73,9 +73,7 @@
       "migratingTo5": "Express 5로 이전하기",
       "buildingTemplateEngines": "템플릿 엔진 구축하기",
       "bestPracticePerformance": "성능 최적화 권장 사항",
-      "bestPracticeSecurity": "보안 권장 사항",
       "healthcheckGracefulShutdown": "헬스 체크 및 안전한 종료",
-      "securityUpdates": "보안 업데이트",
       "overview": "개요",
       "properties": "속성",
       "methods": "매소드",
@@ -106,7 +104,7 @@
       "behindProxies": "프록시 뒤에서 Express 실행하기",
       "databaseIntegration": "데이터베이스 연동 가이드",
       "overridingExpressApi": "Express API 오버라이딩 가이드",
-      "security": "보안 점검 목록",
+      "security": "보안 체크리스트",
       "application": "애플리케이션 개요",
       "request": "요청 개요",
       "response": "응답 개요",
@@ -152,7 +150,7 @@
     "overview": "개요"
   },
   "features": {
-    "title": "모든 개발자들을 위한, 복잡함보단 명료함.",
+    "title": "모든 개발자들을 위해, 복잡하기보단 명료하게.",
     "performance": {
       "title": "성능",
       "body": "Express는 Node.js의 기존 기능을 그대로 활용하면서, 웹 애플리케이션 개발에 필요한 기본 기능만 가볍게 더해 줍니다."
@@ -174,7 +172,7 @@
     "title": "404 — 페이지를 찾을 수 없음",
     "description": "귀하께서 찾고 계신 페이지는 찾을 수 없습니다.",
     "heading": "페이지를 찾을 수 없음",
-    "message": "귀하께서 찾고 계신 페이지는 존재하지 않거나 제거됐습니다.",
+    "message": "귀하께서 찾고 계신 페이지는 존재하지 않거나 이동되었습니다.",
     "goHome": "홈 화면"
   },
   "common": {

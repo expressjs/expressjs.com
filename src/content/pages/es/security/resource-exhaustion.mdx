@@ -1,7 +1,132 @@
 ---
 title: Agotamiento de recursos
-description: Esta página está en desarrollo.
-draft: true
+description: Conserva los límites de tamaño del cuerpo y los timeouts del servidor predeterminados, y agrega limitación de tasa al inicio de sesión y a otros endpoints costosos.
 ---
 
-Esta página está en desarrollo. Consulta la [lista de verificación de seguridad](/security) para ver las preguntas que cubrirá.
+import Alert from '@components/primitives/Alert/Alert.astro';
+
+Cada solicitud de un cliente consume parte de la memoria, el tiempo y las conexiones de tu servidor, que tienen límites finitos. Los clientes deciden cuántas solicitudes enviar, de qué tamaño y con qué rapidez. Especifica límites para el tamaño del cuerpo de la solicitud, la tasa de solicitudes y los timeouts, para evitar el agotamiento de recursos en general y para impedir que un cliente use más de lo que le corresponde de los recursos del servidor.
+
+Express y Node.js establecen límites predeterminados para el tamaño y la duración de las solicitudes, pero ninguno limita la cantidad de solicitudes. Esta página explica los valores predeterminados, cómo cambiarlos sin perder su protección, y cubre el único límite que tienes que agregar por tu cuenta.
+
+## Aumenta el `limit` de tamaño del cuerpo solo en las rutas que lo necesitan
+
+Conserva el límite de tamaño del cuerpo predeterminado y auméntalo solo en las rutas que necesitan cuerpos más grandes.
+
+Los analizadores del cuerpo (body parsers) integrados en Express son:
+
+- `express.json()`
+- `express.urlencoded()`
+- `express.text()`
+- `express.raw()`
+
+Por defecto, cada uno acepta un cuerpo de hasta 100 KB y rechaza un cuerpo más grande con un error `413 Payload Too Large`. Usa la opción `limit` para especificar un valor distinto. El límite se aplica al tamaño del cuerpo después de descomprimirlo, así que la aplicación también rechaza un cuerpo comprimido que, al expandirse, supera el límite especificado.
+
+El límite importa porque un body parser mantiene el cuerpo completo en memoria antes de que se ejecute tu manejador.
+
+`express.urlencoded()` tiene dos valores predeterminados más:
+
+- `parameterLimit`: cantidad máxima de parámetros permitidos en los datos codificados como URL. **Valor predeterminado: 1000**.
+- `depth`: con `extended: true`, la profundidad máxima de las claves anidadas que se analizan. **Valor predeterminado: 32**.
+
+Los valores predeterminados funcionan bien para la mayoría de los formularios y las API JSON.
+
+Pero evita el error común de aumentar el límite para toda la aplicación para adaptarlo a una sola ruta. Por ejemplo, supongamos que un endpoint de importación de datos necesita un cuerpo más grande. Hacer algo como esto aumentaría el límite para toda la aplicación:
+
+```js
+// Every route now accepts a 50 MB body.
+app.use(express.json({ limit: '50mb' }));
+```
+
+Con esta configuración, un cliente puede enviar hasta 50 MB a cualquier ruta, incluidas las rutas que esperan unos pocos campos cortos.
+
+En su lugar, establece el límite más grande solo en la ruta que lo necesita. Aplícalo antes de establecer el límite para el resto de las rutas, porque Express aplica el límite del primer parser que se ejecuta.
+
+```js
+// Registered before the application-wide parser, so the 5 MB limit applies to /import.
+app.post('/import', express.json({ limit: '5mb' }), importHandler);
+
+// Every other route keeps the default limit of 100 KB.
+app.use(express.json());
+```
+
+Si `app.use(express.json())` va primero, rechaza una solicitud grande a `/import` antes de que se ejecute el parser propio de la ruta.
+
+Estos límites se aplican a los cuerpos de las solicitudes. Las query strings no necesitan una configuración propia, porque Node.js limita en conjunto la URL y los encabezados de la solicitud mediante su configuración [`maxHeaderSize`](https://nodejs.org/api/http.html#httpmaxheadersize), cuyo valor predeterminado es 16 KiB.
+
+Las subidas de archivos usan un middleware aparte que tiene sus propios límites. Consulta [Limita las subidas de archivos y guárdalas fuera de cualquier directorio público](/security/serving-files#limita-las-subidas-de-archivos-y-guárdalas-fuera-de-cualquier-directorio-público).
+
+## Agrega limitación de tasa al inicio de sesión y a otros endpoints costosos
+
+Agrega limitación de tasa a los endpoints que:
+
+- Comprueban un secreto, como el inicio de sesión y el restablecimiento de contraseña. Sin un límite, un cliente puede adivinar contraseñas tan rápido como responde tu servidor.
+- Hacen un trabajo costoso, como cómputo, uso de memoria y cualquier cosa que tenga un límite detrás, como las llamadas a una API de terceros o las conexiones de un pool de base de datos. Una solicitud que al cliente le cuesta poco enviar puede costarle mucho a tu servidor responderla.
+
+<Alert type="alert">
+
+A diferencia del _tamaño_ de una solicitud, Express no tiene un límite predeterminado para la _cantidad de solicitudes_ que envía un cliente, así que debes establecer ese límite por tu cuenta.
+
+</Alert>
+
+Un endpoint de inicio de sesión cumple ambos criterios. El hashing de contraseñas es lento por diseño, así que cada intento le cuesta a tu servidor un trabajo real, incluso cuando la contraseña es incorrecta.
+
+La limitación de tasa está disponible como middleware. Este ejemplo usa el paquete de terceros [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit) para limitar a los clientes a cinco intentos de inicio de sesión cada 15 minutos:
+
+```js
+const { rateLimit } = require('express-rate-limit');
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 5, // requests per client in each window
+});
+
+app.post('/login', loginLimiter, loginHandler);
+```
+
+En este ejemplo, una sexta solicitud del mismo cliente dentro de los 15 minutos recibe un `429 Too Many Requests`. Las demás rutas no se ven afectadas.
+
+Si tu aplicación está detrás de un proxy, la limitación de tasa por dirección IP depende de tu configuración `trust proxy`. Con una configuración incorrecta, o bien todos los clientes comparten un mismo contador, o bien un cliente evita el límite por completo. Consulta [Configura `trust proxy` según tu despliegue](/security/proxies#configura-trust-proxy-según-tu-despliegue).
+
+La limitación de tasa no tiene por qué estar en Express. Un proxy inverso, un balanceador de carga o un API gateway delante de tu aplicación también pueden aplicarla.
+
+## Conserva los timeouts predeterminados del servidor
+
+`http.Server` de Node.js tiene timeouts predeterminados para los encabezados de la solicitud y para el cuerpo completo de la solicitud. Conserva los valores predeterminados, a menos que tu aplicación necesite valores distintos.
+
+Un cliente puede acaparar una conexión tardando mucho en enviar una solicitud. Node.js se protege de las solicitudes lentas con timeouts en su servidor HTTP. Desde Node.js 18, estos son los valores predeterminados:
+
+| Configuración                                                             | Valor predeterminado | Limita el tiempo que tiene un cliente para enviar... |
+| ------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------- |
+| [`headersTimeout`](https://nodejs.org/api/http.html#serverheaderstimeout) | 60 segundos          | Los encabezados completos de la solicitud            |
+| [`requestTimeout`](https://nodejs.org/api/http.html#serverrequesttimeout) | 5 minutos            | La solicitud completa, cuerpo incluido               |
+
+Estos valores predeterminados ya desconectan a un cliente que envía una solicitud demasiado lento, así que no tienes que configurar nada.
+
+Para usar valores distintos, establécelos en el servidor que devuelve `app.listen()`:
+
+```js
+const server = app.listen(3000);
+
+server.requestTimeout = 60_000; // 1 minute to send the complete request
+```
+
+Elige valores que se ajusten a las solicitudes que espera tu aplicación. Una aplicación que acepta subidas grandes a través de conexiones lentas necesita un `requestTimeout` más largo que una API que acepta cuerpos JSON pequeños.
+
+<Alert type="warning">
+
+No establezcas estos valores de timeout en `0`, ¡porque eso desactiva el timeout por completo!
+
+</Alert>
+
+Un proxy inverso o un balanceador de carga delante de tu aplicación tiene sus propios timeouts para los clientes lentos. Revísalos también.
+
+### Manejadores que nunca responden
+
+Ningún timeout predeterminado cubre el tiempo que tarda un manejador en responder. Un manejador que espera una consulta a la base de datos o una solicitud saliente puede mantener la conexión abierta hasta que el cliente se rinda, así que establece timeouts en las llamadas que hacen tus manejadores.
+
+## Relacionado
+
+- [`express.json()`](/api/express/#expressjson) y [`express.urlencoded()`](/api/express/#expressurlencoded) en la referencia de la API
+- [Proxies e identidad del cliente](/security/proxies)
+- [Usa patrones de ruta simples](/security/route-patterns#usa-patrones-de-ruta-simples), sobre las expresiones regulares lentas en las rutas

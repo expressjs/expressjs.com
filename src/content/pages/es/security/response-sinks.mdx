@@ -1,7 +1,96 @@
 ---
 title: Sumideros de respuesta
-description: Esta página está en desarrollo.
-draft: true
+description: Elige las vistas, los destinos de redirección y los encabezados en tu código, escapa los valores en las plantillas, establece el Content-Type de las cadenas y agrega encabezados de seguridad.
 ---
 
-Esta página está en desarrollo. Consulta la [lista de verificación de seguridad](/security) para ver las preguntas que cubrirá.
+Una fuente (source) es el lugar por donde los datos de un cliente entran en tu aplicación, y un sumidero (sink) es el lugar donde tu aplicación escribe esos datos hacia fuera. La página de [entrada no confiable](/security/untrusted-input) cubre las fuentes: `req.query`, `req.body` y `req.params`. Esta página cubre los sumideros de la respuesta, que son los métodos que escriben un valor en un encabezado o en un cuerpo según el cual actúa el navegador.
+
+Express escribe lo que pasas a estos métodos y no sabe qué valores vinieron de un cliente. Un valor de la solicitud llega a un sumidero de una de dos formas. Puede tomar una decisión sobre la respuesta, como qué vista renderizar o adónde redirigir. También puede ser contenido, como un nombre que aparece en una página. Esta página cubre primero las decisiones, luego el contenido y, por último, los encabezados que le indican al navegador que limite el daño de un error.
+
+## Elige las vistas, los destinos de redirección y los encabezados en tu código, no a partir de la solicitud
+
+No dejes que un valor de la solicitud decida qué vista se renderiza, adónde va una redirección o qué encabezados lleva una respuesta. Deja que la solicitud elija entre valores que definió tu código.
+
+Express y Node.js ya se encargan de una parte de esto. La siguiente tabla enumera los métodos de respuesta en los que un valor de la solicitud puede tomar una decisión. Para cada método, muestra qué ocurre con el valor que pasas y qué te queda por hacer.
+
+Salvo en el caso de `res.jsonp()`, la solución es la misma en todos los casos: compara el valor de la solicitud con una lista que define tu código y usa el valor solo cuando coincide. [Construye rutas de archivo, destinos de redirección y argumentos de shell solo a partir de valores que definió tu código](/security/untrusted-input#construye-rutas-de-archivo-destinos-de-redirección-y-argumentos-de-shell-solo-a-partir-de-valores-que-definió-tu-código) muestra ese patrón con una redirección.
+
+| Método                               | Qué hace Express o Node.js                                                                                                         | Qué te queda por hacer                                                                                                                                                                                                              |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nombre de la vista en `res.render()` | Busca la vista por el nombre que pasas                                                                                             | Usa un nombre fijo, o una lista fija de nombres, para la vista que se va a renderizar. Un nombre de vista proveniente de una solicitud puede renderizar cualquier vista de tu directorio de vistas, y también archivos fuera de él. |
+| Locals de `res.render()`             | Pasa el objeto a tu motor de plantillas, que puede leer configuraciones de sus claves                                              | Construye el objeto locals en tu código, campo por campo. No pases `req.query` ni `req.body` como locals.                                                                                                                           |
+| `res.redirect()`, `res.location()`   | Codifica la URL, así que un valor no puede agregar un encabezado a la respuesta                                                    | Compara el destino con una lista de destinos que permites. Express no lo comprueba, así que un valor de la solicitud puede enviar al usuario a otro sitio.                                                                          |
+| `res.links()`                        | Escribe la URL y el nombre `rel` en el encabezado `Link` tal como se reciben                                                       | Construye la URL y el nombre `rel` en tu código. Un valor manipulado puede agregar enlaces y parámetros al encabezado.                                                                                                              |
+| `res.set()`                          | Node.js lanza un error para un valor de encabezado que contiene un salto de línea, así que un valor no puede agregar un encabezado | Elige el nombre del encabezado y el `Content-Type` en tu código. No dejes que una solicitud los elija.                                                                                                                              |
+| `res.jsonp()`                        | Elimina los caracteres no seguros del nombre del callback                                                                          | Nada.                                                                                                                                                                                                                               |
+
+En el caso de los locals que pasas a `res.render()`, la lista son los nombres de los campos. Consulta [Copia los campos de la solicitud por nombre](/security/untrusted-input#copia-los-campos-de-la-solicitud-por-nombre) y la advertencia en [`res.render()`](/api/response#resrender) en la referencia de la API.
+
+## Usa la sintaxis de escape de tu motor de plantillas
+
+Usa la sintaxis de salida escapada para cada valor de una plantilla. Express no escapa el HTML. En su lugar, `res.render()` pasa la vista y sus valores al motor de plantillas, y es el motor el que se encarga del escape.
+
+Cada uno de estos motores escapa por defecto y tiene una segunda sintaxis que escribe un valor como HTML sin procesar:
+
+| Motor                                                         | Escapado             | Sin procesar          |
+| ------------------------------------------------------------- | -------------------- | --------------------- |
+| [EJS](https://ejs.co/)                                        | `\<%= name %>`       | `\<%- name %>`        |
+| [Pug](https://pugjs.org/language/interpolation.html)          | `#{name}`, `p= name` | `!{name}`, `p!= name` |
+| [Handlebars](https://handlebarsjs.com/guide/expressions.html) | `{{name}}`           | `{{{name}}}`          |
+
+Por ejemplo, con la sintaxis escapada, un valor `<script>alert(1)</script>` aparece en la página como texto. Con la sintaxis sin procesar, el navegador ejecuta el script, lo que constituye un ataque de [cross-site scripting (XSS)](https://community.owasp.org/attacks/xss/).
+
+Busca la sintaxis sin procesar en tus vistas y comprueba que cada uso escriba HTML producido por tu aplicación y nunca un valor de una solicitud. Si usas otro motor, consulta su documentación para conocer las formas escapada y sin procesar.
+
+El escape hace que un valor sea seguro como texto en una página HTML. No hace que un valor sea seguro dentro de un bloque `\<script>` ni como la URL de un atributo `href`, porque esos lugares tienen sus propias reglas. Consulta la [hoja de referencia de OWASP para la prevención de cross-site scripting](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html).
+
+## Establece el `Content-Type` cuando envíes una cadena que contiene un valor de la solicitud
+
+Cuando pases a `res.send()` una cadena que contiene un valor de la solicitud, establece primero el `Content-Type`. Si no hay ningún tipo establecido, Express envía una cadena como `text/html`, así que el navegador trata la respuesta como una página web aunque tu intención fuera enviar un mensaje simple:
+
+```js
+app.get('/users/:id', (req, res) => {
+  // Sent as text/html. A script tag in `id` runs in the browser.
+  res.status(404).send(`User ${req.params.id} not found`);
+});
+```
+
+`res.send()` conserva un `Content-Type` que ya está establecido, así que establece el tipo como texto plano antes de enviar la cadena. Como alternativa, envía el valor con `res.json()`, que establece el tipo como JSON. El navegador no trata ninguna de las dos respuestas como una página web:
+
+```js
+// Sent as text/plain.
+res.status(404).type('text/plain').send(`User ${req.params.id} not found`);
+
+// Sent as application/json.
+res.status(404).json({ error: `User ${req.params.id} not found` });
+```
+
+Si la respuesta debe ser HTML, [renderiza una plantilla](#usa-la-sintaxis-de-escape-de-tu-motor-de-plantillas) para que el motor escape el valor.
+
+## Establece encabezados de seguridad con Helmet
+
+Establece en tus respuestas [encabezados de seguridad](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers#security) que le indiquen al navegador que restrinja lo que puede hacer una página, de modo que un error, como un valor sin escapar en una plantilla, cause menos daño.
+
+Por defecto, Express _no_ establece encabezados de seguridad. Usa [Helmet](https://helmet.js.org/), un paquete de terceros, para establecer un conjunto de ellos con una sola línea:
+
+```js
+const helmet = require('helmet');
+
+app.use(helmet());
+```
+
+Dos de los encabezados de seguridad están relacionados con los temas anteriores:
+
+- `X-Content-Type-Options: nosniff` le indica al navegador que use el [`Content-Type` que estableciste](#establece-el-content-type-cuando-envíes-una-cadena-que-contiene-un-valor-de-la-solicitud) y que no intente adivinar otro.
+- `Content-Security-Policy` limita qué scripts puede ejecutar una página, de modo que el navegador puede rechazar un script inyectado a través de un [valor sin escapar en una plantilla](#usa-la-sintaxis-de-escape-de-tu-motor-de-plantillas).
+
+La política predeterminada de Helmet solo permite scripts de tu propio origen y bloquea los scripts inline. Si tus páginas usan scripts inline o cargan scripts de otros sitios, configura la política para permitirlos.
+
+Por defecto, Express envía un encabezado `X-Powered-By: Express`, que le muestra a cualquiera que mire que tu sitio usa Express. Es una práctica recomendada eliminar este encabezado, aunque eliminarlo no es una protección en sí misma. Helmet elimina el encabezado. Si no usas Helmet, elimínalo con `app.disable('x-powered-by')`.
+
+Para ver la lista completa de encabezados que establece Helmet, consulta la [documentación de Helmet](https://helmet.js.org/).
+
+## Relacionado
+
+- [`res.render()`](/api/response#resrender), [`res.links()`](/api/response#reslinks), [`res.set()`](/api/response#resset) y [`res.type()`](/api/response#restype) en la referencia de la API
+- [Uso de motores de plantillas](/guide/using-template-engines)
