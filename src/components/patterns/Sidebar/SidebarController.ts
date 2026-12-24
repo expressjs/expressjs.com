@@ -305,6 +305,10 @@ export class SidebarController {
         column.setAttribute('aria-hidden', 'false');
         this.updateFocusableElements(column as HTMLElement, true);
       } else {
+        // Only the nested column for the current level is on screen, so it is
+        // the only one exposed to assistive technology.
+        column.setAttribute('aria-hidden', isCurrentLevel ? 'false' : 'true');
+
         const panels = column.querySelectorAll('[data-parent-id]');
         panels.forEach((panel) => {
           const parentId = (panel as HTMLElement).dataset.parentId || '';
@@ -382,7 +386,11 @@ export class SidebarController {
     this.lastFocusedElement = document.activeElement as HTMLElement;
     this.isOpen = true;
 
-    this.sidebar.setAttribute('aria-hidden', 'false');
+    // The sidebar is only a modal dialog while it is open as the mobile drawer.
+    // When closed, the drawer is `visibility: hidden`, which already hides it
+    // from assistive technology, so it never needs `aria-hidden`.
+    this.sidebar.setAttribute('role', 'dialog');
+    this.sidebar.setAttribute('aria-modal', 'true');
     this.backdrop.setAttribute('aria-hidden', 'false');
     this.sidebar.classList.add('sidebar--open');
     this.backdrop.classList.add('sidebar-backdrop--visible');
@@ -403,7 +411,8 @@ export class SidebarController {
       this.selectedItem = null;
     }
 
-    this.sidebar.setAttribute('aria-hidden', 'true');
+    this.sidebar.removeAttribute('role');
+    this.sidebar.removeAttribute('aria-modal');
     this.backdrop.setAttribute('aria-hidden', 'true');
     this.sidebar.classList.remove('sidebar--open');
     this.backdrop.classList.remove('sidebar-backdrop--visible');
