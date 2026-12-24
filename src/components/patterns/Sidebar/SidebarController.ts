@@ -17,6 +17,7 @@ export class SidebarController {
   private versionManager: SidebarVersionManager | null = null;
   private focusTrap: SidebarFocusTrap | null = null;
 
+  private desktopQuery = window.matchMedia('(min-width: 768px)');
   private isOpen = false;
   private lastFocusedElement: HTMLElement | null = null;
   private activeLevel = 0;
@@ -45,7 +46,23 @@ export class SidebarController {
     }
   }
 
+  private syncSidebarA11y(): void {
+    if (!this.sidebar) return;
+    if (this.desktopQuery.matches) {
+      this.sidebar.setAttribute('aria-hidden', 'false');
+      this.sidebar.removeAttribute('role');
+      this.sidebar.removeAttribute('aria-modal');
+    } else {
+      this.sidebar.setAttribute('role', 'dialog');
+      this.sidebar.setAttribute('aria-modal', 'true');
+      this.sidebar.setAttribute('aria-hidden', this.isOpen ? 'false' : 'true');
+    }
+  }
+  
+
   private init(): void {
+    this.syncSidebarA11y();
+    this.desktopQuery.addEventListener('change', () => this.syncSidebarA11y());
     this.backdrop?.addEventListener('click', () => this.close());
     document.addEventListener('keydown', (e) => this.handleKeyDown(e));
     document.addEventListener('sidebar:toggle', () => this.toggle());
@@ -403,7 +420,7 @@ export class SidebarController {
       this.selectedItem = null;
     }
 
-    this.sidebar.setAttribute('aria-hidden', 'true');
+    this.syncSidebarA11y();
     this.backdrop.setAttribute('aria-hidden', 'true');
     this.sidebar.classList.remove('sidebar--open');
     this.backdrop.classList.remove('sidebar-backdrop--visible');
