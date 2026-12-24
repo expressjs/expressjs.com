@@ -59,8 +59,6 @@ export class SidebarController {
     }
   }
   
-    }
-  }
 
   private init(): void {
     this.syncSidebarA11y();
