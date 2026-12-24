@@ -31,3 +31,6 @@ dist/(.*/)?404((/index)?\.html|/)$
 # Twitter/X rate limit (profile link and tweet intents)
 ^https://x\.com/UseExpressJS$
 ^https://x\.com/intent/tweet
+
+# Cloudflare bot protection returns 403 to link checkers
+^https://www\.ipaddressguide\.com/
