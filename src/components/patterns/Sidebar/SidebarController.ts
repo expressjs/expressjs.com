@@ -57,6 +57,7 @@ export class SidebarController {
     this.initializeFromActiveState();
     this.updateActiveColumns();
     this.setupToggleNestedButton();
+    this.scrollActiveLinkIntoView();
   }
 
   private initializeFromActiveState(): void {
@@ -355,6 +356,21 @@ export class SidebarController {
         }
       }
     });
+  }
+
+  private scrollActiveLinkIntoView(): void {
+    const activeLink = this.sidebar?.querySelector<HTMLElement>('[aria-current="page"]');
+    const container = activeLink?.closest<HTMLElement>('.sidebar-nav-content');
+    if (!activeLink || !container) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const linkRect = activeLink.getBoundingClientRect();
+    const isHidden = linkRect.top < containerRect.top || linkRect.bottom > containerRect.bottom;
+    if (!isHidden) return;
+
+    // Center the link in the sidebar scrollbar only. ScrollIntoView is not used because it scrolls the whole page.
+    container.scrollTop +=
+      linkRect.top - containerRect.top - (containerRect.height - linkRect.height) / 2;
   }
 
   private enableTransitions(): void {
