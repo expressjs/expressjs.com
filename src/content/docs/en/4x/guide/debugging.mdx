@@ -126,16 +126,16 @@ app.listen(3000, () => {
 });
 ```
 
-These statements print nothing by default. Enable them through the same `DEBUG` environment variable, using your own namespace:
+These statements print nothing by default. Set `DEBUG` to your own namespace to enable them. The commands below use `index.cjs` for CommonJS. For ES modules, replace `index.cjs` with `index.mjs`:
 
 ```bash
-$ DEBUG=myapp:* node index.js
+$ DEBUG=myapp:* node index.cjs
 ```
 
 You can specify more than one debug namespace by assigning a comma-separated list of names:
 
 ```bash
-$ DEBUG=myapp:*,express:router node index.js
+$ DEBUG=myapp:*,express:router node index.cjs
 ```
 
 ## Setting DEBUG in your IDE

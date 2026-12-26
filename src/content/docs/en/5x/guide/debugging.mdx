@@ -18,7 +18,7 @@ On Windows, use the corresponding command.
 > $env:DEBUG = "express:*,router,router:*"; node index.js
 ```
 
-Running this command on a small app with a JSON body parser and a mounted router prints the following output:
+The following app uses a JSON body parser and a mounted router:
 
 ```cjs title="index.cjs"
 const express = require('express');
@@ -62,8 +62,10 @@ app.get('/', (req, res) => {
 app.listen(3000);
 ```
 
+Run the app with `index.cjs` for CommonJS or `index.mjs` for ES modules. The output looks like this:
+
 ```bash
-$ DEBUG=express:*,router,router:* node index.js
+$ DEBUG=express:*,router,router:* node index.cjs
   express:application set "x-powered-by" to true +0ms
   express:application set "etag" to 'weak' +3ms
   express:application set "etag fn" to [Function: generateETag] +0ms
@@ -142,16 +144,16 @@ app.listen(3000, () => {
 });
 ```
 
-These statements print nothing by default. Enable them through the same `DEBUG` environment variable, using your own namespace:
+These statements print nothing by default. Set `DEBUG` to your own namespace to enable them. The commands below use `index.cjs` for CommonJS. For ES modules, replace `index.cjs` with `index.mjs`:
 
 ```bash
-$ DEBUG=myapp:* node index.js
+$ DEBUG=myapp:* node index.cjs
 ```
 
 You can specify more than one debug namespace by assigning a comma-separated list of names:
 
 ```bash
-$ DEBUG=myapp:*,router node index.js
+$ DEBUG=myapp:*,router node index.cjs
 ```
 
 ## Setting DEBUG in your IDE
