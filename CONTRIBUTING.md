@@ -34,7 +34,7 @@ This project uses:
 
 Tooling required:
 
-- **Node.js**: v24.x or higher
+- **Node.js**: v24.15.0 or higher
 - **npm**: v11.0.0 or higher (comes with Node 24)
 
 > We recommend using [nvm](https://github.com/nvm-sh/nvm) to manage Node.js versions. This project includes an `.nvmrc` file for automatic version switching.
@@ -77,14 +77,14 @@ Tooling required:
 | `npm run build`    | Build production site to `./dist`         |
 | `npm run preview`  | Preview production build locally          |
 | `npm run lint`     | Run ESLint to check for issues            |
-| `npm run check`    | Run type checking and format verification |
+| `npm run check`    | Run formatting, linting, and spell checks |
 | `npm run test:e2e` | Run Playwright E2E tests                  |
 
 ## Submitting a Pull Request
 
 1. Create a new branch from `main`.
 2. Make your changes.
-3. Run `npm run check` to verify code style and types.
+3. Run `npm run check` to check formatting with Prettier, lint with ESLint, and check spelling with CSpell.
 4. Run `npm run test:e2e` to ensure your changes don't break existing functionality.
 5. Commit with a clear message.
 6. Push to your fork.
