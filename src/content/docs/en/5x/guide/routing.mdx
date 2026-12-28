@@ -119,7 +119,7 @@ Express uses [path-to-regexp](https://www.npmjs.com/package/path-to-regexp) v8 f
 
 ### String paths
 
-String paths match requests exactly. The dot (`.`) and hyphen (`-`) are interpreted literally.
+String paths match requests literally: the dot (`.`) and hyphen (`-`) are interpreted literally, not as pattern characters. Matching is still subject to the [`case sensitive routing` and `strict routing` settings](/api/application/#application-settings) — by default, letter case and a trailing slash do not matter, so `/about` also matches `/ABOUT` and `/about/`.
 
 <Alert type="warning">Query strings are not part of the route path.</Alert>
 
