@@ -1,52 +1,49 @@
 ---
 title: Installing
-description: Learn how to install Express.js in your Node.js environment, including setting up your project directory, managing dependencies with npm, and configuring TypeScript.
+description: 작업 디렉터리 설정, npm을 통한 의존성 관리, TypeScript 설정을 포함하여, Node.js 환경에 Express.js를 설치하는 방법을 배워봅시다.
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
 import PackageManagerCommand from '@components/patterns/PackageManagerCommand/PackageManagerCommand.astro';
 
-Before you begin, make sure you have [Node.js](https://nodejs.org/) 0.10 or higher installed. Then, create a directory for your application and navigate into it.
+시작하기 전에 앞서, [Node.js](https://nodejs.org/) 0.10 이상의 버전이 설치되어있는지 확인하세요. 그런 다음, 애플리케이션을 위한 디렉터리를 생성하고 해당 디렉터리로 이동합니다.
 
 ```bash
 mkdir myapp
 cd myapp
 ```
 
-Use the `npm init` command to create a `package.json` file for your application.
-For more information on how `package.json` works, see [Specifics of npm's package.json handling](https://docs.npmjs.com/files/package.json).
+`npm init` 명령어를 사용하여 애플리케이션의 `package.json` 파일을 생성합니다.
+`package.json`의 작동 방식에 대한 더 자세한 내용은 [npm의 package.json 처리 방식](https://docs.npmjs.com/files/package.json)을 참고하세요.
 
 <PackageManagerCommand command="npm init" />
 
-This command prompts you for a number of things, such as the name and version of your application.
-For now, you can simply hit RETURN to accept the defaults for most of them, with the following exception:
+이 명령어는 애플리케이션의 이름과 버전과 같은 여러 항목의 입력을 요청합니다.
+지금은 다음 항목을 제외한 대부분의 항목에서 RETURN 키를 눌러 기본값을 사용할 수 있습니다:
 
 ```
 entry point: (index.js)
 ```
 
-Enter `app.js`, or whatever you want the name of the main file to be. If you want it to be `index.js`, hit RETURN to accept the suggested default file name.
+`app.js`나 원하는 메인 파일 이름을 입력하세요. `index.js`로 지정하려면, RETURN 키를 눌러 제시된 기본 파일 이름을 사용하세요.
 
-Now, install Express in the `myapp` directory and save it in the dependencies list. For example:
+이제, `myapp` 디렉터리에 Express를 설치하고 의존성 목록에 저장하세요. For example:
 
 <PackageManagerCommand command="npm install express" />
 
-To install Express temporarily and not add it to the dependencies list:
+Express 일시적 설치하고 의존성 목록에 추가하지 않으려면:
 
 <PackageManagerCommand command="npm install express --no-save" />
 
 <Alert type="info">
 
-By default with version npm 5.0+, `npm install` adds the module to the `dependencies` list in the
-`package.json` file; with earlier versions of npm, you must specify the `--save` option
-explicitly. Then, afterwards, running `npm install` in the app directory will automatically
-install modules in the dependencies list.
+기본적으로 npm 5.0 이상 버전에서 `npm install`은 `package.json`에 있는 `dependencies` 목록에 모듈을 추가합니다. 이후 앱 디렉터리에서 `npm install`을 실행하면 자동적으로 의존성 목록에 있는 모듈을 추가합니다.
 
 </Alert>
 
 ## TypeScript
 
-Express is written in JavaScript and does not bundle its own type definitions. To use it with
+Express는 JavaScript로 작성되어있고 자신의 타입 정의를 포함하고 있지 않습니다. To use it with
 TypeScript, install TypeScript together with the community-maintained types for Express and Node.js
 (from [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped)) as development
 dependencies:
