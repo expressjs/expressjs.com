@@ -1,19 +1,19 @@
 ---
 title: 신뢰할 수 없는 입력
-description: 애플리케이션이 요청 데이터를 사용하기 전에 검사하고, 그 데이터가 결정할 수 있는 범위를 제한하십시오.
+description: 애플리케이션이 요청 데이터를 사용하기 전에 검사하고, 그 데이터가 결정할 수 있는 범위를 제한하세요.
 ---
 
 import Alert from '@components/primitives/Alert/Alert.astro';
 
-요청 값과 그 타입, 그리고 키는 클라이언트가 제어합니다. Express는 그 요청을 파싱하여 애플리케이션에 전달합니다. 요청이 무엇을 의미하는지, 값이 유효한지, 그리고 처리해도 안전한지는 애플리케이션이 결정해야 합니다. Express가 위험한 입력이 자신의 API로 전달되는 것을 막아 준다고도, **요청 데이터가 무해하다고도 절대 가정하지 마십시오**.
+요청 값과 그 타입, 그리고 키는 클라이언트가 제어합니다. Express는 그 요청을 파싱하여 애플리케이션에 전달합니다. 요청이 무엇을 의미하는지, 값이 유효한지, 그리고 처리해도 안전한지는 애플리케이션이 결정해야 합니다. Express가 위험한 입력이 자신의 API로 전달되는 것을 막아 준다고도, **요청 데이터가 안전하다고도 절대 가정하지 마세요**.
 
-대부분의 애플리케이션은 어떤 형태로든 요청 데이터를 필요로 하지만, 그 데이터를 절대 신뢰해서는 안 됩니다. 어떤 데이터가 유효한지, 그 데이터가 무엇을 결정할 수 있는지를 정한 다음, 애플리케이션이 데이터를 처리할 때 그 제약 조건을 적용해야 합니다.
+대부분의 애플리케이션은 어떤 형태로든 요청 데이터를 필요로 하지만, 그 데이터를 결코 신뢰해서는 안 됩니다. 어떤 데이터가 유효한지, 그 데이터가 무엇을 결정할 수 있는지를 정한 다음, 애플리케이션이 데이터를 처리할 때 그 제약 조건을 적용해야 합니다.
 
 ## 사용하기 전에 모든 요청 값의 타입과 형태 검증하기
 
-요청 값을 사용하기 전에 해당 값이 코드가 예상하는 타입과 형태를 갖추었는지 확인하십시오. Express는 요청으로 들어오는 데이터의 형태나 타입을 보장하지 않습니다. 이는 `req.query`, `req.body`, `req.params`, 쿠키, 헤더에 모두 적용됩니다.
+요청 값을 사용하기 전에 해당 값이 코드가 예상하는 타입과 형태를 갖추었는지 확인하세요. Express는 요청으로 들어오는 데이터의 형태나 타입을 보장하지 않습니다. 이는 `req.query`, `req.body`, `req.params`, 쿠키, 헤더에 모두 적용됩니다.
 
-예를 들어 다음 `/search` 라우트를 생각해 보십시오. 클라이언트가 쿼리 문자열 `?q=a&q=b`를 보내면 `req.query.q`는 배열 `['a', 'b']`가 됩니다. `.trim()` 호출은 `TypeError: req.query.q.trim is not a function`을 던지고 요청은 실패합니다.
+예를 들어, 다음 `/search` 라우트를 생각해 보세요. 클라이언트가 쿼리 문자열 `?q=a&q=b`를 보내면 `req.query.q`는 배열 `['a', 'b']`가 됩니다. `.trim()` 호출은 `TypeError: req.query.q.trim is not a function`을 던지고 요청은 실패합니다.
 
 ```js
 app.get('/search', (req, res) => {
@@ -24,7 +24,7 @@ app.get('/search', (req, res) => {
 
 이런 종류의 실패에서는 요청 오류로 중단되는 것이 가장 좋은 시나리오입니다.
 
-진짜 문제는 예상하지 못한 값이나 타입이 아무 문제 없이 그대로 통과할 때 발생할 수 있습니다. 요청 본문에 `id`가 있을 것으로 예상하지만 그 값의 형태나 타입은 검증하지 않는 라우트를 생각해 보십시오.
+진짜 문제는 예상하지 못한 값이나 타입이 아무 문제 없이 그대로 통과할 때 발생할 수 있습니다. 요청 본문에 `id`가 있을 것으로 예상하지만 그 값의 형태나 타입은 검증하지 않는 라우트를 생각해 보세요:
 
 ```js
 app.post('/profile', async (req, res) => {
@@ -37,17 +37,17 @@ app.post('/profile', async (req, res) => {
 });
 ```
 
-클라이언트는 `id` 필드를 포함하되 그 값이 객체인 본문으로 요청을 보낼 수 있습니다.
+클라이언트는 `id` 필드를 포함하되 그 값이 객체인 본문으로 요청을 보낼 수 있습니다:
 
 ```json
 { "id": { "$ne": null } }
 ```
 
-라우트는 요청에 참 값(truthy)인 `id` 필드가 포함되어 있는지 검사합니다. 그런 다음 객체를 데이터베이스 드라이버에 전달하는데, 드라이버는 이 객체를 `id`가 `null`이 아닌 모든 사용자를 반환하라는 쿼리로 해석하여 데이터베이스의 모든 사용자를 반환할 수 있습니다(예를 들어 MongoDB가 이렇게 동작합니다). 코드는 `id`가 존재하는지는 확인했지만 `id`가 문자열인지는 검증하지 않았습니다.
+라우트는 요청에 참 값(truthy)인 `id` 필드가 포함되어 있는지 검사합니다. 그런 다음 객체를 데이터베이스 드라이버에 전달하는데, 드라이버는 이 객체를 `id`가 `null`이 아닌 모든 사용자를 반환하라는 쿼리로 해석하여 데이터베이스의 모든 사용자를 반환할 수 있습니다(예를 들어, MongoDB가 이렇게 동작합니다). 코드는 `id`가 존재하는지는 확인했지만 `id`가 문자열인지는 검증하지 않았습니다.
 
 그렇기 때문에 요청으로 받은 데이터 내용의 타입과 형태를 모두 검증하는 것이 중요합니다.
 
-애플리케이션은 사용자 정의 코드로 유효성 검사를 수행할 수 있지만, [zod](https://www.npmjs.com/package/zod), [Valibot](https://www.npmjs.com/package/valibot), [Joi](https://www.npmjs.com/package/joi) 같은 전용 유효성 검사 라이브러리를 사용하여 요청 데이터의 스키마를 정의하고 검증하는 것을 고려하십시오. 이들은 Express 프로젝트가 유지 관리하지 않는 서드파티 패키지입니다. 아래 예시에서는 zod를 사용합니다.
+애플리케이션은 사용자 정의 코드로 유효성 검사를 수행할 수 있지만, 요청 데이터의 스키마를 정의하고 검증하기 위해 [zod](https://www.npmjs.com/package/zod), [Valibot](https://www.npmjs.com/package/valibot), [Joi](https://www.npmjs.com/package/joi) 같은 전용 유효성 검사 라이브러리를 사용하는 것을 고려하세요. 이들은 Express 프로젝트에서 유지보수하지 않는 서드파티 패키지입니다. 아래 예시에서는 zod를 사용합니다.
 
 ```js
 const { z } = require('zod');
@@ -75,13 +75,13 @@ app.post('/profile', async (req, res) => {
 });
 ```
 
-유효하지 않은 데이터가 담긴 요청은 [400 오류](https://developer.mozilla.org/docs/Web/HTTP/Reference/Status/400)로 거부하여 클라이언트에게 잘못을 수정하도록 알리십시오. 요청 데이터를 검증한 후에는 핸들러의 나머지 부분에서 가공하지 않은 요청 데이터 대신 검증된 데이터를 사용해야 합니다.
+유효하지 않은 데이터가 담긴 요청은 [400 오류](https://developer.mozilla.org/docs/Web/HTTP/Reference/Status/400)로 거부하여 클라이언트에게 잘못된 부분을 수정하도록 알리세요. 요청 데이터를 검증한 후에는 핸들러의 나머지 부분에서 가공하지 않은 요청 데이터 대신 검증된 데이터를 사용해야 합니다.
 
 ## `query parser` 설정과 `urlencoded`의 `extended` 옵션을 의도적으로 선택하기
 
-Express에는 쿼리 문자열 파싱에 영향을 주는 애플리케이션 수준의 [`query parser` 설정](/api/application/#application-settings)과, 폼 본문을 파싱하는 [`express.urlencoded()`](/api/express/#expressurlencoded)의 `extended` 옵션이 있습니다. 이러한 쿼리 파서 옵션에 대한 설정을 확실히 이해하십시오. 각각에는 단순(simple) 모드와 확장(extended) 모드가 있습니다.
+Express에는 쿼리 문자열 파싱에 영향을 주는 애플리케이션 수준의 [`query parser` 설정](/api/application/#application-settings)과, 폼 본문을 파싱하는 [`express.urlencoded()`](/api/express/#expressurlencoded)의 `extended` 옵션이 있습니다. 이러한 쿼리 파서 옵션에 대한 설정을 확실히 이해하세요. 각각에는 단순(simple) 모드와 확장(extended) 모드가 있습니다.
 
-쿼리 파서의 기본 설정은 Express 4에서 5로 바뀌면서 변경되었습니다.
+쿼리 파서의 기본 설정은 Express 4에서 5로 바뀌면서 변경되었습니다:
 
 - Express 5는 두 옵션 모두 기본적으로 단순 옵션을 사용합니다.
 - Express 4는 기본적으로 `extended`를 사용하며, 이 경우 클라이언트가 객체와 중첩 구조를 보낼 수 있습니다.
@@ -94,13 +94,13 @@ Express에는 쿼리 문자열 파싱에 영향을 주는 애플리케이션 수
 | `?id[$ne]=x`        | `{ $ne: 'x' }`             | `id`는 `undefined`       |
 | 폼 본문 `id[$ne]=x` | `{ $ne: 'x' }`             | `id`는 `undefined`       |
 
-Express 4의 기본값인 확장 모드에서는 `?id[$ne]=x`가 객체로 파싱되며, 이는 [위의 유효성 검사 예시](#사용하기-전에-모든-요청-값의-타입과-형태-검증하기)와 같은 종류의 값입니다.
+Express 4의 기본값인 확장 모드에서는 `?id[$ne]=x`가 객체로 파싱되며, 이는 [위의 유효성 검사 예시](#validate-the-type-and-shape-of-all-request-values-before-use)와 동일한 형태의 값입니다.
 
 중첩된 데이터는 `user[name]`처럼 필드 이름에 대괄호 구문을 사용할 때만 들어오므로, 대부분의 애플리케이션에는 이를 파싱하는 기능이 필요하지 않습니다. 단순 파서 설정을 사용하면 출력을 더 예측 가능하게 만들 수 있습니다. 하지만 확장 옵션을 사용하면 더 복잡한 데이터 구조를 지원할 수 있습니다.
 
 여기서 핵심은 애플리케이션의 파서 설정을 완전히 이해하고, 꼭 필요한 경우에만 기본값에서 벗어나는 것입니다. 단순 옵션은 중첩 객체를 파싱할 필요를 없애고, 가능한 출력 타입의 범위를 더 좁게 보장합니다. 그렇다고 유효성 검사를 대신하지는 않습니다: 반복된 키는 어느 모드에서든 배열이 되며, JSON 본문은 이 설정과 무관하게 어떤 타입이든 포함할 수 있습니다.
 
-아직 Express 4를 사용하고 있고 클라이언트에게 중첩 구조가 필요하지 않다면, Express 5의 단순 기본값을 사용하도록 설정하는 것을 고려하십시오.
+아직 Express 4를 사용하고 있고 클라이언트에게 중첩 구조가 필요하지 않다면, Express 5의 단순 기본값을 사용하도록 설정하는 것을 고려하세요.
 
 ```js
 // Express 4: opt in to the Express 5 defaults
@@ -108,28 +108,28 @@ app.set('query parser', 'simple');
 app.use(express.urlencoded({ extended: false }));
 ```
 
-확장 파싱에는 깊이와 매개변수 개수에 대한 제한도 있습니다. [리소스 고갈](/security/resource-exhaustion)을 참고하십시오.
+확장 파싱에는 깊이와 매개변수 개수에 대한 제한도 있습니다. [리소스 고갈](/security/resource-exhaustion)을 참고하세요.
 
 ## 파일 경로, 리디렉션 대상, 셸 인수는 코드에서 정의한 값으로만 만들기
 
-요청에서 유래한 값을 `res.redirect()`, `res.sendFile()`, `res.download()` 같은 민감한 API에, 그리고 _특히_ Node의 [`child_process`](https://nodejs.org/api/child_process.html) API에 직접 전달하지 마십시오. 그렇게 하면 제어권을 클라이언트에게 넘기게 됩니다.
+요청에서 유래한 값을 `res.redirect()`, `res.sendFile()`, `res.download()` 같은 민감한 API에, 그리고 _특히_ Node의 [`child_process`](https://nodejs.org/api/child_process.html) API에 직접 전달하지 마세요. 그렇게 하면 제어권을 클라이언트에게 넘겨주게 됩니다.
 
-예를 들어 요청 데이터에서 가져온 리디렉션 대상을 검사하지 않는 애플리케이션은 [오픈 리디렉션(open redirect)](https://community.owasp.org/attacks/open_redirect) 공격에 노출됩니다. `res.redirect()`는 전달받은 값을 `Location` 헤더로 전송하며, 그 값이 어디를 가리키는지 검사하지 않습니다. 대상을 먼저 검사하는 것은 _여러분의_ 책임입니다.
+예를 들어 요청 데이터에서 가져온 리디렉션 대상을 검사하지 않는 애플리케이션은 [오픈 리디렉션(open redirect)](https://community.owasp.org/attacks/open_redirect) 공격에 노출됩니다. `res.redirect()`는 전달받은 값을 `Location` 헤더로 전송하며, 그 값이 어디를 가리키는지 검사하지 않습니다. 리다이렉션할 URL을 먼저 검사하는 것은 _여러분의_ 책임입니다.
 
 ```js
 //... inside a login route handler
 res.redirect(req.query.next); // DANGEROUS!
 ```
 
-이 경우 공격자는 자신의 사이트를 대상으로 지정한 여러분의 로그인 페이지 링크를 누군가에게 보낼 수 있습니다.
+이 경우 공격자는 자신의 사이트를 리다이렉션 URL로 지정한 여러분의 로그인 페이지 링크를 누군가에게 보낼 수 있습니다.
 
 ```txt
 https://app.example.com/login?next=https://evil.example/login
 ```
 
-링크에는 여러분의 도메인이 표시되므로 피해자는 이를 신뢰합니다. 피해자가 로그인하면 애플리케이션은 피해자를 공격자의 페이지로 리디렉션하며, 이 페이지는 여러분의 페이지를 흉내 내어 비밀번호를 다시 요구할 수 있습니다.
+링크에는 여러분의 도메인이 표시되므로, 피해자는 이를 신뢰합니다. 피해자가 로그인하면 애플리케이션은 피해자를 공격자의 페이지로 리다이렉션하며, 이 페이지는 여러분의 페이지를 흉내 내어 비밀번호를 다시 요구할 수 있습니다.
 
-이러한 종류의 공격을 막으려면 요청이 그중에서만 선택해야 하는 허용된 대상 목록을 정의하십시오.
+이러한 종류의 공격을 막으려면 리다이렉션을 허용할 URL 목록을 정의하고 요청이 해당 목록내에서만 주소를 선택하도록 하세요.
 
 ```js
 const AFTER_LOGIN = ['/dashboard', '/profile'];
@@ -139,23 +139,23 @@ const next = AFTER_LOGIN.includes(req.query.next) ? req.query.next : '/';
 res.redirect(next);
 ```
 
-차단 목록(blocklist) 대신 허용 목록(allowlist) 방식을 사용하십시오: 허용되는 값을 나열하고, 입력을 사용하기 전에 그중 하나와 일치하는지 검사하십시오.
+차단 목록(blocklist) 대신 허용 목록(allowlist) 방식을 사용하세요: 허용되는 값을 나열하고, 입력을 사용하기 전에 그중 하나와 일치하는지 검사하세요.
 
-파일 경로에도 같은 원칙이 적용됩니다: 요청 값이 `res.sendFile()`이나 `res.download()`가 전송할 파일을 결정하는 경우, [`root`를 설정하고 경로를 허용 목록으로 제한하십시오](/security/serving-files#ressendfile과-resdownload의-파일-경로-제한하기).
+파일 경로에도 같은 원칙이 적용됩니다: 요청 값이 `res.sendFile()`이나 `res.download()`가 전송할 파일을 결정하는 경우, [`root`를 설정하고 경로를 허용 목록으로 제한하세요](/security/serving-files#limit-file-paths-for-ressendfile-and-resdownload).
 
-`res.render()`에 전달하는 뷰 이름처럼 요청 값이 결정을 내릴 수 있는 다른 응답 메서드에도 같은 원칙이 적용됩니다. [요청이 아닌 코드에서 뷰, 리디렉션 대상, 헤더 선택하기](/security/response-sinks#요청이-아닌-코드에서-뷰-리디렉션-대상-헤더-선택하기)를 참고하십시오.
+`res.render()`에 전달하는 뷰 이름처럼 요청 값이 결정을 내릴 수 있는 다른 응답 메서드에도 같은 원칙이 적용됩니다. [요청이 아닌 코드에서 뷰, 리디렉션 대상, 헤더 선택하기](/security/response-sinks#choose-views-redirect-targets-and-headers-in-your-code-not-from-the-request)를 참고하세요.
 
 <Alert type="warning">
 
-Node의 [`child_process`](https://nodejs.org/api/child_process.html) API는 Express의 일부가 아니지만, 클라이언트가 [서버에서 명령을 실행](https://community.owasp.org/attacks/Command_Injection)하게 만들 수 있으므로 원격 코드 실행(RCE)의 위험이 극도로 높습니다. 요청 데이터를 `exec()`, `execFile()`, `spawn()`에 절대 전달하지 마십시오. 요청이 서버에서 실행되는 명령에 영향을 주어야 한다면, 코드가 정의한 값 중에서만 선택하게 하십시오.
+Node의 [`child_process`](https://nodejs.org/api/child_process.html) API는 Express의 일부가 아니지만, 클라이언트가 [서버에서 명령을 실행](https://community.owasp.org/attacks/Command_Injection)하게 만들 수 있으므로 원격 코드 실행(RCE)의 위험이 극도로 높습니다. 요청 데이터를 `exec()`, `execFile()`, `spawn()`에 절대 전달하지 마세요. 요청이 서버에서 실행되는 명령에 영향을 주어야 한다면, 코드가 정의한 값 중에서만 선택하게 하세요.
 
 </Alert>
 
 ## 요청 필드를 이름으로 복사하기
 
-클라이언트가 제공한 객체에서 코드가 다루거나 다른 곳으로 보낼 필드를 의도적으로 선택하십시오. 클라이언트가 제공한 객체를 통째로 여러분의 객체에 복사하지 마십시오.
+클라이언트가 제공한 객체에서 코드가 다루거나 다른 곳으로 보낼 필드를 의도적으로 선택하세요. 클라이언트가 제공한 객체를 통째로 여러분의 객체에 복사하지 마세요.
 
-요청이 제공한 JSON 본문을 스프레드하여 사용자 레코드를 업데이트하는 단순한 라우트를 생각해 보십시오.
+요청이 제공한 JSON 본문을 스프레드하여 사용자 레코드를 업데이트하는 단순한 라우트를 생각해 보세요.
 
 ```js
 app.post('/users/:id', async (req, res) => {
@@ -165,7 +165,7 @@ app.post('/users/:id', async (req, res) => {
 });
 ```
 
-클라이언트는 라우트가 예상하지 않은 필드를 보낼 수 있습니다.
+클라이언트는 라우트가 예상하지 못한 필드를 보낼 수 있습니다.
 
 ```json
 {
@@ -178,7 +178,7 @@ app.post('/users/:id', async (req, res) => {
 
 이 라우트는 데이터베이스로 무엇을 보낼지 클라이언트가 결정하게 하므로 위험합니다. 그 결정은 애플리케이션이 내려야 합니다.
 
-대신 다른 곳으로 전달하거나 객체에 복사하는 요청 속성을 명시적으로 지정하십시오.
+대신 다른 곳으로 전달하거나 객체에 복사하는 요청 속성을 명시적으로 지정하세요.
 
 ```js
 app.post('/users/:id', async (req, res) => {
@@ -189,12 +189,12 @@ app.post('/users/:id', async (req, res) => {
 });
 ```
 
-(위와 같이) 필드를 명시적으로 고르는 방법과 알 수 없는 필드를 제거하는 [라우트 수준의 입력 유효성 검사](#사용하기-전에-모든-요청-값의-타입과-형태-검증하기)를 두는 방법은 서로 다르지만 최종 결과는 같습니다: 라우트가 예상하지 않은 필드를 다루거나 다른 곳으로 전달하기 전에 제외합니다. 어느 방법을 사용하든 해당 필드가 무엇인지는 클라이언트가 아니라 여러분이 결정하게 됩니다.
+(위와 같이) 필드를 명시적으로 고르는 방법과 알 수 없는 필드를 제거하는 [라우트 수준의 입력 유효성 검사](#validate-the-type-and-shape-of-all-request-values-before-use)를 두는 방법은 서로 다르지만 최종 결과는 같습니다: 라우트가 예상하지 않은 필드를 다루거나 다른 곳으로 전달하기 전에 제외합니다. 어느 방법을 사용하든 해당 필드가 무엇인지는 클라이언트가 아니라 여러분이 결정하게 됩니다.
 
-필드를 이름으로 복사하면 [프로토타입 오염(prototype pollution)](https://developer.mozilla.org/docs/Web/Security/Attacks/Prototype_pollution)도 막을 수 있습니다. JSON 본문에는 `__proto__`라는 이름의 키가 포함될 수 있으며, 본문을 다른 객체에 깊은 병합(deep merge)하는 코드는 결국 애플리케이션의 모든 객체를 변경할 수 있습니다. 필드를 이름으로 복사하면 요청하지 않은 키는 절대 읽히지 않습니다.
+필드를 이름으로 복사하면 [프로토타입 오염(prototype pollution)](https://developer.mozilla.org/docs/Web/Security/Attacks/Prototype_pollution)도 막을 수 있습니다. JSON 본문에는 `__proto__`라는 이름의 키가 포함될 수 있으며, 본문을 다른 객체에 깊은 병합(deep merge)하는 코드는 결국 애플리케이션의 모든 객체를 변경할 수 있습니다. 필드를 이름으로 복사하면, 요청하지 않은 키는 절대 읽히지 않습니다.
 
 ## 관련 문서
 
 - API 레퍼런스의 [`req.body`](/api/request#reqbody), [`req.query`](/api/request#reqquery), [`req.params`](/api/request#reqparams)
 - API 레퍼런스의 [`express.json()`](/api/express/#expressjson)과 [`express.urlencoded()`](/api/express/#expressurlencoded)
-- [Express 5로 이전: `req.query`](/guide/migrating-5#reqquery)
+- [Express 5로 이전하기: `req.query`](/guide/migrating-5#reqquery)

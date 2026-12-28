@@ -1,35 +1,35 @@
 ---
-title: Version Support
-description: Find information about the support schedule for different Express.js versions, including which versions are currently maintained and end-of-life policies.
+title: 버전 지원
+description: 어떤 버전이 현재 유지 보수 중인지와 지원 종료 정책을 포함하여, Express.js의 버전별 지원 일정에 관한 정보를 찾아보세요.
 ---
 
-Only the latest version of any given major release line is supported.
+각 메이저 버전계열의 최신 버전만 지원됩니다.
 
-Versions that are EOL (end-of-life) no longer receive security fixes or releases from the Express team. If you need support for an EOL version, see the commercial support options below.
+지원 종료(EOL)된 버전은 더 이상 Express 팀으로부터 보안 수정이나 신규 릴리즈를 제공받지 않습니다. 지원 종료(EOL)된 버전에 관한 지원이 필요하다면, 아래의 상용 지원 옵션을 참고하세요.
 
-| Major Version                                                  | Minimum Node.js Version | Support Start Date | Support Phase | Support End Date |
-| -------------------------------------------------------------- | ----------------------- | ------------------ | ------------- | ---------------- |
-| [**v5.x**](/5x/api)                                            | 18                      | September 2024     | `ACTIVE`      | **ongoing**      |
-| [**v4.x**](/4x/api)                                            | 0.10.0                  | April 2014         | `MAINTENANCE` | December 2027    |
-| [**v3.x**](/3x/api)                                            | 0.8.0                   | October 2012       | EOL           | July 2015        |
-| [**v2.x**](https://github.com/expressjs/expressjs.com/tree/2x) | 0.4.1                   | March 2011         | EOL           | July 2012        |
-| **v1.x**                                                       | 0.2.0                   | December 2010      | EOL           | March 2011       |
-| **v0.14.x**                                                    | 0.1.98                  | December 2010      | EOL           | December 2010    |
+| 메이저 버전                                                    | 최소 Node.js 버전 | 지원 시작 날짜 | 지원 단계     | 지원 종료 날짜 |
+| -------------------------------------------------------------- | ----------------- | -------------- | ------------- | -------------- |
+| [**v5.x**](/5x/api)                                            | 18                | 2024년 9월     | `ACTIVE`      | **지원 중**    |
+| [**v4.x**](/4x/api)                                            | 0.10.0            | 2014년 4월     | `MAINTENANCE` | 2027년 12월    |
+| [**v3.x**](/3x/api)                                            | 0.8.0             | 2012년 10월    | EOL           | 2015년 7월     |
+| [**v2.x**](https://github.com/expressjs/expressjs.com/tree/2x) | 0.4.1             | 2011년 3월     | EOL           | 2012년 7월     |
+| **v1.x**                                                       | 0.2.0             | 2010년 12월    | EOL           | 2011년 3월     |
+| **v0.14.x**                                                    | 0.1.98            | 2010년 12월    | EOL           | 2010년 12월    |
 
-## Support Phases
+## 지원 단계
 
-Express major versions go through three support phases:
+Express 메이저 버전은 세 지원 단계를 거칩니다:
 
-- `CURRENT`: A new major version is designated as `CURRENT` upon release. It is available but not the `latest` tag on npm for a minimum of 3 months. It receives all types of active work: bug fixes, security patches, new features, and deprecation notices.
-- `ACTIVE`: After the minimum 3 month period, once the Technical Committee agrees it is stable and secure, the version is tagged `latest` on npm for a minimum of 12 months. `ACTIVE` lines receive all types of active work and are considered the most stable and well supported version at any given time.
-- `MAINTENANCE`: When a new major version becomes `ACTIVE`, the previous major version enters `MAINTENANCE` for 12 months. `MAINTENANCE` lines only receive security patches or high priority bug fixes, so users are highly encouraged to upgrade to a `CURRENT` or `ACTIVE` release.
+- `CURRENT`: 새 메이저 버전은 출시되자마자 `CURRENT`로 지정됩니다. 사용할 수 있지만 최소 3개월 동안 npm에서 `latest` 태그가 붙지 않습니다. 모든 종류의 개발 작업을 제공받습니다: 버그 수정, 보안 패치, 새로운 기능과 지원 중단 공지.
+- `ACTIVE`: 최소 3개월이 지난 후, 기술 위원회가 해당 버전이 안정적이고 안전하다고 판단하면 npm에서 최소 12개월 동안 해당 버전에 `latest` 태그가 붙여집니다. `ACTIVE` 계열들은 모든 종류의 개발 작업이 이루어지며, 해당 시점에서 가장 안정적이고 충분한 지원을 받는 버전으로 여겨집니다.
+- `MAINTENANCE`: 새로운 메이저 버전이 `ACTIVE`가 되면, 이전 메이저 버전은 12개월 동안 `MAINTENANCE`로 들어가게 됩니다. `MAINTENANCE` 계열들은 보안 패치나 우선순위가 높은 버그 수정만 제공받으므로, `CURRENT`나 `ACTIVE` 릴리즈로 업그레이드할 것을 강력히 권장합니다.
 
-v4 is a special case, having been the only major version for most of the history of Node.js itself, and its `MAINTENANCE` period may be extended. For any other release line, the end dates are not determined until the next major version is released, since that is what starts the clock on its `MAINTENANCE` period. Consider these dates goals, not commitments.
+v4는 Node.js 역사상 대부분의 기간 동안 유일한 메이저 버전이었던 특별한 경우로 v4의 `MAINTENANCE` 기간은 연장될 수 있습니다. 다른 릴리즈 계열의 경우, 다음 메이저 버전이 출시될 때까지, 지원 종료 날짜는 결정되지 않습니다. 다음 메이저 버전 출시를 기점으로 해당 계열의 `MAINTENANCE` 기간이 시작되기 때문입니다. 이 날짜들을 확정된 일정이 아닌 목표 일정으로 생각해주세요.
 
-These support periods also extend to the packages maintained under the [expressjs](https://github.com/expressjs), [jshttp](https://github.com/jshttp), and [pillarjs](https://github.com/pillarjs) organizations: the versions that a supported Express release line depends on are supported for at least as long as that line, and their support may be extended beyond that at the team's discretion.
+이러한 지원 기간은 [expressjs](https://github.com/expressjs), [jshttp](https://github.com/jshttp), and [pillarjs](https://github.com/pillarjs) 단체에서 유지 보수하는 패키지에도 적용됩니다. 지원 중인 Express 릴리스 계열이 의존하는 패키지 버전은 최소한 해당 계열이 지원되는 동안 지원되며, 팀의 재량에 따라 그들의 지원 기간이 연장될 수 있습니다.
 
-## Commercial Support Options
+## 상용 지원 옵션
 
-If you are unable to update to a supported version of Express, please contact one of our partners to receive security updates:
+지원되는 Express 버전으로 업데이트가 불가능하다면, 보안 업데이트를 받기 위해 우리의 파트너사에게 문의하세요:
 
 - [HeroDevs Never-Ending Support](https://www.herodevs.com/support/express-nes?utm_source=expressjs&utm_medium=link&utm_campaign=express_eol_page)
