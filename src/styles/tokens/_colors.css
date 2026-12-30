@@ -136,8 +136,8 @@
   --color-button-primary-bg-hover: light-dark(var(--gray-800), var(--gray-200));
 
   /* Links */
-  --color-link: light-dark(var(--sky-500), var(--sky-500));
-  --color-link-hover: light-dark(var(--sky-500), var(--sky-700));
+  --color-link: light-dark(var(--sky-700), var(--sky-500));
+  --color-link-hover: light-dark(var(--blue-900), var(--sky-500));
   --color-link-visited: light-dark(var(--sky-700), var(--sky-700));
   /* Focus */
   --color-focus-ring: light-dark(var(--gray-900), var(--white));
