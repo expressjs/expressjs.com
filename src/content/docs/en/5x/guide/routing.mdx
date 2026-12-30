@@ -687,8 +687,16 @@ app.use('/birds', birds);
 
 The app will now be able to handle requests to `/birds` and `/birds/about`, as well as call the `timeLog` middleware function that is specific to the route.
 
-But if the parent route `/birds` has path parameters, it will not be accessible by default from the sub-routes. To make it accessible, you will need to pass the `mergeParams` option to the [Router constructor](/api/express/#expressrouter).
+If you mount a router on a path with a parameter, such as `/birds/:birdId`, the router's handlers do not receive that parameter by default. Set `mergeParams: true` when you create the [router](/api/express/#expressrouter) to make the mount parameter available in `req.params`:
 
 ```js
 const router = express.Router({ mergeParams: true });
+
+router.get('/about', (req, res) => {
+  res.send(`About bird ${req.params.birdId}`);
+});
+
+app.use('/birds/:birdId', router);
 ```
+
+A request to `/birds/42/about` returns `About bird 42`.
