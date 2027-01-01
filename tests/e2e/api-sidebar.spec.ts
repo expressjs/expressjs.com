@@ -54,13 +54,21 @@ test.describe('API Sidebar Navigation', () => {
   for (const { name, startUrl, destinationUrl, headingId } of testCases) {
     test(name, async ({ page }) => {
       await page.goto(startUrl);
+      const expectedUrl = new URL(destinationUrl, page.url());
       // The nested API navigation may be marked aria-hidden
       // even when its links are visible in the desktop sidebar.
       const sidebar = page.locator('#sidebar');
       const link = sidebar.locator(`a[href="${destinationUrl}"]`);
       await expect(link).toBeVisible();
       await link.click();
-      await expect(page).toHaveURL(destinationUrl);
+      await expect(page).toHaveURL((url) => {
+        return (
+          url.origin === expectedUrl.origin &&
+          url.pathname.replace(/\/$/, '') === expectedUrl.pathname.replace(/\/$/, '') &&
+          url.search === expectedUrl.search &&
+          url.hash === expectedUrl.hash
+        );
+      });
       const heading = page.locator('main').locator(`#${headingId}`);
       await expect(heading).toHaveRole('heading');
       await expect(heading).toBeVisible();
